@@ -16,6 +16,17 @@
       if (label) node.setAttribute(attr, label);
     }
   }
+  // The published PDF sits next to the HTML, not in a standalone mdBook build.
+  const toolbar = document.querySelector('.menu-bar .right-buttons');
+  if (toolbar && location.hostname === 'sep2.github.io') {
+    const pdf = document.createElement('a');
+    pdf.href = 'write-you-a-haskell.pdf';
+    pdf.title = '下载简体中文版 PDF';
+    pdf.setAttribute('aria-label', pdf.title);
+    pdf.textContent = 'PDF';
+    pdf.download = 'write-you-a-haskell-zh-CN.pdf';
+    toolbar.prepend(pdf);
+  }
   const help = document.querySelector('#mdbook-help-popup');
   if (help) {
     help.querySelector('h2').textContent = '键盘快捷键';

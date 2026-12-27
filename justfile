@@ -26,6 +26,9 @@ pdf: book
     ! rg 'Could not convert TeX math|WARNING|ERROR' build/pdf/pandoc.log
     typst compile --root . --font-path pdf/fonts --ignore-system-fonts pdf/book.typ build/write-you-a-haskell.pdf
 
+site: pdf
+    cp build/write-you-a-haskell.pdf book/build/html/write-you-a-haskell.pdf
+
 runtime:
     python3 scripts/build_runtime.py 20
     python3 scripts/build_runtime.py 21

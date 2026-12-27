@@ -4,6 +4,8 @@
 
 ## 阅读与构建
 
+[在线阅读简体中文版](https://sep2.github.io/write-you-a-haskell/) · [下载中文版 PDF](https://sep2.github.io/write-you-a-haskell/write-you-a-haskell.pdf)
+
 [第 1 章](book/src/ch01-introduction.md)里的克隆命令和在线阅读地址指向英文原书。要构建中文版，请在本仓库的 `zh-CN` 分支下，按 [BUILDING.md](BUILDING.md) 准备环境，然后运行：
 
 ```sh
@@ -13,6 +15,7 @@ just pdf
 
 - 打开 `book/build/html/index.html` 阅读网页版。仅构建网页可用 `just book`。公式使用本地 KaTeX 样式和字体。
 - 打开 `build/write-you-a-haskell.pdf` 阅读印刷版。`just bootstrap` 会下载指定版本的 Noto CJK SC 字体，许可见 [pdf/fonts](pdf/fonts/README.md)。纸张尺寸、左右页、奇数页开章和章间留白沿用原版，页码可能不同。
+- GitHub Pages 从 `gh-pages` 分支的根目录发布。更新译文后，在 `zh-CN` 分支运行 `just site`，将 `book/build/html/` 下的内容（包括 `.nojekyll` 和 PDF）同步到 `gh-pages`，再提交并推送该分支。请勿直接编辑生成的网页。
 - 附录 E 的中文释义在 [scripts/error-index.py](scripts/error-index.py)。脚本同时核对错误码和英文释义。更新后运行 `python3 scripts/error-index.py` 重新生成附录，再运行 `python3 scripts/check_book.py`。
 - 全书保留英文版各节的锚点。同一个 `#theory` 在不同 HTML 文件中各指向本章的“原理”；合并成 PDF 前，构建工具给这些锚点加上章节文件名。
 

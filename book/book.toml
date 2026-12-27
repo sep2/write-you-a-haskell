@@ -35,8 +35,9 @@ after = ["bib"]
 renderers = ["html"]
 
 [output.html]
+site-url = "https://sep2.github.io/write-you-a-haskell/"
 additional-js = ["theme/fun-highlight.js", "theme/zh-CN.js"]
 additional-css = ["theme/book.css"]
-git-repository-url = "https://github.com/sep2/write-you-a-haskell"
+git-repository-url = "https://github.com/sep2/write-you-a-haskell/tree/zh-CN"
 
 [output.markdown]
