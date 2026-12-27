@@ -1,0 +1,933 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>数据表示与运行时 - Write You a Haskell · 简体中文版</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-0392ca55.css">
+        <link rel="stylesheet" href="css/chrome-fc474251.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/book-17310be9.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-a8c8901a.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-42e68f52.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Write You a Haskell · 简体中文版</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/sep2/write-you-a-haskell/tree/zh-CN" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="chapter-20-data-representation-and-the-runtime"><a class="header" href="#chapter-20-data-representation-and-the-runtime">第 20 章　数据表示与运行时</a></h1>
+<blockquote>
+<p><strong>新增文件</strong></p>
+<ul>
+<li><code>rt/src/layout.rs</code></li>
+<li><code>rt/src/abi.rs</code></li>
+<li><code>rt/src/heap.rs</code></li>
+<li><code>rt/src/apply.rs</code></li>
+<li><code>rt/src/primitives.rs</code></li>
+<li><code>rt/build.rs</code></li>
+<li><code>rt/src/lib.rs</code></li>
+</ul>
+<p><strong>修改的文件</strong></p>
+<ul>
+<li><code>src/primitives.rs</code></li>
+<li><code>src/lib.rs</code></li>
+<li><code>src/main.rs</code></li>
+</ul>
+</blockquote>
+<h2 id="motivation"><a class="header" href="#motivation">本章要解决的问题</a></h2>
+<p>写解释器时，我们一直有个省心的地方：值长什么样，用 Rust 的枚举就能描述；值存在哪儿，也有 Rust 帮忙管理。可我们接下来要生成的机器代码里没有这些枚举。整数、列表节点、闭包在内存里究竟长什么样，得由我们自己来定了。</p>
+<p>有了多态，这个问题就格外有意思了。<code>id</code> 函数只编译一份，就应该既能接收整数，也能接收字符串或树。我们希望用同一套调用约定来传递这些值。只要统一用一个机器字来表示值，再加上一点标记来区分立即值和指针，我们就有了这样一种通用的表示。</p>
+<p>我们先写运行时，再接入 LLVM。这样就可以单独考察内存布局和函数应用协议。几个解释器也会复用运行时的原语。打印一个浮点数，想来还不至于需要三套略有不同的办法。</p>
+<h2 id="the-language-now"><a class="header" href="#the-language-now">现在能写些什么</a></h2>
+<p>这一章，我们写的程序还是老样子。换了表示方式，仍然要支持溢出时回绕的 63 位整数、Unicode 字符和 UTF-8 字符串，构造器的字段也仍然要严格求值。值在内存里的存放方式变了，Fun 程序能观察到的行为不该跟着变。</p>
+<p>下面这个程序沿用自前面的章节，用来检验 NaN、无穷大和带符号的零这几种浮点数的显示方式：</p>
+<pre><code class="language-fun">_old = (0.0/0.0,1.0/0.0,-0.0)
+
+main = print _old
+</code></pre>
+<p>运行时名为 <code>fun-rt-20</code>，构建时会生成两种库：供编译器使用的 <code>rlib</code> 和供外部程序链接的 <code>staticlib</code>。本章的编译器运行的仍然是 Core、ANF 或 Flat。虽说已经能把运行时链接到 C 测试程序里了，<code>fun build</code> 还用不了。用 LLVM 生成目标文件是下一章的任务。</p>
+<h2 id="theory"><a class="header" href="#theory">原理</a></h2>
+<p>一个值占一个 64 位机器字。立即值的最低位是 1，对齐的指针的最低位是 0。编码整数时，先把整数左移一位，再把最低位置为 1。除去这个标记位，还有 63 位用来表示有符号整数。解码时用算术右移。字符的 Unicode 标量值和零元构造器的标签也用同样的立即值编码。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">pub type Word = u64;
+</span><span class="boring">pub const WORD_BYTES: usize = 8;
+</span><span class="boring">pub const INT_MIN: i64 = -(1_i64 &lt;&lt; 62);
+</span><span class="boring">pub const INT_MAX: i64 = (1_i64 &lt;&lt; 62) - 1;
+</span><span class="boring">pub const CON: u8 = 0;
+</span><span class="boring">pub const CLOSURE: u8 = 1;
+</span><span class="boring">pub const PAP: u8 = 2;
+</span><span class="boring">pub const DOUBLE: u8 = 3;
+</span><span class="boring">pub const STRING: u8 = 4;
+</span><span class="boring">pub const FORWARD: u8 = 5;
+</span><span class="boring">pub const FALSE: Word = immediate(0);
+</span><span class="boring">pub const TRUE: Word = immediate(1);
+</span><span class="boring">pub const NIL: Word = immediate(0);
+</span><span class="boring">pub const UNIT: Word = immediate(0);
+</span><span class="boring">pub const NOTHING: Word = immediate(0);
+</span><span class="boring">pub const LT: Word = immediate(0);
+</span><span class="boring">pub const EQ: Word = immediate(1);
+</span><span class="boring">pub const GT: Word = immediate(2);
+</span><span class="boring">pub const CONS_TAG: u32 = 1;
+</span><span class="boring">pub const JUST_TAG: u32 = 1;
+</span><span class="boring">pub const CLOSURE_CODE: usize = 0;
+</span><span class="boring">pub const CLOSURE_ARITY: usize = 1;
+</span><span class="boring">pub const CLOSURE_CAPTURES: usize = 2;
+</span><span class="boring">pub const PAP_CLOSURE: usize = 0;
+</span><span class="boring">pub const PAP_COUNT: usize = 1;
+</span><span class="boring">pub const PAP_ARGS: usize = 2;
+</span><span class="boring">pub const fn normalize(n: i64) -&gt; i64 {
+</span><span class="boring">    (n &lt;&lt; 1) &gt;&gt; 1
+</span><span class="boring">}
+</span><span class="boring">pub const fn signed(w: Word) -&gt; i64 {
+</span><span class="boring">    (w as i64) &gt;&gt; 1
+</span><span class="boring">}
+</span><span class="boring">pub const fn immediate(tag: u32) -&gt; Word {
+</span><span class="boring">    ((tag as Word) &lt;&lt; 1) | 1
+</span><span class="boring">}
+</span><span class="boring">pub const fn is_immediate(w: Word) -&gt; bool {
+</span><span class="boring">    w &amp; 1 != 0
+</span><span class="boring">}
+</span><span class="boring">/// Bits 0..8: kind, 8..32: tag, 32..64: payload word count.
+</span><span class="boring">pub const fn header(kind: u8, tag: u32, size: u32) -&gt; Word {
+</span><span class="boring">    assert!(tag &lt;= 0x00ff_ffff);
+</span><span class="boring">    kind as Word | ((tag as Word) &lt;&lt; 8) | ((size as Word) &lt;&lt; 32)
+</span><span class="boring">}
+</span><span class="boring">pub const fn kind(h: Word) -&gt; u8 {
+</span><span class="boring">    h as u8
+</span><span class="boring">}
+</span><span class="boring">pub const fn tag(h: Word) -&gt; u32 {
+</span><span class="boring">    ((h &gt;&gt; 8) &amp; 0x00ff_ffff) as u32
+</span><span class="boring">}
+</span><span class="boring">pub const fn size(h: Word) -&gt; usize {
+</span><span class="boring">    (h &gt;&gt; 32) as usize
+</span><span class="boring">}
+</span>pub const fn integer(n: i64) -&gt; Word {
+    ((n as u64) &lt;&lt; 1) | 1
+}
+<span class="boring">pub type Word = u64;
+</span><span class="boring">pub const WORD_BYTES: usize = 8;
+</span><span class="boring">pub const INT_MIN: i64 = -(1_i64 &lt;&lt; 62);
+</span><span class="boring">pub const INT_MAX: i64 = (1_i64 &lt;&lt; 62) - 1;
+</span><span class="boring">pub const CON: u8 = 0;
+</span><span class="boring">pub const CLOSURE: u8 = 1;
+</span><span class="boring">pub const PAP: u8 = 2;
+</span><span class="boring">pub const DOUBLE: u8 = 3;
+</span><span class="boring">pub const STRING: u8 = 4;
+</span><span class="boring">pub const FORWARD: u8 = 5;
+</span><span class="boring">pub const FALSE: Word = immediate(0);
+</span><span class="boring">pub const TRUE: Word = immediate(1);
+</span><span class="boring">pub const NIL: Word = immediate(0);
+</span><span class="boring">pub const UNIT: Word = immediate(0);
+</span><span class="boring">pub const NOTHING: Word = immediate(0);
+</span><span class="boring">pub const LT: Word = immediate(0);
+</span><span class="boring">pub const EQ: Word = immediate(1);
+</span><span class="boring">pub const GT: Word = immediate(2);
+</span><span class="boring">pub const CONS_TAG: u32 = 1;
+</span><span class="boring">pub const JUST_TAG: u32 = 1;
+</span><span class="boring">pub const CLOSURE_CODE: usize = 0;
+</span><span class="boring">pub const CLOSURE_ARITY: usize = 1;
+</span><span class="boring">pub const CLOSURE_CAPTURES: usize = 2;
+</span><span class="boring">pub const PAP_CLOSURE: usize = 0;
+</span><span class="boring">pub const PAP_COUNT: usize = 1;
+</span><span class="boring">pub const PAP_ARGS: usize = 2;
+</span><span class="boring">pub const fn normalize(n: i64) -&gt; i64 {
+</span><span class="boring">    (n &lt;&lt; 1) &gt;&gt; 1
+</span><span class="boring">}
+</span><span class="boring">pub const fn integer(n: i64) -&gt; Word {
+</span><span class="boring">    ((n as u64) &lt;&lt; 1) | 1
+</span><span class="boring">}
+</span><span class="boring">pub const fn immediate(tag: u32) -&gt; Word {
+</span><span class="boring">    ((tag as Word) &lt;&lt; 1) | 1
+</span><span class="boring">}
+</span><span class="boring">pub const fn is_immediate(w: Word) -&gt; bool {
+</span><span class="boring">    w &amp; 1 != 0
+</span><span class="boring">}
+</span><span class="boring">/// Bits 0..8: kind, 8..32: tag, 32..64: payload word count.
+</span><span class="boring">pub const fn header(kind: u8, tag: u32, size: u32) -&gt; Word {
+</span><span class="boring">    assert!(tag &lt;= 0x00ff_ffff);
+</span><span class="boring">    kind as Word | ((tag as Word) &lt;&lt; 8) | ((size as Word) &lt;&lt; 32)
+</span><span class="boring">}
+</span><span class="boring">pub const fn kind(h: Word) -&gt; u8 {
+</span><span class="boring">    h as u8
+</span><span class="boring">}
+</span><span class="boring">pub const fn tag(h: Word) -&gt; u32 {
+</span><span class="boring">    ((h &gt;&gt; 8) &amp; 0x00ff_ffff) as u32
+</span><span class="boring">}
+</span><span class="boring">pub const fn size(h: Word) -&gt; usize {
+</span><span class="boring">    (h &gt;&gt; 32) as usize
+</span><span class="boring">}
+</span>pub const fn signed(w: Word) -&gt; i64 {
+    (w as i64) &gt;&gt; 1
+}
+<span class="boring">}</span></code></pre>
+<p>留意一下机器字 <code>1</code>，它有个古怪之处。它可以表示单元值、<code>False</code>、空列表，也可以表示 <code>Nothing</code>。不过，运行时可不必费心区分这几种情况。程序该怎么解释这个字，类型检查器早已确定了。我们不会把列表当成布尔值来查看。</p>
+<p>统一表示的好处就在这里。多态函数只管传递机器字，不必每实例化一次就换一种内存布局。实现严格求值的函数式语言时，给值打标记和装箱是实现统一表示的实用办法 (<a href="bibliography.html#leroy1990">Leroy 1990</a>)。</p>
+<p>堆对象以一个对象头开头。对象头的低 8 位标明对象类别，接下来的 24 位存放构造器标签，高 32 位记录有效载荷占多少个机器字。构造器标签只在所属的数据类型内有效，按声明顺序编号。Prelude 中的构造器标签是固定的，这样，运行时创建的列表和可选值就能与编译器创建的相应值兼容。</p>
+<p>Boehm 逐字检查内存，找出可能是指针的机器字 (<a href="bibliography.html#boehm1988">Boehm and Weiser 1988</a>)。这样一来，我们就不必在生成的代码里逐一标明哪些指针还活跃。代价是，一串毫不相干的位也可能看起来像个地址，让本来已经没用的对象继续存活。回收器也不能随意移动对象，因为它分不清哪些机器字只是看起来像指针，哪些才是对象移动后需要更新的真正引用。</p>
+<p>精确式移动 GC 需要我们帮忙。到第 24 章，我们会显式记录有哪些根，让运行时与回收器配合起来。Henderson 的论文和《The Garbage Collection Handbook》对这两种回收方式的区别有更深入的讨论 [Henderson (<a href="bibliography.html#henderson2002">2002</a>); Jones et al. (<a href="bibliography.html#gc2023">2023</a>)]。</p>
+<h2 id="implementation"><a class="header" href="#implementation">实现</a></h2>
+<p>共享的 ABI 定义在 <code>rt/src/layout.rs</code> 里。编译器已经有一个处理缩进布局规则的模块，为了避免重名，编译器以 <code>runtime_layout</code> 这个名字重新导出 ABI 定义。构造对象头时，要检查给构造器标签预留的位数是否够用：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">pub type Word = u64;
+</span><span class="boring">pub const WORD_BYTES: usize = 8;
+</span><span class="boring">pub const INT_MIN: i64 = -(1_i64 &lt;&lt; 62);
+</span><span class="boring">pub const INT_MAX: i64 = (1_i64 &lt;&lt; 62) - 1;
+</span><span class="boring">pub const CON: u8 = 0;
+</span><span class="boring">pub const CLOSURE: u8 = 1;
+</span><span class="boring">pub const PAP: u8 = 2;
+</span><span class="boring">pub const DOUBLE: u8 = 3;
+</span><span class="boring">pub const STRING: u8 = 4;
+</span><span class="boring">pub const FORWARD: u8 = 5;
+</span><span class="boring">pub const FALSE: Word = immediate(0);
+</span><span class="boring">pub const TRUE: Word = immediate(1);
+</span><span class="boring">pub const NIL: Word = immediate(0);
+</span><span class="boring">pub const UNIT: Word = immediate(0);
+</span><span class="boring">pub const NOTHING: Word = immediate(0);
+</span><span class="boring">pub const LT: Word = immediate(0);
+</span><span class="boring">pub const EQ: Word = immediate(1);
+</span><span class="boring">pub const GT: Word = immediate(2);
+</span><span class="boring">pub const CONS_TAG: u32 = 1;
+</span><span class="boring">pub const JUST_TAG: u32 = 1;
+</span><span class="boring">pub const CLOSURE_CODE: usize = 0;
+</span><span class="boring">pub const CLOSURE_ARITY: usize = 1;
+</span><span class="boring">pub const CLOSURE_CAPTURES: usize = 2;
+</span><span class="boring">pub const PAP_CLOSURE: usize = 0;
+</span><span class="boring">pub const PAP_COUNT: usize = 1;
+</span><span class="boring">pub const PAP_ARGS: usize = 2;
+</span><span class="boring">pub const fn normalize(n: i64) -&gt; i64 {
+</span><span class="boring">    (n &lt;&lt; 1) &gt;&gt; 1
+</span><span class="boring">}
+</span><span class="boring">pub const fn integer(n: i64) -&gt; Word {
+</span><span class="boring">    ((n as u64) &lt;&lt; 1) | 1
+</span><span class="boring">}
+</span><span class="boring">pub const fn signed(w: Word) -&gt; i64 {
+</span><span class="boring">    (w as i64) &gt;&gt; 1
+</span><span class="boring">}
+</span><span class="boring">pub const fn immediate(tag: u32) -&gt; Word {
+</span><span class="boring">    ((tag as Word) &lt;&lt; 1) | 1
+</span><span class="boring">}
+</span><span class="boring">pub const fn is_immediate(w: Word) -&gt; bool {
+</span><span class="boring">    w &amp; 1 != 0
+</span><span class="boring">}
+</span><span class="boring">pub const fn kind(h: Word) -&gt; u8 {
+</span><span class="boring">    h as u8
+</span><span class="boring">}
+</span><span class="boring">pub const fn tag(h: Word) -&gt; u32 {
+</span><span class="boring">    ((h &gt;&gt; 8) &amp; 0x00ff_ffff) as u32
+</span><span class="boring">}
+</span><span class="boring">pub const fn size(h: Word) -&gt; usize {
+</span><span class="boring">    (h &gt;&gt; 32) as usize
+</span><span class="boring">}
+</span>/// Bits 0..8: kind, 8..32: tag, 32..64: payload word count.
+pub const fn header(kind: u8, tag: u32, size: u32) -&gt; Word {
+    assert!(tag &lt;= 0x00ff_ffff);
+    kind as Word | ((tag as Word) &lt;&lt; 8) | ((size as Word) &lt;&lt; 32)
+}
+<span class="boring">}</span></code></pre>
+<p>我们特意把有效载荷的布局设计得很简单：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>对象类别</th><th>对象头之后的有效载荷</th></tr>
+</thead>
+<tbody>
+<tr><td><code>CON</code></td><td>构造器字段，每个字段占一个机器字</td></tr>
+<tr><td><code>CLOSURE</code></td><td>慢速入口点的代码地址、元数，随后是捕获的值</td></tr>
+<tr><td><code>PAP</code></td><td>指向闭包的机器字、实参数量，随后是已传入的实参</td></tr>
+<tr><td><code>DOUBLE</code></td><td>一个机器字，存放 binary64 的位模式</td></tr>
+<tr><td><code>STRING</code></td><td>字节数，随后是填充到整字的 UTF-8 字节序列</td></tr>
+<tr><td><code>FORWARD</code></td><td>留给后面要实现的复制式 GC 使用</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="reading-the-heap"><a class="header" href="#reading-the-heap">读懂堆布局</a></h3>
+<p>先看变量里存的那个机器字。看最低位就知道，这个字里存的是值本身，还是指向对象的指针。指针指向的是<strong>对象头</strong>，不是第一个字段。下图中的偏移量都以字节为单位，每行占 8 个字节。</p>
+<pre><code class="language-text">Value word (64 bits)
+
+Int 42:     [ 85 ]  low bit 1
+Heap value: [ p  ]  low bit 0
+              |
+              v
++----------------------------+
+| header                     | +0
+| payload[0]                 | +8
+| payload[1]                 | +16
+| ...                        |
++----------------------------+
+
+Header bits (most significant first)
+ 63             32 31           8 7            0
++-----------------+--------------+--------------+
+| size: 32 bits   | tag: 24 bits | kind: 8 bits |
++-----------------+--------------+--------------+
+</code></pre>
+<p>例如，<code>Just 42</code> 的有效载荷占一个字，构造器标签是 <code>1</code>。<code>Double</code> 的有效载荷也占一个字，不过这个字里存的是浮点数的位模式，而不是编码后的 Fun 值。</p>
+<pre><code class="language-text">Just 42
++----------------------------+
+| CON, tag=1, size=1         | +0
+| 85 (tagged Int 42)         | +8
++----------------------------+
+
+Double 3.0
++----------------------------+
+| DOUBLE, tag=0, size=1      | +0
+| 0x4008000000000000         | +8
++----------------------------+
+</code></pre>
+<p>闭包把代码和代码捕获的值打包在一起。假设有个局部函数 <code>f x y = k + x + y</code>，其中 <code>k = 10</code>。这个函数的元数是 2，环境里有一个捕获的值。如果只给 <code>f</code> 传入一个实参 <code>20</code>，就会创建一个部分应用（PAP）对象。它指回原来的闭包，并记下这个实参。</p>
+<pre><code class="language-text">PAP for f 20
++----------------------------+
+| PAP, tag=0, size=3         | +0
+| closure word               | +8 ----+
+| argument count: 1          | +16    |
+| 41 (tagged Int 20)         | +24    |
++----------------------------+        |
+       +------------------------------+
+       |
+       |  Closure for f
+       |  +----------------------------+
+       +-&gt;| CLOSURE, tag=0, size=3     | +0
+          | slow entry address         | +8
+          | arity: 2                   | +16
+          | capture k: 21 (Int 10)     | +24
+          +----------------------------+
+</code></pre>
+<p>图中的箭头表示一个指向整个闭包对象的指针。元数和实参数量都直接存为计数，不编码成带标记的整数。捕获的值和保存的实参都是表示 Fun 值的机器字，因此它们本身也可能指向别的对象。闭包里存的是慢速入口点的代码地址。用 <code>22</code> 调用这个 PAP 时，运行时会把先前保存的 <code>20</code> 和这次传入的 <code>22</code> 合在一起，用这两个实参调用闭包。闭包捕获的值仍然是 <code>10</code>。</p>
+<p>字符串先存字节数，再存 UTF-8 字节序列，末尾填充到整字。以 <code>"hi"</code> 为例，有效载荷占两个字，一个存字节数，另一个存字节序列。填充的部分不属于字符串，也不需要在末尾加零。</p>
+<pre><code class="language-text">String "hi"
++----------------------------+
+| STRING, tag=0, size=2      | +0
+| byte length: 2             | +8
+| 68 69 .. .. .. .. .. ..    | +16
++----------------------------+
+Hex bytes; .. denotes padding.
+</code></pre>
+<p><code>rt_alloc</code> 接收的是机器字总数，对象头也算在内。<code>rt_alloc_atomic</code> 接收的是字节数，并要求 Boehm 不扫描所分配的内存。双精度浮点数和字符串的有效载荷里都没有指向值的指针，所以用原子分配。字符串里存的是字节数，而源语言中求字符串长度的原语统计的是 Unicode 标量值的个数。这里分配的堆对象一律按 8 字节对齐。</p>
+<p>分配内存时，得保护好传入的各个字段，以防回收器在这时运行。Rust 的 <code>Vec</code> 用的是 Rust 自己的分配器，Boehm 不会自动沿着向量缓冲区里的指针追踪下去。<code>Roots</code> 持有一个地址固定的装箱机器字缓冲区，并向回收器注册缓冲区内的一段地址区间。析构时，先注销这段区间，再释放缓冲区。缓冲区两端各留一个不注册的保护字，把相邻的注册区间隔开。构造对象时，先给字段加上这层保护，再分配内存、复制字段：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::layout::{self, Word};
+</span><span class="boring">use std::{ffi::c_void, ptr, sync::Once};
+</span><span class="boring">#[repr(C)]
+</span><span class="boring">struct StackBase {
+</span><span class="boring">    mem_base: *mut c_void,
+</span><span class="boring">}
+</span><span class="boring">unsafe extern "C" {
+</span><span class="boring">    fn GC_init();
+</span><span class="boring">    fn GC_allow_register_threads();
+</span><span class="boring">    fn GC_thread_is_registered() -&gt; i32;
+</span><span class="boring">    fn GC_get_stack_base(base: *mut StackBase) -&gt; i32;
+</span><span class="boring">    fn GC_register_my_thread(base: *const StackBase) -&gt; i32;
+</span><span class="boring">    fn GC_unregister_my_thread() -&gt; i32;
+</span><span class="boring">    fn GC_malloc(n: usize) -&gt; *mut c_void;
+</span><span class="boring">    fn GC_malloc_atomic(n: usize) -&gt; *mut c_void;
+</span><span class="boring">    fn GC_add_roots(start: *mut c_void, end: *mut c_void);
+</span><span class="boring">    fn GC_remove_roots(start: *mut c_void, end: *mut c_void);
+</span><span class="boring">    fn GC_gcollect();
+</span><span class="boring">}
+</span><span class="boring">static INIT: Once = Once::new();
+</span><span class="boring">struct Registration(bool);
+</span><span class="boring">impl Drop for Registration {
+</span><span class="boring">    fn drop(&amp;mut self) {
+</span><span class="boring">        if self.0 {
+</span><span class="boring">            // SAFETY: only this thread's successful explicit registration is removed.
+</span><span class="boring">            unsafe {
+</span><span class="boring">                GC_unregister_my_thread();
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">thread_local! {
+</span><span class="boring">    static THREAD: Registration = {
+</span><span class="boring">        // SAFETY: INIT completed first; StackBase matches gc.h on our supported targets.
+</span><span class="boring">        unsafe {
+</span><span class="boring">            if GC_thread_is_registered() != 0 { Registration(false) }
+</span><span class="boring">            else {
+</span><span class="boring">                let mut base = StackBase { mem_base: ptr::null_mut() };
+</span><span class="boring">                assert_eq!(GC_get_stack_base(&amp;mut base), 0, "cannot find GC stack base");
+</span><span class="boring">                assert_eq!(GC_register_my_thread(&amp;base), 0, "cannot register GC thread");
+</span><span class="boring">                Registration(true)
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">    };
+</span><span class="boring">}
+</span><span class="boring">/// Call on the main thread before starting runtime worker threads.
+</span><span class="boring">#[unsafe(no_mangle)]
+</span><span class="boring">pub extern "C" fn rt_init() {
+</span><span class="boring">    crate::primitives::init_io();
+</span><span class="boring">    INIT.call_once(|| {
+</span><span class="boring">        // SAFETY: initialization is serialized and precedes every heap operation.
+</span><span class="boring">        unsafe {
+</span><span class="boring">            GC_init();
+</span><span class="boring">            GC_allow_register_threads();
+</span><span class="boring">        }
+</span><span class="boring">    });
+</span><span class="boring">    THREAD.with(|_| {});
+</span><span class="boring">}
+</span><span class="boring">fn checked(p: *mut c_void) -&gt; *mut c_void {
+</span><span class="boring">    if p.is_null() {
+</span><span class="boring">        eprintln!("fun: out of memory");
+</span><span class="boring">        std::process::abort();
+</span><span class="boring">    }
+</span><span class="boring">    assert_eq!(p as usize % layout::WORD_BYTES, 0);
+</span><span class="boring">    p
+</span><span class="boring">}
+</span><span class="boring">/// Allocate total words, including the header, with pointer scanning enabled.
+</span><span class="boring">#[unsafe(no_mangle)]
+</span><span class="boring">pub extern "C" fn rt_alloc(words: usize) -&gt; *mut Word {
+</span><span class="boring">    rt_init();
+</span><span class="boring">    let bytes = words
+</span><span class="boring">        .checked_mul(layout::WORD_BYTES)
+</span><span class="boring">        .expect("allocation size overflow");
+</span><span class="boring">    // SAFETY: the initialized collector returns suitably aligned storage of this size.
+</span><span class="boring">    checked(unsafe { GC_malloc(bytes.max(8)) }).cast()
+</span><span class="boring">}
+</span><span class="boring">/// Allocate bytes for a pointer-free object; callers initialize its header and payload.
+</span><span class="boring">#[unsafe(no_mangle)]
+</span><span class="boring">pub extern "C" fn rt_alloc_atomic(bytes: usize) -&gt; *mut u8 {
+</span><span class="boring">    rt_init();
+</span><span class="boring">    // SAFETY: the initialized collector returns aligned storage, never scanned as pointers.
+</span><span class="boring">    checked(unsafe { GC_malloc_atomic(bytes.max(8)) }).cast()
+</span><span class="boring">}
+</span><span class="boring">/// A registered, independently owned range. Rust's ordinary heap is not scanned by Boehm.
+</span><span class="boring">pub struct Roots {
+</span><span class="boring">    words: Box&lt;[Word]&gt;,
+</span><span class="boring">}
+</span><span class="boring">impl Roots {
+</span><span class="boring">    pub fn new(words: &amp;[Word]) -&gt; Self {
+</span><span class="boring">        // Unregistered guard words prevent Boehm merging adjacent root ranges.
+</span><span class="boring">        let mut storage = vec![0; words.len() + 2];
+</span><span class="boring">        storage[1..words.len() + 1].copy_from_slice(words);
+</span><span class="boring">        let words = storage.into_boxed_slice();
+</span><span class="boring">        rt_init();
+</span><span class="boring">        if words.len() &gt; 2 {
+</span><span class="boring">            // SAFETY: this stable, exclusively owned allocation lasts until Drop removes it.
+</span><span class="boring">            unsafe {
+</span><span class="boring">                GC_add_roots(
+</span><span class="boring">                    words.as_ptr().add(1) as *mut c_void,
+</span><span class="boring">                    words.as_ptr().add(words.len() - 1) as *mut c_void,
+</span><span class="boring">                );
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        Self { words }
+</span><span class="boring">    }
+</span><span class="boring">    pub fn as_slice(&amp;self) -&gt; &amp;[Word] {
+</span><span class="boring">        &amp;self.words[1..self.words.len() - 1]
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">impl Drop for Roots {
+</span><span class="boring">    fn drop(&amp;mut self) {
+</span><span class="boring">        if self.words.len() &gt; 2 {
+</span><span class="boring">            // SAFETY: removes exactly the registered range, before its allocation is freed.
+</span><span class="boring">            unsafe {
+</span><span class="boring">                GC_remove_roots(
+</span><span class="boring">                    self.words.as_ptr().add(1) as *mut c_void,
+</span><span class="boring">                    self.words.as_ptr().add(self.words.len() - 1)
+</span><span class="boring">                        as *mut c_void,
+</span><span class="boring">                );
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// Force a collection for ABI validation. Live words must be on registered stacks or roots.
+</span><span class="boring">pub fn collect() {
+</span><span class="boring">    rt_init();
+</span><span class="boring">    // SAFETY: the calling thread is registered and the collector owns its heap.
+</span><span class="boring">    unsafe {
+</span><span class="boring">        GC_gcollect();
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">pub fn constructor(tag: u32, fields: &amp;[Word]) -&gt; Word {
+</span><span class="boring">    if fields.is_empty() {
+</span><span class="boring">        layout::immediate(tag)
+</span><span class="boring">    } else {
+</span><span class="boring">        object(layout::CON, tag, fields)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">pub fn double(n: f64) -&gt; Word {
+</span><span class="boring">    let p = rt_alloc_atomic(16).cast::&lt;Word&gt;();
+</span><span class="boring">    // SAFETY: a DOUBLE consists of one header and one unscanned f64 word.
+</span><span class="boring">    unsafe {
+</span><span class="boring">        p.write(layout::header(layout::DOUBLE, 0, 1));
+</span><span class="boring">        p.add(1).write(n.to_bits());
+</span><span class="boring">    }
+</span><span class="boring">    p as Word
+</span><span class="boring">}
+</span><span class="boring">pub fn string(s: &amp;str) -&gt; Word {
+</span><span class="boring">    let payload = 1 + s.len().div_ceil(8);
+</span><span class="boring">    let size = u32::try_from(payload).expect("string too large");
+</span><span class="boring">    let bytes = (payload + 1).checked_mul(8).expect("string size overflow");
+</span><span class="boring">    let p = rt_alloc_atomic(bytes);
+</span><span class="boring">    // SAFETY: p contains header, byte length, then padded UTF-8 bytes; no pointers are stored.
+</span><span class="boring">    unsafe {
+</span><span class="boring">        p.write_bytes(0, bytes);
+</span><span class="boring">        p.cast::&lt;Word&gt;()
+</span><span class="boring">            .write(layout::header(layout::STRING, 0, size));
+</span><span class="boring">        p.cast::&lt;Word&gt;().add(1).write(s.len() as Word);
+</span><span class="boring">        ptr::copy_nonoverlapping(s.as_ptr(), p.add(16), s.len());
+</span><span class="boring">    }
+</span><span class="boring">    p as Word
+</span><span class="boring">}
+</span><span class="boring">/// # Safety
+</span><span class="boring">/// w must point to a live, aligned heap object with a valid header.
+</span><span class="boring">pub unsafe fn header(w: Word) -&gt; Word {
+</span><span class="boring">    assert!(!layout::is_immediate(w) &amp;&amp; w != 0);
+</span><span class="boring">    // SAFETY: required live object header is the first word.
+</span><span class="boring">    unsafe { (w as *const Word).read() }
+</span><span class="boring">}
+</span><span class="boring">/// # Safety
+</span><span class="boring">/// w must be a live object and index must name a payload word.
+</span><span class="boring">pub unsafe fn field(w: Word, index: usize) -&gt; Word {
+</span><span class="boring">    // SAFETY: the caller guarantees a live object; bounds are checked before reading.
+</span><span class="boring">    unsafe {
+</span><span class="boring">        assert!(index &lt; layout::size(header(w)));
+</span><span class="boring">        (w as *const Word).add(index + 1).read()
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// # Safety
+</span><span class="boring">/// w must be a live DOUBLE object.
+</span><span class="boring">pub unsafe fn unbox_double(w: Word) -&gt; f64 {
+</span><span class="boring">    // SAFETY: the object kind and its fixed-size payload are checked.
+</span><span class="boring">    unsafe {
+</span><span class="boring">        assert_eq!(layout::kind(header(w)), layout::DOUBLE);
+</span><span class="boring">        f64::from_bits(field(w, 0))
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// # Safety
+</span><span class="boring">/// w must be a live STRING, kept rooted for the returned borrow's entire lifetime.
+</span><span class="boring">pub unsafe fn text&lt;'a&gt;(w: Word) -&gt; &amp;'a str {
+</span><span class="boring">    // SAFETY: caller maintains the object; header/length/UTF-8 are checked before borrowing.
+</span><span class="boring">    unsafe {
+</span><span class="boring">        let h = header(w);
+</span><span class="boring">        assert_eq!(layout::kind(h), layout::STRING);
+</span><span class="boring">        let len = field(w, 0) as usize;
+</span><span class="boring">        assert!(
+</span><span class="boring">            len &lt;= layout::size(h)
+</span><span class="boring">                .checked_sub(1)
+</span><span class="boring">                .expect("string length word")
+</span><span class="boring">                * 8
+</span><span class="boring">        );
+</span><span class="boring">        std::str::from_utf8(std::slice::from_raw_parts(
+</span><span class="boring">            (w as *const u8).add(16),
+</span><span class="boring">            len,
+</span><span class="boring">        ))
+</span><span class="boring">        .expect("runtime UTF-8")
+</span><span class="boring">    }
+</span><span class="boring">}
+</span>/// Allocate a scanned object, protecting fields even when supplied in a Rust Vec.
+pub fn object(kind: u8, tag: u32, fields: &amp;[Word]) -&gt; Word {
+    let roots = Roots::new(fields);
+    let size = u32::try_from(fields.len()).expect("object too large");
+    let p = rt_alloc(fields.len() + 1);
+    // SAFETY: p has header + fields words; protected input and destination do not overlap.
+    unsafe {
+        p.write(layout::header(kind, tag, size));
+        ptr::copy_nonoverlapping(
+            roots.as_slice().as_ptr(),
+            p.add(1),
+            fields.len(),
+        );
+    }
+    p as Word
+}
+<span class="boring">}</span></code></pre>
+<p>运行时在主线程上初始化 Boehm。外部的 Rust 工作线程会注册自己的栈，退出时再注销。直接调用 ABI 的测试会在调用过程中强制回收，也会在含有循环引用的闭包环境仍然存活时强制回收。有些假设之所以看似成立，只是因为分配内存时碰巧没触发回收。这些测试就能把问题暴露出来。</p>
+<p>闭包里存着一个遵循 C 调用约定的慢速入口点，以及函数的语法元数。入口点接收一个表示闭包的机器字和一个指向实参的指针。本次调用的实参数量恰好等于函数的语法元数。构造闭包只需按这个布局建好对象：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::{
+</span><span class="boring">    heap::{self, Roots},
+</span><span class="boring">    layout::{self, Word},
+</span><span class="boring">};
+</span><span class="boring">/// The slow entry receives its closure word and exactly its syntactic arity of arguments.
+</span><span class="boring">pub type Slow = unsafe extern "C" fn(Word, *const Word) -&gt; Word;
+</span><span class="boring">/// # Safety
+</span><span class="boring">/// Arguments must be valid live words of the callee's source types, rooted by the caller.
+</span><span class="boring">/// args must point to n readable words (or may be null when n is zero).
+</span><span class="boring">#[unsafe(no_mangle)]
+</span><span class="boring">pub unsafe extern "C" fn rt_make_pap(
+</span><span class="boring">    clo: Word,
+</span><span class="boring">    n: usize,
+</span><span class="boring">    args: *const Word,
+</span><span class="boring">) -&gt; Word {
+</span><span class="boring">    // SAFETY: caller supplies a readable argument array and a live function value.
+</span><span class="boring">    unsafe {
+</span><span class="boring">        let args = arguments(n, args);
+</span><span class="boring">        let mut fields = vec![clo, n as Word];
+</span><span class="boring">        fields.extend_from_slice(args);
+</span><span class="boring">        heap::object(layout::PAP, 0, &amp;fields)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">unsafe fn arguments&lt;'a&gt;(n: usize, args: *const Word) -&gt; &amp;'a [Word] {
+</span><span class="boring">    if n == 0 {
+</span><span class="boring">        &amp;[]
+</span><span class="boring">    } else {
+</span><span class="boring">        // SAFETY: the enclosing ABI contract requires n initialized, aligned words.
+</span><span class="boring">        unsafe { std::slice::from_raw_parts(args, n) }
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// # Safety
+</span><span class="boring">/// clo must be a live CLOSURE and index a capture slot; value must be live and well typed.
+</span><span class="boring">/// Patching is confined to unpublished letrec initialization; no concurrent readers exist.
+</span><span class="boring">#[unsafe(no_mangle)]
+</span><span class="boring">pub unsafe extern "C" fn rt_closure_set(
+</span><span class="boring">    clo: Word,
+</span><span class="boring">    index: usize,
+</span><span class="boring">    value: Word,
+</span><span class="boring">) {
+</span><span class="boring">    // SAFETY: caller guarantees exclusive initialization; checked index excludes code/arity.
+</span><span class="boring">    unsafe {
+</span><span class="boring">        let h = heap::header(clo);
+</span><span class="boring">        assert_eq!(layout::kind(h), layout::CLOSURE);
+</span><span class="boring">        let i = index
+</span><span class="boring">            .checked_add(layout::CLOSURE_CAPTURES)
+</span><span class="boring">            .expect("capture overflow");
+</span><span class="boring">        assert!(i &lt; layout::size(h));
+</span><span class="boring">        (clo as *mut Word).add(i + 1).write(value);
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// # Safety
+</span><span class="boring">/// clo is a live closure or PAP; args is n valid, rooted, correctly typed words.
+</span><span class="boring">/// Every slow entry must obey the runtime ABI and return a live word of its result type.
+</span><span class="boring">#[unsafe(no_mangle)]
+</span><span class="boring">pub unsafe extern "C" fn rt_apply(
+</span><span class="boring">    mut clo: Word,
+</span><span class="boring">    n: usize,
+</span><span class="boring">    args: *const Word,
+</span><span class="boring">) -&gt; Word {
+</span><span class="boring">    // SAFETY: all raw accesses follow the caller's typed-object contract and checked headers.
+</span><span class="boring">    unsafe {
+</span><span class="boring">        let mut roots = Roots::new(arguments(n, args));
+</span><span class="boring">        loop {
+</span><span class="boring">            let h = heap::header(clo);
+</span><span class="boring">            match layout::kind(h) {
+</span><span class="boring">                layout::PAP =&gt; {
+</span><span class="boring">                    let count =
+</span><span class="boring">                        heap::field(clo, layout::PAP_COUNT) as usize;
+</span><span class="boring">                    assert_eq!(layout::size(h), count + layout::PAP_ARGS);
+</span><span class="boring">                    let mut all = (0..count)
+</span><span class="boring">                        .map(|i| heap::field(clo, layout::PAP_ARGS + i))
+</span><span class="boring">                        .collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">                    all.extend_from_slice(roots.as_slice());
+</span><span class="boring">                    roots = Roots::new(&amp;all);
+</span><span class="boring">                    clo = heap::field(clo, layout::PAP_CLOSURE);
+</span><span class="boring">                }
+</span><span class="boring">                layout::CLOSURE =&gt; {
+</span><span class="boring">                    let arity =
+</span><span class="boring">                        heap::field(clo, layout::CLOSURE_ARITY) as usize;
+</span><span class="boring">                    assert!(arity &gt; 0);
+</span><span class="boring">                    if roots.as_slice().len() &lt; arity {
+</span><span class="boring">                        return rt_make_pap(
+</span><span class="boring">                            clo,
+</span><span class="boring">                            roots.as_slice().len(),
+</span><span class="boring">                            roots.as_slice().as_ptr(),
+</span><span class="boring">                        );
+</span><span class="boring">                    }
+</span><span class="boring">                    let address = heap::field(clo, layout::CLOSURE_CODE);
+</span><span class="boring">                    // SAFETY: closure construction stores a Slow address, validated by the ABI contract.
+</span><span class="boring">                    let code: Slow = std::mem::transmute::&lt;usize, Slow&gt;(
+</span><span class="boring">                        address as usize,
+</span><span class="boring">                    );
+</span><span class="boring">                    let result = code(clo, roots.as_slice().as_ptr());
+</span><span class="boring">                    if roots.as_slice().len() == arity {
+</span><span class="boring">                        return result;
+</span><span class="boring">                    }
+</span><span class="boring">                    roots = Roots::new(&amp;roots.as_slice()[arity..]);
+</span><span class="boring">                    clo = result;
+</span><span class="boring">                }
+</span><span class="boring">                _ =&gt; panic!("runtime application of non-function"),
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">macro_rules! apply_n { ($name:ident; $($arg:ident),+) =&gt; {
+</span><span class="boring">    /// Fixed-size apply entry point.
+</span><span class="boring">    /// # Safety
+</span><span class="boring">    /// The closure and argument words must satisfy rt_apply's typed, live-object contract.
+</span><span class="boring">    #[unsafe(no_mangle)]
+</span><span class="boring">    pub unsafe extern "C" fn $name(clo: Word, $($arg: Word),+) -&gt; Word {
+</span><span class="boring">        let args = [$($arg),+];
+</span><span class="boring">        // SAFETY: the local array contains the caller's valid words for the duration of apply.
+</span><span class="boring">        unsafe { rt_apply(clo, args.len(), args.as_ptr()) }
+</span><span class="boring">    }
+</span><span class="boring">}; }
+</span><span class="boring">apply_n!(rt_apply1; a);
+</span><span class="boring">apply_n!(rt_apply2; a,b);
+</span><span class="boring">apply_n!(rt_apply3; a,b,c);
+</span><span class="boring">apply_n!(rt_apply4; a,b,c,d);
+</span>/// Store a code address, syntactic arity, then captured values.
+pub fn closure(code: Slow, arity: usize, captures: &amp;[Word]) -&gt; Word {
+    assert!(arity &gt; 0);
+    let mut fields = vec![code as usize as Word, arity as Word];
+    fields.extend_from_slice(captures);
+    heap::object(layout::CLOSURE, 0, &amp;fields)
+}
+<span class="boring">}</span></code></pre>
+<p><code>rt_apply</code> 先把实参缓冲区里的值注册为根，再将 PAP 保存的实参与新传入的实参合在一起，然后照第 19 章的 eval/apply 协议处理 (<a href="bibliography.html#marlow2004">Marlow and Peyton Jones 2004</a>)。实参不足时，分配一个 PAP；实参恰好齐备时，进入函数代码；遇到过饱和调用，就用剩下的实参继续调用返回的闭包。<code>rt_apply1</code> 到 <code>rt_apply4</code> 用的都是同一份实现。<code>rt_closure_set</code> 负责检查并回填存放捕获值的槽位，只在初始化递归绑定组、绑定组尚未对外可见时使用。</p>
+<p>apply 里虽然用了循环，却不能保证本机代码中经由 C 慢速入口点的尾调用都能被消除。入口点本身就可能再次调用 apply。到了第 21 章，若调用目标已知，我们就可以在快速路径上使用 LLVM 专门的尾调用约定。ANF 和 Flat 抽象机采用迭代方式运行，已经避免了宿主语言的递归调用，不过这是那两个解释器的特点，C ABI 本身可不提供这样的保证。</p>
+<p><code>primitives.rs</code> 提供了一套安全、有类型的值 API，与 <code>abi.rs</code> 中以机器字传值的 ABI 分开。三个解释器都把各自的数据值转换成这套安全 API 接受的形式，至于如何执行控制流、采用什么堆模型，仍然各有各的做法。供本机代码调用的导出函数按照源程序中已经检查过的类型解码机器字，调用共享的原语实现，再把结果编码。所有不安全的访问都限于运行时内部，文档也写明了被访问的对象必须具有何种类型、何时必须仍然存活。如果栈展开越过 <code>extern "C"</code> 入口点的边界，进程就会中止。遇到语言层面的错误，运行时则按明确定义的步骤报错并退出。</p>
+<p><code>show_double</code> 先用 Rust 生成能读回原值的最短数字序列，再统一书写格式。非零值的绝对值大于等于 <code>1e-4</code> 且小于 <code>1e16</code> 时，用普通十进制记法。其余非零有限值用科学记数法，指数带正负号。零保留正负号，特殊值分别写作 <code>NaN</code>、<code>Infinity</code> 和 <code>-Infinity</code>。我们通过安全 API 和机器字 ABI 两条途径测试边界值，其中一项检查是把有限值打印出来再读回去，看每一位是否都和原来相同。<code>readInt</code> 允许十进制整数前后有空白，数字前也可以带正负号，但会拒绝超出 63 位有符号整数范围的值。对浮点数做 <code>round</code> 运算时，如果值正好在两个相邻整数中间，就舍入到偶数；超出范围时按饱和方式处理。NaN 则转换成零。</p>
+<h2 id="running-it"><a class="header" href="#running-it">运行示例</a></h2>
+<p>规模稍大的测试用例 <code>double-specials</code> 还检查了普通十进制记法与科学记数法的分界：</p>
+<pre><code class="language-text">$ cd crates/ch20_runtime
+$ cargo run -q -- run tests/programs/runtime/double-specials.fun --lint
+-0.0
+NaN
+Infinity
+-Infinity
+0.0001
+1.0e+16
+$ cargo run -q -- dump --pass=types tests/programs/runtime/double-specials.fun
+main : IO ()
+</code></pre>
+<p>在仓库根目录运行 <code>cargo test -p fun-rt-20</code>，可以测试原语的语义，并运行独立的 ABI 测试程序。<code>python3 scripts/check_runtime_abi.py</code> 会构建静态运行时库，向 rustc 查询宿主平台需要哪些本机静态库，再用系统编译器链接 C 冒烟测试程序，检查程序是否打印出 <code>42</code>。<code>just build</code> 也会在构建整个工作区之前显式构建运行时。Linux 需要安装 <code>libgc-dev</code>。macOS 使用 Homebrew 提供的 <code>bdw-gc</code>，如果装在别处，可以用 <code>GC_LIB_DIR</code> 指定安装位置。</p>
+<p>回收器里的错误常常藏得很好，非得赶在最不巧的时候分配内存才会露面。运行时测试会在构造递归闭包的过程中强制回收，也会在函数调用过程中、实参仍然活跃时强制回收。此外，测试还覆盖了部分应用、过饱和调用、Unicode 字符串以及出错前的输出。对象布局看起来没问题，放到运行中的程序里是否真能用，就得看这些地方了。</p>
+<h2 id="exercises"><a class="header" href="#exercises">练习</a></h2>
+<ol>
+<li><strong>入门</strong> 算出 <code>-1</code>、<code>0</code>、<code>True</code> 和单元值编码后的机器字。解释为什么相同的机器字未必表示相同的源语言值。</li>
+<li><strong>进阶</strong> 画出一个有两个字段的构造器对象和一个保存了一个实参的 PAP，标出各自的对象头和有效载荷大小。</li>
+<li><strong>进阶</strong> 如果一个活跃指针只存在普通的 Rust 向量里，Boehm 为什么可能看不到它？</li>
+<li><strong>挑战</strong> 在一项 ABI 测试中，分配好递归闭包之后、回填捕获值之前，强制执行一次垃圾回收。确保每个尚未构造完的对象始终都有根保护。</li>
+<li><strong>挑战</strong> 移动式回收器要更新闭包捕获的值、PAP 的实参、全局变量和仍然活跃的局部值，还需要哪些元数据？</li>
+</ol>
+<h2 id="further-reading"><a class="header" href="#further-reading">延伸阅读</a></h2>
+<ul>
+<li><strong>The ZINC Experiment</strong> (<a href="bibliography.html#leroy1990">Leroy 1990</a>)，第 4 章。这一章介绍的值表示与我们的很相近：用最低位给小整数打标记，每个堆块都有一个占一字的对象头。</li>
+<li><strong>Making a Fast Curry</strong> (<a href="bibliography.html#marlow2004">Marlow and Peyton Jones 2004</a>)。这篇论文介绍了 <code>rt_apply</code> 所实现的 eval/apply 调用约定。按照这套约定，调用时传入的实参不足，就构造一个部分应用对象。</li>
+<li><strong>Garbage Collection in an Uncooperative Environment</strong> (<a href="bibliography.html#boehm1988">Boehm and Weiser 1988</a>)。我们链接的回收器采用的保守式垃圾回收技术，就是这篇论文提出的。用这种技术，不必借助编译器也能找到指针。</li>
+<li><strong>The Garbage Collection Handbook</strong> (<a href="bibliography.html#gc2023">Jones et al. 2023</a>)，第 11 章。这一章介绍了回收器与运行时之间的接口，包括有编译器支持和没有编译器支持时分别怎样找到根。</li>
+<li><strong><a href="https://takenobu-hs.github.io/downloads/haskell_ghc_illustrated.pdf">GHC (STG, Cmm, asm) Illustrated</a></strong>（<a href="https://github.com/takenobu-hs/haskell-ghc-illustrated">源文件</a>）。想进一步了解 GHC 的运行时表示，可以读读这份指南。它用图解的方式展示了堆对象、栈布局和调用约定。</li>
+</ul>
+<footer>
+<a href="https://sdiehl.github.io/write-you-a-haskell/">Write You a Haskell</a> ·
+Stephen Diehl 著 · 简体中文版。译自
+<a href="https://github.com/sdiehl/write-you-a-haskell/tree/51b8b27d8869f4e9ffe2638eadd2527576faa3e1">英文版 51b8b27</a>，
+翻译了正文、图表和附录，调整了中文排版。正文与原图及其译文遵循
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，
+代码遵循 <a href="https://github.com/sdiehl/write-you-a-haskell/blob/51b8b27/LICENSE">MIT 许可</a>。
+</footer>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="ch19-closures.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="ch21-llvm.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="ch19-closures.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="ch21-llvm.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-c22b7243.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="theme/fun-highlight-67fddf5e.js"></script>
+        <script src="theme/zh-CN-b6cdac29.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

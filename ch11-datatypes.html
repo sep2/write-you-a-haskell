@@ -1,0 +1,481 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>数据类型与模式匹配 - Write You a Haskell · 简体中文版</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-0392ca55.css">
+        <link rel="stylesheet" href="css/chrome-fc474251.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/book-17310be9.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-a8c8901a.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-42e68f52.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Write You a Haskell · 简体中文版</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/sep2/write-you-a-haskell/tree/zh-CN" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="chapter-11-datatypes-and-pattern-matching"><a class="header" href="#chapter-11-datatypes-and-pattern-matching">第 11 章　数据类型与模式匹配</a></h1>
+<blockquote>
+<p><strong>新增文件</strong></p>
+<ul>
+<li><code>src/data.rs</code></li>
+<li><code>src/syn.rs</code></li>
+<li><code>src/desugar.rs</code></li>
+</ul>
+<p><strong>修改的文件</strong></p>
+<ul>
+<li><code>src/typecheck.rs</code></li>
+<li><code>src/core.rs</code></li>
+<li><code>src/elaborate.rs</code></li>
+<li><code>src/ast.rs</code></li>
+<li><code>src/core_lint.rs</code></li>
+<li><code>src/core_type.rs</code></li>
+<li><code>src/eval.rs</code></li>
+<li><code>src/fixity.rs</code></li>
+<li><code>src/layout.rs</code></li>
+<li><code>src/lexer.rs</code></li>
+<li><code>src/lib.rs</code></li>
+<li><code>src/main.rs</code></li>
+<li><code>src/parse.rs</code></li>
+<li><code>src/rename.rs</code></li>
+<li><code>src/renamed.rs</code></li>
+<li><code>src/session.rs</code></li>
+<li><code>src/types.rs</code></li>
+</ul>
+</blockquote>
+<h2 id="motivation"><a class="header" href="#motivation">本章要解决的问题</a></h2>
+<p>只靠整数和函数，我们已经走了很远。不过，也该来构造些像样的数据结构了。一棵二叉树可以是空树，也可以由一个值和两棵子树组成。一次查找可能失败，也可能返回一个结果。有了代数数据类型，我们就能直接表达这些情况，不必特意发明某个值来表示“这里什么也没有”。</p>
+<p>要把这些值拆开，用模式匹配也同样直接。数据是什么形状，程序就写成什么形状。这是函数式编程的妙处之一。从现在起，我们会经常用到模式匹配。</p>
+<p>我们先按模式在源码中出现的顺序逐一尝试匹配。这样一来，模式匹配的含义就很清楚了。到了第 16 章，我们会把同样的模式匹配编译成适合生成本机代码的决策树。</p>
+<h2 id="the-language-now"><a class="header" href="#the-language-now">现在能写些什么</a></h2>
+<p>数据类型声明引入名义类型及其构造器。构造器对实参严格求值，构造器本身则可以像柯里化函数一样传来传去。</p>
+<pre><code class="language-fun">data Tree a = Empty | Node (Tree a) a (Tree a)
+
+size Empty = 0
+size (Node left _ right) = 1 + size left + size right
+
+main = size (Node Empty 42 Empty)
+</code></pre>
+<p>把 <code>size</code> 的定义和数据类型的声明放在一起读一读。遇到 <code>Empty</code>，就计 0 个节点。遇到 <code>Node</code>，就计 1 个节点，再加上左右两棵子树各自的节点数。函数的定义几乎逐字照着数据的定义写了下来。妙就妙在这里。即使树的结构复杂得多，这个办法也一样管用。</p>
+<p>要把一棵树左右翻转，写法也一样直接。</p>
+<pre><code class="language-fun">data Tree a = Empty | Node (Tree a) a (Tree a)
+
+mirror Empty = Empty
+mirror (Node left x right) = Node (mirror right) x (mirror left)
+
+main = mirror (Node Empty 1 (Node Empty 2 Empty))
+</code></pre>
+<p>注意，<code>mirror</code> 从来不查看 <code>x</code> 的值。它的类型是 <code>Tree a -&gt; Tree a</code>，所以不管树中元素是什么类型，都能用这个函数。递归改变的是树的形状，树中的值则原封不动。</p>
+<p>定义等式里可以有嵌套的构造器模式、字面量、通配符和 as 模式。列表、二元组、三元组和单元都有专门的语法。守卫的类型必须是 <code>Bool</code>。如果所有守卫都不成立，就接着尝试匹配下一条等式。</p>
+<pre><code class="language-fun">select all@(x : xs) | x &lt; 0 = xs
+select all = all
+
+main = select [-1,2,3]
+</code></pre>
+<p><code>where</code> 块属于整条等式，其中的局部声明对每个守卫都可见。<code>case</code> 的分支也可以带守卫和 <code>where</code> 块。我们还可以在 lambda 的形参位置写模式，也可以写严格求值的非递归模式绑定，例如 <code>let (x,y) = (20,22) in x + y</code>。目前，类型仍然是一阶的。数据类型参数的 kind 是 <code>*</code>，所以 <code>Tree Int</code> 这样的写法是合法的，但要像 <code>f Int</code> 这样把类型参数应用于另一个类型，还得等到第 13 章。</p>
+<p>最初的 Prelude 就是把下面这段 Fun 源码直接嵌入编译器得到的：</p>
+<pre><code class="language-fun">data Bool = False | True
+
+data Ordering = LT | EQ | GT
+
+data Maybe a = Nothing | Just a
+
+data Either a b = Left a | Right b
+
+data [] a = [] | (:) a [a]
+
+data () = ()
+
+data (,) a b = (,) a b
+
+data (,,) a b c = (,,) a b c
+</code></pre>
+<h2 id="theory"><a class="header" href="#theory">原理</a></h2>
+<p>数据类型声明为每个构造器给出一个多态的 type scheme。例如，<code>Node</code> 的类型是 <code>Tree a -&gt; a -&gt; Tree a -&gt; Tree a</code>，其中的 <code>a</code> 由全称量词约束。每次用到构造器，都要用新的元变量实例化它的 type scheme，和用到多态函数时一样 [Marlow (<a href="bibliography.html#haskell2010">2010</a>); Pierce (<a href="bibliography.html#pierce2002">2002</a>)]。</p>
+<p>假设我们用模式 <code>Just x</code> 匹配 <code>Just 42</code>。待匹配的值的类型是 <code>Maybe Int</code>。我们把 <code>Just</code> 实例化为 <code>a -&gt; Maybe a</code>，再把它的结果类型与待匹配的值的类型合一，就确定了 <code>a</code> 是 <code>Int</code>。因此，在这个分支里，<code>x</code> 绑定到这个字段，类型就是 <code>Int</code>。匹配 <code>Nothing</code> 则不引入任何绑定。两个分支的结果类型仍须相同。下面的模式规则写出了这一过程，也列出了进入分支主体时新增的绑定。</p>
+<p>构造器各字段的类型实例化之后，模式判断给出各个子模式引入的绑定：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.2519em;vertical-align:-0.8804em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">Γ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊢</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">K</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⇒</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord">Δ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord">Δ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07153em;">K</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1132em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1132em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="mspace" style="margin-right:1em;"></span><span class="mord">Γ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊢</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1132em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⇒</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord">Δ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:1em;"></span><span class="mord">Γ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊢</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1132em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⇒</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord">Δ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.8804em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">(Constructor pattern)</span></span></span></span></span></span></p>
+<p>合并各个子模式的环境时，同一个名字不能绑定两次。检查每一行的模式时，我们用的都是同一组待匹配表达式的类型。无论匹配成功后选中哪个右端表达式，结果类型都必须相同。此外，守卫的类型还必须能与 <code>Bool</code> 合一。</p>
+<p>Fun 先对各个字段求值，再构造出值。如果整个模式匹配失败，就会引发运行时错误。Fun 既没有惰性模式，也不会把构造器字段的求值推迟到以后。要对模式不穷尽或有冗余的情况发出警告，还得另做一次分析。等到编译模式匹配时，我们再来实现这些警告 (<a href="bibliography.html#maranget2007">Maranget 2007</a>)。</p>
+<h2 id="implementation"><a class="header" href="#implementation">实现</a></h2>
+<h3 id="declaring-names-before-checking-fields"><a class="header" href="#declaring-names-before-checking-fields">先声明名字，再检查字段</a></h3>
+<p><code>data.rs</code> 先为所有类型分配类型头，再转换各个构造器的字段类型。这样，数据类型之间就可以相互递归。编译器用一张不可变的表保存每个类型的元数、每个构造器的 type scheme，以及按声明顺序分配的标签。名字重复、字段类型中有未绑定的变量、类型的元数不对，这些问题都会在开始推断表达式的类型之前报出来。</p>
+<p>Renamer 解析表达式和模式中的名字时，把构造器名和普通变量名分开处理。每一行里的模式变量都会得到新的标识。随后，Renamer 遍历这一行的守卫和右端表达式时，作用域里既有这些变量，也有这一行的局部声明。</p>
+<h3 id="lowering-syntax-into-syn"><a class="header" href="#lowering-syntax-into-syn">把表层语法转换成 Syn</a></h3>
+<p>从 Renamer 到类型推断之间，还有一个独立的编译阶段，由 <code>desugar.rs</code> 实现。列表和元组转换成构造器应用。<code>if</code> 转换成两行模式匹配，分别匹配 <code>True</code> 和 <code>False</code>。中缀形式的 <code>&amp;&amp;</code> 和 <code>||</code> 先转换成条件表达式。用作一等值时，这两个运算符就是经过 eta 展开的普通函数。应用这些函数时，实参按 call-by-value 策略求值。</p>
+<p>如果一个定义只有一条等式，而且用的全是变量模式，就可以用普通的 lambda 和 let 来表示。其他情况下，我们为每个形参引入一层 lambda，最里面是一次模式匹配：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let params: Vec&lt;_&gt; = (0..rows[0].patterns.len())
+    .map(|_| self.sess.fresh_id("$match"))
+    .collect();
+let scruts = params
+    .iter()
+    .map(|id| self.node(Kind::Var(id.clone()), span))
+    .collect();
+let mut body = self.node(Kind::Match(scruts, rows), span);
+for id in params.into_iter().rev() {
+    body = self.node(Kind::Lam(id, Box::new(body)), span);
+}
+body
+<span class="boring">}</span></code></pre>
+<p>对于严格求值的模式绑定，我们只做一次模式匹配检查，把绑定的各个值打包成一组嵌套的二元组，再通过投影分别取出。右端表达式只求值一次。Renamer 处理右端表达式时，会暂时隐藏这个模式新绑定的名字，所以右端表达式仍能引用外层的同名绑定。顶层的模式绑定即使没人用，也照样会执行，匹配也可能失败。</p>
+<h3 id="inferring-constructor-patterns"><a class="header" href="#inferring-constructor-patterns">推断构造器模式的类型</a></h3>
+<p>类型检查器将构造器的 type scheme 实例化，沿着函数类型的箭头逐个拆出字段类型，再把余下的结果类型与待匹配表达式的类型合一。随后，类型检查器按实例化后各字段的类型检查相应的子模式：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>PatKind::Con(id, patterns) =&gt; {
+    let info = self.data.con(id).clone();
+    if patterns.len() != info.fields.len() {
+        return Err(Diagnostic::error(
+            ErrorCode::Mismatch,
+            format!(
+                "{} expects {} pattern fields",
+                id.name,
+                info.fields.len()
+            ),
+            pattern.span,
+        ));
+    }
+    let mut ty = self.instantiate(&amp;info.scheme);
+    let mut fields = Vec::new();
+    for _ in patterns {
+        let Type::Arrow(a, b) = ty else {
+            unreachable!("constructor arity")
+        };
+        fields.push(*a);
+        ty = *b;
+    }
+    self.unify(expected, &amp;ty, &amp;site)?;
+    for (pattern, ty) in patterns.iter().zip(fields) {
+        self.pattern(env, pattern, &amp;ty)?;
+    }
+}
+<span class="boring">}</span></code></pre>
+<p>模式变量以单型加入这一行的环境。局部绑定则保留通常的 let 多态性。除了 System F 的 elaboration 原本就需要的实例化元数据，类型检查器还会记录表达式和模式中各个 binder 的类型。</p>
+<h3 id="extending-core-and-lint"><a class="header" href="#extending-core-and-lint">扩展 Core 和一致性检查</a></h3>
+<p>在 elaboration 阶段，编译器把用作值的构造器 eta 展开成 lambda，函数体是实参齐备的 <code>Con</code> 节点。借助严格求值的 let 绑定，编译器保证按源码顺序对待匹配的各个表达式求值，每个只求值一次。在引入决策树编译器之前，Core 一直保留嵌套模式：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>/// Nested patterns remain until the decision-tree compiler in Chapter 16.
+#[derive(Clone, Debug)]
+pub enum Pat {
+    Var(Id),
+    Wild,
+    As(Id, Box&lt;Pat&gt;),
+    Con(crate::data::ConId, Vec&lt;Pat&gt;),
+    Lit(Lit),
+}
+
+/// A guarded row falls through when all its Boolean tests fail.
+#[derive(Clone, Debug)]
+pub enum RowBody {
+    Plain(Box&lt;Expr&gt;),
+    Guarded(Vec&lt;(Expr, Expr)&gt;),
+}
+
+/// Row-local declarations run after patterns match and are shared by the guards.
+#[derive(Clone, Debug)]
+pub struct Row {
+    pub pats: Vec&lt;Pat&gt;,
+    pub locals: Vec&lt;BindGroup&gt;,
+    pub body: RowBody,
+    pub span: Span,
+}
+
+/// Scrutinees name strict preceding lets; the match records its result type and failure site.
+#[derive(Clone, Debug)]
+pub struct Match {
+    pub scruts: Vec&lt;Id&gt;,
+    pub rows: Vec&lt;Row&gt;,
+    pub result: Type,
+    pub span: Span,
+}
+<span class="boring">}</span></code></pre>
+<p>Core Lint 会独立检查构造器的类型实参、字段个数和字段类型。遇到构造器模式，它先从待匹配的值的类型中取出类型实参，用来实例化构造器声明，再逐个检查 binder。守卫必须是布尔类型，每一行的结果类型都必须与这次模式匹配声明的结果类型一致。为了测试这些检查，我们直接用不合法的 Core 作为输入，不先让表层语言的类型推断器验证这些输入。</p>
+<h3 id="executing-rows"><a class="header" href="#executing-rows">逐行执行匹配</a></h3>
+<p>解释器从左到右对构造器的字段求值。匹配时，解释器面对的是已经求出的值。它递归地检查构造器和字面量，遇到变量模式和 as 模式，就把相应的绑定加入这一行独有的环境：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn matches_pattern(p: &amp;core::Pat, v: &amp;Value, env: &amp;mut Env) -&gt; bool {
+    match p {
+        core::Pat::Wild =&gt; true,
+        core::Pat::Var(id) =&gt; {
+            env.push((id.clone(), v.clone()));
+            true
+        }
+        core::Pat::As(id, p) =&gt; {
+            env.push((id.clone(), v.clone()));
+            matches_pattern(p, v, env)
+        }
+        core::Pat::Lit(l) =&gt; matches!(v,Value::Lit(actual) if l==actual),
+        core::Pat::Con(id, ps) =&gt; match v {
+            Value::Con(actual, vs)
+                if id == actual &amp;&amp; ps.len() == vs.len() =&gt;
+            {
+                ps.iter().zip(vs).all(|(p, v)| matches_pattern(p, v, env))
+            }
+            _ =&gt; false,
+        },
+    }
+}
+<span class="boring">}</span></code></pre>
+<p>模式匹配失败，就丢弃这一行的环境，尝试下一行。匹配成功，就对这一行 <code>where</code> 块里的各组绑定分别求值一次，再依次检查守卫。如果所有守卫都不成立，就接着尝试下一行。如果所有行都试过了，仍然没有选中任何一个右端表达式，解释器就报告 <code>fun: pattern match failure at FILE:LINE:COL</code>，并以状态码 1 退出。</p>
+<p>打印值时，解释器会考虑构造器的优先级，所以嵌套应用会打印成 <code>Just (Left 3)</code>。列表和元组沿用表层语言的写法。字符列表会打印成 <code>['a','b']</code>，而原语字符串仍用双引号括起来。</p>
+<h2 id="running-it"><a class="header" href="#running-it">运行示例</a></h2>
+<pre><code class="language-text">$ cd crates/ch11_data
+$ cargo run -q -- run tests/programs/data/tree.fun --lint
+(True,False)
+$ cargo run -q -- dump --pass=syn tests/programs/data/bool-data.fun
+nonrec { not#9 = (lambda $match#11 (match $match#11 [ (True) -&gt; False ] [ (False) -&gt; True ])); }
+nonrec { main#10 = (app (app (,) (app not#9 True)) (app not#9 False)); }
+$ cargo test --test data
+</code></pre>
+<p>不妨试试守卫不成立时，匹配是怎样继续下去的。让第一条等式的模式匹配成功，守卫却不成立，再检查程序是不是接着执行了下一条等式。还可以在顶层写一个没人用、匹配又会失败的模式绑定。既然是严格求值，就不能因为“没人用”而省掉这次匹配。平常遍历一棵树，一切顺利时未必会碰到这些情况，正好用这几个例子检验一下。</p>
+<h2 id="exercises"><a class="header" href="#exercises">练习</a></h2>
+<ol>
+<li><strong>入门</strong> 定义一个左右翻转二叉树的函数，用一棵不对称的树测试它。</li>
+<li><strong>进阶</strong> 解释下面两种情况引发的类型错误：构造器模式给出的字段太少；两条等式返回的值类型不同。</li>
+<li><strong>进阶</strong> 写两个守卫，让它们都不成立，使匹配继续到后面的等式。把两个守卫共有的计算移到 <code>where</code> 中，查看输出的 Syn。</li>
+<li><strong>挑战</strong> 比较严格求值的模式绑定和 Haskell 的普通模式绑定。写一个程序，让它在两种语义下的终止行为或出错行为有所不同。</li>
+<li><strong>挑战</strong> 设计一个一致性检查测试，交换构造器中两个类型不同的字段，保持字段总数不变。</li>
+</ol>
+<h2 id="further-reading"><a class="header" href="#further-reading">延伸阅读</a></h2>
+<ul>
+<li><strong>Haskell 2010 Language Report</strong> (<a href="bibliography.html#haskell2010">Simon Marlow 2010</a>)，第 3.17 节和第 4.2 节。这两节定义了 Fun 沿用的数据类型声明和模式匹配规则。匹配时从上到下逐个尝试分支，如果一个分支的所有守卫都不成立，就接着尝试下一个分支。</li>
+<li><strong>Types and Programming Languages</strong> (<a href="bibliography.html#pierce2002">Pierce 2002</a>)，第 11.10 节和第 20 章。这两处介绍了变体类型和递归类型的基础知识。代数数据类型正是把这两个想法结合在了一起。</li>
+<li><strong>Warnings for Pattern Matching</strong> (<a href="bibliography.html#maranget2007">Maranget 2007</a>)。这篇论文给出了我们在第 16 章用来生成模式匹配警告的算法，能检测出遗漏的情况和无用的子句。</li>
+<li><strong>Compiling Pattern Matching to Good Decision Trees</strong> (<a href="bibliography.html#maranget2008">Maranget 2008</a>)。这篇论文介绍了我们在第 16 章采用的编译方法，把一次模式匹配的各行编译成一棵决策树。</li>
+</ul>
+<footer>
+<a href="https://sdiehl.github.io/write-you-a-haskell/">Write You a Haskell</a> ·
+Stephen Diehl 著 · 简体中文版。译自
+<a href="https://github.com/sdiehl/write-you-a-haskell/tree/51b8b27d8869f4e9ffe2638eadd2527576faa3e1">英文版 51b8b27</a>，
+翻译了正文、图表和附录，调整了中文排版。正文与原图及其译文遵循
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，
+代码遵循 <a href="https://github.com/sdiehl/write-you-a-haskell/blob/51b8b27/LICENSE">MIT 许可</a>。
+</footer>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="ch10-typed-core.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="ch12-records.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="ch10-typed-core.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="ch12-records.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-c22b7243.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="theme/fun-highlight-67fddf5e.js"></script>
+        <script src="theme/zh-CN-b6cdac29.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

@@ -1,0 +1,1589 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>JIT 与 REPL - Write You a Haskell · 简体中文版</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-0392ca55.css">
+        <link rel="stylesheet" href="css/chrome-fc474251.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/book-17310be9.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-a8c8901a.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-42e68f52.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Write You a Haskell · 简体中文版</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/sep2/write-you-a-haskell/tree/zh-CN" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="chapter-22-jit-and-the-repl"><a class="header" href="#chapter-22-jit-and-the-repl">第 22 章　JIT 与 REPL</a></h1>
+<blockquote>
+<p><strong>新增文件</strong></p>
+<ul>
+<li><code>src/jit.rs</code></li>
+<li><code>src/repl.rs</code></li>
+<li><code>src/bin/fun.rs</code></li>
+</ul>
+<p><strong>修改的文件</strong></p>
+<ul>
+<li><code>src/llvm/mod.rs</code></li>
+<li><code>src/llvm/control.rs</code></li>
+<li><code>rt/src/heap.rs</code></li>
+<li><code>src/session.rs</code></li>
+<li><code>src/rename.rs</code></li>
+<li><code>build.rs</code></li>
+<li><code>src/core.rs</code></li>
+<li><code>src/core_type.rs</code></li>
+<li><code>src/elaborate.rs</code></li>
+<li><code>src/erase.rs</code></li>
+<li><code>src/lib.rs</code></li>
+<li><code>src/main.rs</code></li>
+</ul>
+</blockquote>
+<h2 id="motivation"><a class="header" href="#motivation">本章要解决的问题</a></h2>
+<p>编译器退出后，它生成的可执行文件照样能运行。有了 JIT，我们就能让编译器继续运行，在编译器自己的进程里执行生成的代码。这样一来，我们就能做个挺有意思的东西了：一个 REPL，随手输入一个定义，它就能编译。</p>
+<p>LLVM 早就知道怎么生成机器指令了。难的是，只要程序还用得着这些指令，我们就得把它们留着。试着输入 <code>saved = make 40</code>，再在下一行调用 <code>saved 2</code>。这个闭包里可能既有捕获的整数，又有一个代码地址，指向上一次输入时生成的机器代码。两样我们都得保留。</p>
+<p>我们会沿用第 21 章的编译流程和调用约定，在此基础上实现一个能记住已接受定义的会话。即使新输入有误，这些定义也会原样保留。总不能因为下一行打错了一个字，就让前面的工夫全白费了。</p>
+<h2 id="the-language-now"><a class="header" href="#the-language-now">现在能写些什么</a></h2>
+<p>Fun 的语法没有变化。REPL 既接受表达式，也接受声明。显式写出花括号，就能一次输入多条声明。用 <code>:load</code> 加载的文件则可以照常用布局规则书写多行代码。</p>
+<pre><code class="language-fun">make x = \y -&gt; x + y
+
+saved = make 40
+</code></pre>
+<p>输入 <code>saved 2</code>，就会打印出 <code>42</code>。对于纯表达式，REPL 会在外面套上 Prelude 的 <code>print</code>，所以表达式的类型必须有 <code>Show</code> 实例。对于 <code>IO</code> 表达式，REPL 会执行相应的动作，丢弃结果。要查看函数的类型，用 <code>:t</code> 就好，别试着把函数打印出来。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: left">命令</th><th style="text-align: left">含义</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: left"><code>:t EXPR</code></td><td style="text-align: left">推断带约束的主类型。也可以用 <code>:type</code>。</td></tr>
+<tr><td style="text-align: left"><code>:k TYPE</code></td><td style="text-align: left">推断类型构造器或类型应用的 kind。</td></tr>
+<tr><td style="text-align: left"><code>:core EXPR</code>、<code>:anf EXPR</code>、<code>:llvm EXPR</code></td><td style="text-align: left">查看程序的中间表示，不执行程序。</td></tr>
+<tr><td style="text-align: left"><code>:load FILE</code></td><td style="text-align: left">检查和初始化都成功后，替换现有定义。</td></tr>
+<tr><td style="text-align: left"><code>:reset</code></td><td style="text-align: left">释放保留的代码、根和定义。</td></tr>
+<tr><td style="text-align: left"><code>:engine NAME</code></td><td style="text-align: left">选择 <code>jit</code>、<code>core</code>、<code>anf</code> 或 <code>flat</code>，保留现有定义。</td></tr>
+<tr><td style="text-align: left"><code>:quit</code></td><td style="text-align: left">结束会话。也可以用 <code>:q</code>。</td></tr>
+</tbody>
+</table>
+</div>
+<p>加载文件时不会执行其中的 <code>main</code>。要运行它，得显式输入 <code>main</code>。和在源文件里一样，用户重复定义同一个名字会报错。要修改已有的定义，可以重置会话，也可以加载文件来替换它们。遇到编译错误，已经接受的定义会原样保留。要遮蔽 Prelude 中的定义，请把新定义放在第一个声明块里，或者写在加载的文件里。先前的定义能看到哪些名字，不能由后来的输入改变。运算符的优先级和结合性声明必须和运算符的定义一起输入。</p>
+<h2 id="theory"><a class="header" href="#theory">原理</a></h2>
+<p>闭包由代码和环境两部分组成。即使像我们这样，用好几个字段来存放闭包捕获的值，也不例外 (<a href="bibliography.html#marlow2004">Marlow and Peyton Jones 2004</a>)。要解决闭包的生命周期问题，光是保证环境可达，还只做了一半。代码地址处的指令也必须仍然可以执行。Boehm 回收器知道哪些堆对象可达，却不拥有 LLVM 生成的机器代码，也不知道什么时候可以丢弃执行引擎 (<a href="bibliography.html#boehm1988">Boehm and Weiser 1988</a>)。</p>
+<p>我们跟着 <code>saved</code> 的例子，看看三次输入时各发生了什么。接受 <code>make</code> 后，我们保留它的代码。接受 <code>saved = make 40</code> 后，我们还要保留求得的函数值，以及它引用的一切。后来调用 <code>saved 2</code> 时，先前的代码和这个函数值都用得上。要是只留下堆对象，却丢掉了先前生成的机器代码，函数倒是还在，入口地址却已经不能用了。</p>
+<p>现在输入 <code>broken = missingName</code>。Renamer 无法解析这个名字，于是我们丢弃这个候选定义，仍然可以调用 <code>saved 2</code>。遇到编译错误，我们可以这样恢复。可要是本机代码在运行时出错，会话仍会终止。</p>
+<p>会话拥有所有执行引擎，每个引擎又拥有一次输入对应的模块。另有一张表，里面的槽位都已注册为根，用来存放表示全局值的机器字。这样，先前的模块就可以保持不变，后来的模块通过外部全局变量声明导入先前模块的值。重置会话时，先销毁引擎，再注销槽位。外层的 LLVM Context 比两者都活得久。</p>
+<p>输错一个定义，不该把先前输对的定义也毁了。所以我们另备一份候选源码，等检查和初始化都成功了才把它留下来。查看信息的命令则在初始化之前就停下来。想知道 <code>error "x"</code> 是什么类型，尽管放心问。运行它嘛，那就是另一回事了。把这两条路径分开，我们就能放心探究程序，不会一不留神就执行了它 (<a href="bibliography.html#pierce2002">Pierce 2002</a>)。</p>
+<h2 id="implementation"><a class="header" href="#implementation">实现</a></h2>
+<h3 id="a-returning-entry"><a class="header" href="#a-returning-entry">能返回的入口点</a></h3>
+<p>本机可执行文件从 <code>main</code> 开始运行，初始化全局变量，执行 IO 动作，然后退出。REPL 可不能每成功处理一次输入就退出。为此，JIT 在把程序转换成更低层的表示时，改为生成一个可从 C 调用的入口点 <code>void fun_entry(void)</code>。我们先初始化新增的全局变量，再把查询动作应用于单元值，然后返回。快速入口点仍然使用 <code>tailcc</code>。调用闭包时，仍然走原来那条用 C 实现的 eval/apply 路径。跨越这道 ABI 边界的调用都显式标为 <code>notail</code>。我们用一个带有很多实参的调用做回归测试时发现，LLVM 会把从 <code>tailcc</code> 函数到 C apply 的调用推断为尾调用。在 AArch64 上，这会破坏本该由被调用方弹出的返回栈帧。验证器没能发现这个目标平台层面的问题。把同一个程序交给两个后端各跑一遍，倒是发现了。这个修复也适用于第 21 章。</p>
+<p><code>Backend::for_jit</code> 选用这个入口点，并把全局变量存放在模块外部。它沿用第 21 章基于工作表的代码生成方式、验证器和编译阶段管理器。交互执行时，我们用 O1。用 <code>build</code> 命令生成本机代码时，仍然可以在 O0 到 O3 之间选择。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>/// A returning entry and externally rooted globals replace the native process startup.
+pub fn for_jit(
+    context: &amp;'ctx Context,
+    program: &amp;'program flat::Program,
+    inherited: BTreeSet&lt;Id&gt;,
+) -&gt; Result&lt;Self&gt; {
+    Self::create(context, program, 1, true, inherited)
+}
+<span class="boring">}</span></code></pre>
+<h3 id="resolve-symbols-before-execution"><a class="header" href="#resolve-symbols-before-execution">执行前先解析符号</a></h3>
+<p>本机目标文件中对运行时函数的调用由系统链接器解析。MCJIT 在编译器进程里也需要这些函数的地址。<code>runtime_symbols</code> 从已链接的运行时中取出通过 C 接口导出的函数的地址，这样这些函数就会保留在二进制文件里。<code>map_symbols</code> 检查每个外部函数，用 <code>add_global_mapping</code> 注册它的地址。在这一步，我们还要映射先前的快速入口点和慢速入口点。它们的地址就在各自所属的执行引擎里，这些引擎我们都保留了下来。LLVM 内建函数仍由 LLVM 自己负责。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::{flat, llvm::Backend};
+</span><span class="boring">use fun_rt::heap::GlobalRoot;
+</span><span class="boring">use inkwell::{
+</span><span class="boring">    OptimizationLevel, context::Context, execution_engine::ExecutionEngine,
+</span><span class="boring">};
+</span><span class="boring">use std::collections::BTreeMap;
+</span><span class="boring">type GlobalKey = (String, usize);
+</span><span class="boring">/// Keep every engine alive until no REPL binding can reference its closures.
+</span><span class="boring">/// Fields drop in declaration order: release code before unregistering the slots.
+</span><span class="boring">pub struct Jit&lt;'ctx&gt; {
+</span><span class="boring">    engines: Vec&lt;ExecutionEngine&lt;'ctx&gt;&gt;,
+</span><span class="boring">    roots: BTreeMap&lt;GlobalKey, GlobalRoot&gt;,
+</span><span class="boring">    queries: Vec&lt;GlobalRoot&gt;,
+</span><span class="boring">    code: BTreeMap&lt;GlobalKey, (usize, usize, usize)&gt;,
+</span><span class="boring">    types: BTreeMap&lt;GlobalKey, Vec&lt;String&gt;&gt;,
+</span><span class="boring">    context: &amp;'ctx Context,
+</span><span class="boring">}
+</span><span class="boring">impl&lt;'ctx&gt; Jit&lt;'ctx&gt; {
+</span><span class="boring">    pub fn new(context: &amp;'ctx Context) -&gt; Self {
+</span><span class="boring">        fun_rt::rt_init();
+</span><span class="boring">        Self {
+</span><span class="boring">            engines: vec![],
+</span><span class="boring">            roots: BTreeMap::new(),
+</span><span class="boring">            queries: vec![],
+</span><span class="boring">            code: BTreeMap::new(),
+</span><span class="boring">            types: BTreeMap::new(),
+</span><span class="boring">            context,
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    /// Compile a checked program, import accepted globals, then initialize only new bindings.
+</span><span class="boring">    /// Runtime errors retain the native runtime's process-exit semantics.
+</span><span class="boring">    pub fn run(&amp;mut self, program: &amp;flat::Program) -&gt; Result&lt;(), String&gt; {
+</span><span class="boring">        let mut occurrences = BTreeMap::new();
+</span><span class="boring">        let mut keys = BTreeMap::new();
+</span><span class="boring">        for global in &amp;program.globals {
+</span><span class="boring">            let count =
+</span><span class="boring">                occurrences.entry(global.name.text.clone()).or_insert(0);
+</span><span class="boring">            keys.insert(
+</span><span class="boring">                global.name.clone(),
+</span><span class="boring">                (global.name.text.clone(), *count),
+</span><span class="boring">            );
+</span><span class="boring">            *count += 1;
+</span><span class="boring">        }
+</span><span class="boring">        let mut checked_types = BTreeMap::new();
+</span><span class="boring">        for (id, shape) in &amp;program.metadata.global_types {
+</span><span class="boring">            let Some(key) = keys.get(id) else { continue };
+</span><span class="boring">            if let Some(previous) = self.types.get(key)
+</span><span class="boring">                &amp;&amp; previous != shape
+</span><span class="boring">            {
+</span><span class="boring">                return Err(format!(
+</span><span class="boring">                    "input changes the accepted type of {}; use :reset or :load",
+</span><span class="boring">                    key.0
+</span><span class="boring">                ));
+</span><span class="boring">            }
+</span><span class="boring">            checked_types.insert(key.clone(), shape.clone());
+</span><span class="boring">        }
+</span><span class="boring">        let inherited = keys
+</span><span class="boring">            .iter()
+</span><span class="boring">            .filter(|(_, key)| self.roots.contains_key(*key))
+</span><span class="boring">            .map(|(id, _)| id.clone())
+</span><span class="boring">            .collect();
+</span><span class="boring">        let backend = Backend::for_jit(self.context, program, inherited)
+</span><span class="boring">            .map_err(|e| e.to_string())?;
+</span><span class="boring">        backend.optimize(1).map_err(|e| e.to_string())?;
+</span><span class="boring">        let engine = backend
+</span><span class="boring">            .module
+</span><span class="boring">            .create_jit_execution_engine(OptimizationLevel::Less)
+</span><span class="boring">            .map_err(|e| format!("JIT setup failed: {e}"))?;
+</span><span class="boring">        let mut imports = vec![];
+</span><span class="boring">        for global in &amp;program.globals {
+</span><span class="boring">            if let Some(f) = global.function
+</span><span class="boring">                &amp;&amp; let Some((fast, slow, arity)) =
+</span><span class="boring">                    self.code.get(&amp;keys[&amp;global.name])
+</span><span class="boring">            {
+</span><span class="boring">                if *arity != program.funcs[f.0 as usize].params.len() {
+</span><span class="boring">                    return Err(format!(
+</span><span class="boring">                        "input changes the accepted arity of {}; use :reset or :load",
+</span><span class="boring">                        global.name.text
+</span><span class="boring">                    ));
+</span><span class="boring">                }
+</span><span class="boring">                imports.push((format!("fun.f{}", f.0), *fast));
+</span><span class="boring">                imports.push((format!("fun.f{}.slow", f.0), *slow));
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        map_symbols(&amp;backend.module, &amp;engine, &amp;imports)?;
+</span><span class="boring">        let mut pending = BTreeMap::new();
+</span><span class="boring">        for global in &amp;program.globals {
+</span><span class="boring">            let name = &amp;keys[&amp;global.name];
+</span><span class="boring">            let slots = if let Some(slots) = self.roots.get(name) {
+</span><span class="boring">                slots
+</span><span class="boring">            } else {
+</span><span class="boring">                pending
+</span><span class="boring">                    .entry(name.clone())
+</span><span class="boring">                    .or_insert_with(|| GlobalRoot::new(0))
+</span><span class="boring">            };
+</span><span class="boring">            let value = backend
+</span><span class="boring">                .module
+</span><span class="boring">                .get_global(&amp;format!("fun.g{}", global.name.name.unique));
+</span><span class="boring">            let Some(value) = value else { continue }; // O1 removed an unused declaration.
+</span><span class="boring">            engine.add_global_mapping(&amp;value, slots.as_ptr() as usize);
+</span><span class="boring">        }
+</span><span class="boring">        let mut pending_code = BTreeMap::new();
+</span><span class="boring">        for global in &amp;program.globals {
+</span><span class="boring">            let key = &amp;keys[&amp;global.name];
+</span><span class="boring">            if let Some(f) = global.function
+</span><span class="boring">                &amp;&amp; !self.code.contains_key(key)
+</span><span class="boring">            {
+</span><span class="boring">                let fast = engine
+</span><span class="boring">                    .get_function_address(&amp;format!("fun.f{}", f.0))
+</span><span class="boring">                    .map_err(|e| e.to_string())?;
+</span><span class="boring">                let slow = engine
+</span><span class="boring">                    .get_function_address(&amp;format!("fun.f{}.slow", f.0))
+</span><span class="boring">                    .map_err(|e| e.to_string())?;
+</span><span class="boring">                pending_code.insert(
+</span><span class="boring">                    key.clone(),
+</span><span class="boring">                    (fast, slow, program.funcs[f.0 as usize].params.len()),
+</span><span class="boring">                );
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        call_entry(&amp;engine)?;
+</span><span class="boring">        // A transient entry gets a fresh slot on every input; retain even that slot
+</span><span class="boring">        // while its module exists, so no relocation can ever address freed storage.
+</span><span class="boring">        if let Some(query) =
+</span><span class="boring">            pending.remove(&amp;keys[&amp;program.metadata.main.name])
+</span><span class="boring">        {
+</span><span class="boring">            self.queries.push(query);
+</span><span class="boring">        }
+</span><span class="boring">        let query = &amp;keys[&amp;program.metadata.main.name];
+</span><span class="boring">        pending_code.remove(query);
+</span><span class="boring">        checked_types.remove(query);
+</span><span class="boring">        self.code.append(&amp;mut pending_code);
+</span><span class="boring">        self.types.append(&amp;mut checked_types);
+</span><span class="boring">        self.roots.append(&amp;mut pending);
+</span><span class="boring">        self.engines.push(engine);
+</span><span class="boring">        Ok(())
+</span><span class="boring">    }
+</span><span class="boring">    /// Introspection for tests: accepted globals survive later inputs without reinitialization.
+</span><span class="boring">    pub fn global_word(&amp;self, name: &amp;str) -&gt; Option&lt;u64&gt; {
+</span><span class="boring">        self.roots
+</span><span class="boring">            .iter()
+</span><span class="boring">            .rfind(|((text, _), _)| text == name)
+</span><span class="boring">            .map(|(_, root)| root.get())
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// One explicit symbol table links the JIT to the very same ABI as native objects.
+</span><span class="boring">pub fn runtime_symbols() -&gt; Vec&lt;(&amp;'static str, usize)&gt; {
+</span><span class="boring">    macro_rules! entries {
+</span><span class="boring">        ($module:path =&gt; [$($name:ident),* $(,)?]) =&gt; {{
+</span><span class="boring">            use $module as runtime;
+</span><span class="boring">            vec![$((stringify!($name), runtime::$name as *const () as usize)),*]
+</span><span class="boring">        }};
+</span><span class="boring">    }
+</span><span class="boring">    let mut symbols = entries!(fun_rt =&gt; [
+</span><span class="boring">        rt_init,
+</span><span class="boring">        rt_alloc,
+</span><span class="boring">        rt_alloc_atomic,
+</span><span class="boring">        rt_apply,
+</span><span class="boring">        rt_apply1,
+</span><span class="boring">        rt_apply2,
+</span><span class="boring">        rt_apply3,
+</span><span class="boring">        rt_apply4,
+</span><span class="boring">        rt_closure_set,
+</span><span class="boring">        rt_make_pap,
+</span><span class="boring">        rt_div_zero,
+</span><span class="boring">        rt_error,
+</span><span class="boring">        rt_exit,
+</span><span class="boring">        rt_pattern_fail,
+</span><span class="boring">    ]);
+</span><span class="boring">    symbols.extend(entries!(fun_rt::abi =&gt; [
+</span><span class="boring">        rt_prim_intAdd,
+</span><span class="boring">        rt_prim_intSub,
+</span><span class="boring">        rt_prim_intMul,
+</span><span class="boring">        rt_prim_intNeg,
+</span><span class="boring">        rt_prim_intQuot,
+</span><span class="boring">        rt_prim_intRem,
+</span><span class="boring">        rt_prim_intDiv,
+</span><span class="boring">        rt_prim_intMod,
+</span><span class="boring">        rt_prim_intEq,
+</span><span class="boring">        rt_prim_intLt,
+</span><span class="boring">        rt_prim_intLe,
+</span><span class="boring">        rt_prim_dblAdd,
+</span><span class="boring">        rt_prim_dblSub,
+</span><span class="boring">        rt_prim_dblMul,
+</span><span class="boring">        rt_prim_dblDiv,
+</span><span class="boring">        rt_prim_dblNeg,
+</span><span class="boring">        rt_prim_dblSqrt,
+</span><span class="boring">        rt_prim_dblExp,
+</span><span class="boring">        rt_prim_dblLog,
+</span><span class="boring">        rt_prim_dblSin,
+</span><span class="boring">        rt_prim_dblCos,
+</span><span class="boring">        rt_prim_dblPow,
+</span><span class="boring">        rt_prim_dblEq,
+</span><span class="boring">        rt_prim_dblLt,
+</span><span class="boring">        rt_prim_dblLe,
+</span><span class="boring">        rt_prim_intToDbl,
+</span><span class="boring">        rt_prim_dblFloor,
+</span><span class="boring">        rt_prim_dblRound,
+</span><span class="boring">        rt_prim_dblTruncate,
+</span><span class="boring">        rt_prim_chrOrd,
+</span><span class="boring">        rt_prim_chrChr,
+</span><span class="boring">        rt_prim_chrEq,
+</span><span class="boring">        rt_prim_chrLt,
+</span><span class="boring">        rt_prim_strAppend,
+</span><span class="boring">        rt_prim_strLength,
+</span><span class="boring">        rt_prim_strEq,
+</span><span class="boring">        rt_prim_strCompare,
+</span><span class="boring">        rt_prim_strUnpack,
+</span><span class="boring">        rt_prim_strPack,
+</span><span class="boring">        rt_prim_showInt,
+</span><span class="boring">        rt_prim_showDouble,
+</span><span class="boring">        rt_prim_showChar,
+</span><span class="boring">        rt_prim_showString,
+</span><span class="boring">        rt_prim_readInt,
+</span><span class="boring">        rt_prim_error,
+</span><span class="boring">        rt_prim_putStr,
+</span><span class="boring">        rt_prim_getLine,
+</span><span class="boring">        rt_prim_exit,
+</span><span class="boring">    ]));
+</span><span class="boring">    symbols
+</span><span class="boring">}
+</span><span class="boring">/// Enter a finalized module without exposing a callable to the rest of the compiler.
+</span><span class="boring">fn call_entry(engine: &amp;ExecutionEngine&lt;'_&gt;) -&gt; Result&lt;(), String&gt; {
+</span><span class="boring">    // SAFETY: the verified backend emits exactly void fun_entry(void), C ABI.
+</span><span class="boring">    // All imports are explicitly mapped; code, constants, and root slots remain live.
+</span><span class="boring">    // This engine is never modified after lookup, and no pointer escapes this call.
+</span><span class="boring">    unsafe {
+</span><span class="boring">        let entry = engine
+</span><span class="boring">            .get_function::&lt;unsafe extern "C" fn()&gt;("fun_entry")
+</span><span class="boring">            .map_err(|e| e.to_string())?;
+</span><span class="boring">        entry.call();
+</span><span class="boring">    }
+</span><span class="boring">    Ok(())
+</span><span class="boring">}
+</span>/// Resolve declarations before MCJIT finalizes the module. Intrinsics belong to LLVM.
+fn map_symbols(
+    module: &amp;inkwell::module::Module&lt;'_&gt;,
+    engine: &amp;ExecutionEngine&lt;'_&gt;,
+    imports: &amp;[(String, usize)],
+) -&gt; Result&lt;(), String&gt; {
+    let symbols = runtime_symbols();
+    for function in module
+        .get_functions()
+        .filter(|f| f.count_basic_blocks() == 0)
+    {
+        let name =
+            function.get_name().to_str().map_err(|e| e.to_string())?;
+        if name.starts_with("llvm.") {
+            continue;
+        }
+        let address = symbols
+            .iter()
+            .find(|(symbol, _)| *symbol == name)
+            .map(|(_, address)| *address)
+            .or_else(|| {
+                imports
+                    .iter()
+                    .find(|(symbol, _)| symbol == name)
+                    .map(|(_, address)| *address)
+            })
+            .ok_or_else(|| {
+                format!("unmapped JIT runtime symbol: {name}")
+            })?;
+        engine.add_global_mapping(&amp;function, address);
+    }
+    Ok(())
+}
+<span class="boring">}</span></code></pre>
+<p>遇到不认识的导入符号，我们在执行前就报错。我们不依赖宿主可执行文件按名称导出符号。字符串操作、格式化、函数应用、错误处理和 IO 最终调用的都是第 22 章运行时 rlib 中的函数。这个 rlib 的 ABI 与本机可执行文件所用静态库的 ABI 一致。</p>
+<h3 id="keep-code-and-roots-together"><a class="header" href="#keep-code-and-roots-together">把代码和根一起保留下来</a></h3>
+<p>会话拥有哪些资源，定义里写得很清楚：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::{flat, llvm::Backend};
+</span><span class="boring">use fun_rt::heap::GlobalRoot;
+</span><span class="boring">use inkwell::{
+</span><span class="boring">    OptimizationLevel, context::Context, execution_engine::ExecutionEngine,
+</span><span class="boring">};
+</span><span class="boring">use std::collections::BTreeMap;
+</span><span class="boring">type GlobalKey = (String, usize);
+</span><span class="boring">impl&lt;'ctx&gt; Jit&lt;'ctx&gt; {
+</span><span class="boring">    pub fn new(context: &amp;'ctx Context) -&gt; Self {
+</span><span class="boring">        fun_rt::rt_init();
+</span><span class="boring">        Self {
+</span><span class="boring">            engines: vec![],
+</span><span class="boring">            roots: BTreeMap::new(),
+</span><span class="boring">            queries: vec![],
+</span><span class="boring">            code: BTreeMap::new(),
+</span><span class="boring">            types: BTreeMap::new(),
+</span><span class="boring">            context,
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    /// Compile a checked program, import accepted globals, then initialize only new bindings.
+</span><span class="boring">    /// Runtime errors retain the native runtime's process-exit semantics.
+</span><span class="boring">    pub fn run(&amp;mut self, program: &amp;flat::Program) -&gt; Result&lt;(), String&gt; {
+</span><span class="boring">        let mut occurrences = BTreeMap::new();
+</span><span class="boring">        let mut keys = BTreeMap::new();
+</span><span class="boring">        for global in &amp;program.globals {
+</span><span class="boring">            let count =
+</span><span class="boring">                occurrences.entry(global.name.text.clone()).or_insert(0);
+</span><span class="boring">            keys.insert(
+</span><span class="boring">                global.name.clone(),
+</span><span class="boring">                (global.name.text.clone(), *count),
+</span><span class="boring">            );
+</span><span class="boring">            *count += 1;
+</span><span class="boring">        }
+</span><span class="boring">        let mut checked_types = BTreeMap::new();
+</span><span class="boring">        for (id, shape) in &amp;program.metadata.global_types {
+</span><span class="boring">            let Some(key) = keys.get(id) else { continue };
+</span><span class="boring">            if let Some(previous) = self.types.get(key)
+</span><span class="boring">                &amp;&amp; previous != shape
+</span><span class="boring">            {
+</span><span class="boring">                return Err(format!(
+</span><span class="boring">                    "input changes the accepted type of {}; use :reset or :load",
+</span><span class="boring">                    key.0
+</span><span class="boring">                ));
+</span><span class="boring">            }
+</span><span class="boring">            checked_types.insert(key.clone(), shape.clone());
+</span><span class="boring">        }
+</span><span class="boring">        let inherited = keys
+</span><span class="boring">            .iter()
+</span><span class="boring">            .filter(|(_, key)| self.roots.contains_key(*key))
+</span><span class="boring">            .map(|(id, _)| id.clone())
+</span><span class="boring">            .collect();
+</span><span class="boring">        let backend = Backend::for_jit(self.context, program, inherited)
+</span><span class="boring">            .map_err(|e| e.to_string())?;
+</span><span class="boring">        backend.optimize(1).map_err(|e| e.to_string())?;
+</span><span class="boring">        let engine = backend
+</span><span class="boring">            .module
+</span><span class="boring">            .create_jit_execution_engine(OptimizationLevel::Less)
+</span><span class="boring">            .map_err(|e| format!("JIT setup failed: {e}"))?;
+</span><span class="boring">        let mut imports = vec![];
+</span><span class="boring">        for global in &amp;program.globals {
+</span><span class="boring">            if let Some(f) = global.function
+</span><span class="boring">                &amp;&amp; let Some((fast, slow, arity)) =
+</span><span class="boring">                    self.code.get(&amp;keys[&amp;global.name])
+</span><span class="boring">            {
+</span><span class="boring">                if *arity != program.funcs[f.0 as usize].params.len() {
+</span><span class="boring">                    return Err(format!(
+</span><span class="boring">                        "input changes the accepted arity of {}; use :reset or :load",
+</span><span class="boring">                        global.name.text
+</span><span class="boring">                    ));
+</span><span class="boring">                }
+</span><span class="boring">                imports.push((format!("fun.f{}", f.0), *fast));
+</span><span class="boring">                imports.push((format!("fun.f{}.slow", f.0), *slow));
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        map_symbols(&amp;backend.module, &amp;engine, &amp;imports)?;
+</span><span class="boring">        let mut pending = BTreeMap::new();
+</span><span class="boring">        for global in &amp;program.globals {
+</span><span class="boring">            let name = &amp;keys[&amp;global.name];
+</span><span class="boring">            let slots = if let Some(slots) = self.roots.get(name) {
+</span><span class="boring">                slots
+</span><span class="boring">            } else {
+</span><span class="boring">                pending
+</span><span class="boring">                    .entry(name.clone())
+</span><span class="boring">                    .or_insert_with(|| GlobalRoot::new(0))
+</span><span class="boring">            };
+</span><span class="boring">            let value = backend
+</span><span class="boring">                .module
+</span><span class="boring">                .get_global(&amp;format!("fun.g{}", global.name.name.unique));
+</span><span class="boring">            let Some(value) = value else { continue }; // O1 removed an unused declaration.
+</span><span class="boring">            engine.add_global_mapping(&amp;value, slots.as_ptr() as usize);
+</span><span class="boring">        }
+</span><span class="boring">        let mut pending_code = BTreeMap::new();
+</span><span class="boring">        for global in &amp;program.globals {
+</span><span class="boring">            let key = &amp;keys[&amp;global.name];
+</span><span class="boring">            if let Some(f) = global.function
+</span><span class="boring">                &amp;&amp; !self.code.contains_key(key)
+</span><span class="boring">            {
+</span><span class="boring">                let fast = engine
+</span><span class="boring">                    .get_function_address(&amp;format!("fun.f{}", f.0))
+</span><span class="boring">                    .map_err(|e| e.to_string())?;
+</span><span class="boring">                let slow = engine
+</span><span class="boring">                    .get_function_address(&amp;format!("fun.f{}.slow", f.0))
+</span><span class="boring">                    .map_err(|e| e.to_string())?;
+</span><span class="boring">                pending_code.insert(
+</span><span class="boring">                    key.clone(),
+</span><span class="boring">                    (fast, slow, program.funcs[f.0 as usize].params.len()),
+</span><span class="boring">                );
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        call_entry(&amp;engine)?;
+</span><span class="boring">        // A transient entry gets a fresh slot on every input; retain even that slot
+</span><span class="boring">        // while its module exists, so no relocation can ever address freed storage.
+</span><span class="boring">        if let Some(query) =
+</span><span class="boring">            pending.remove(&amp;keys[&amp;program.metadata.main.name])
+</span><span class="boring">        {
+</span><span class="boring">            self.queries.push(query);
+</span><span class="boring">        }
+</span><span class="boring">        let query = &amp;keys[&amp;program.metadata.main.name];
+</span><span class="boring">        pending_code.remove(query);
+</span><span class="boring">        checked_types.remove(query);
+</span><span class="boring">        self.code.append(&amp;mut pending_code);
+</span><span class="boring">        self.types.append(&amp;mut checked_types);
+</span><span class="boring">        self.roots.append(&amp;mut pending);
+</span><span class="boring">        self.engines.push(engine);
+</span><span class="boring">        Ok(())
+</span><span class="boring">    }
+</span><span class="boring">    /// Introspection for tests: accepted globals survive later inputs without reinitialization.
+</span><span class="boring">    pub fn global_word(&amp;self, name: &amp;str) -&gt; Option&lt;u64&gt; {
+</span><span class="boring">        self.roots
+</span><span class="boring">            .iter()
+</span><span class="boring">            .rfind(|((text, _), _)| text == name)
+</span><span class="boring">            .map(|(_, root)| root.get())
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// One explicit symbol table links the JIT to the very same ABI as native objects.
+</span><span class="boring">pub fn runtime_symbols() -&gt; Vec&lt;(&amp;'static str, usize)&gt; {
+</span><span class="boring">    macro_rules! entries {
+</span><span class="boring">        ($module:path =&gt; [$($name:ident),* $(,)?]) =&gt; {{
+</span><span class="boring">            use $module as runtime;
+</span><span class="boring">            vec![$((stringify!($name), runtime::$name as *const () as usize)),*]
+</span><span class="boring">        }};
+</span><span class="boring">    }
+</span><span class="boring">    let mut symbols = entries!(fun_rt =&gt; [
+</span><span class="boring">        rt_init,
+</span><span class="boring">        rt_alloc,
+</span><span class="boring">        rt_alloc_atomic,
+</span><span class="boring">        rt_apply,
+</span><span class="boring">        rt_apply1,
+</span><span class="boring">        rt_apply2,
+</span><span class="boring">        rt_apply3,
+</span><span class="boring">        rt_apply4,
+</span><span class="boring">        rt_closure_set,
+</span><span class="boring">        rt_make_pap,
+</span><span class="boring">        rt_div_zero,
+</span><span class="boring">        rt_error,
+</span><span class="boring">        rt_exit,
+</span><span class="boring">        rt_pattern_fail,
+</span><span class="boring">    ]);
+</span><span class="boring">    symbols.extend(entries!(fun_rt::abi =&gt; [
+</span><span class="boring">        rt_prim_intAdd,
+</span><span class="boring">        rt_prim_intSub,
+</span><span class="boring">        rt_prim_intMul,
+</span><span class="boring">        rt_prim_intNeg,
+</span><span class="boring">        rt_prim_intQuot,
+</span><span class="boring">        rt_prim_intRem,
+</span><span class="boring">        rt_prim_intDiv,
+</span><span class="boring">        rt_prim_intMod,
+</span><span class="boring">        rt_prim_intEq,
+</span><span class="boring">        rt_prim_intLt,
+</span><span class="boring">        rt_prim_intLe,
+</span><span class="boring">        rt_prim_dblAdd,
+</span><span class="boring">        rt_prim_dblSub,
+</span><span class="boring">        rt_prim_dblMul,
+</span><span class="boring">        rt_prim_dblDiv,
+</span><span class="boring">        rt_prim_dblNeg,
+</span><span class="boring">        rt_prim_dblSqrt,
+</span><span class="boring">        rt_prim_dblExp,
+</span><span class="boring">        rt_prim_dblLog,
+</span><span class="boring">        rt_prim_dblSin,
+</span><span class="boring">        rt_prim_dblCos,
+</span><span class="boring">        rt_prim_dblPow,
+</span><span class="boring">        rt_prim_dblEq,
+</span><span class="boring">        rt_prim_dblLt,
+</span><span class="boring">        rt_prim_dblLe,
+</span><span class="boring">        rt_prim_intToDbl,
+</span><span class="boring">        rt_prim_dblFloor,
+</span><span class="boring">        rt_prim_dblRound,
+</span><span class="boring">        rt_prim_dblTruncate,
+</span><span class="boring">        rt_prim_chrOrd,
+</span><span class="boring">        rt_prim_chrChr,
+</span><span class="boring">        rt_prim_chrEq,
+</span><span class="boring">        rt_prim_chrLt,
+</span><span class="boring">        rt_prim_strAppend,
+</span><span class="boring">        rt_prim_strLength,
+</span><span class="boring">        rt_prim_strEq,
+</span><span class="boring">        rt_prim_strCompare,
+</span><span class="boring">        rt_prim_strUnpack,
+</span><span class="boring">        rt_prim_strPack,
+</span><span class="boring">        rt_prim_showInt,
+</span><span class="boring">        rt_prim_showDouble,
+</span><span class="boring">        rt_prim_showChar,
+</span><span class="boring">        rt_prim_showString,
+</span><span class="boring">        rt_prim_readInt,
+</span><span class="boring">        rt_prim_error,
+</span><span class="boring">        rt_prim_putStr,
+</span><span class="boring">        rt_prim_getLine,
+</span><span class="boring">        rt_prim_exit,
+</span><span class="boring">    ]));
+</span><span class="boring">    symbols
+</span><span class="boring">}
+</span><span class="boring">/// Resolve declarations before MCJIT finalizes the module. Intrinsics belong to LLVM.
+</span><span class="boring">fn map_symbols(
+</span><span class="boring">    module: &amp;inkwell::module::Module&lt;'_&gt;,
+</span><span class="boring">    engine: &amp;ExecutionEngine&lt;'_&gt;,
+</span><span class="boring">    imports: &amp;[(String, usize)],
+</span><span class="boring">) -&gt; Result&lt;(), String&gt; {
+</span><span class="boring">    let symbols = runtime_symbols();
+</span><span class="boring">    for function in module
+</span><span class="boring">        .get_functions()
+</span><span class="boring">        .filter(|f| f.count_basic_blocks() == 0)
+</span><span class="boring">    {
+</span><span class="boring">        let name =
+</span><span class="boring">            function.get_name().to_str().map_err(|e| e.to_string())?;
+</span><span class="boring">        if name.starts_with("llvm.") {
+</span><span class="boring">            continue;
+</span><span class="boring">        }
+</span><span class="boring">        let address = symbols
+</span><span class="boring">            .iter()
+</span><span class="boring">            .find(|(symbol, _)| *symbol == name)
+</span><span class="boring">            .map(|(_, address)| *address)
+</span><span class="boring">            .or_else(|| {
+</span><span class="boring">                imports
+</span><span class="boring">                    .iter()
+</span><span class="boring">                    .find(|(symbol, _)| symbol == name)
+</span><span class="boring">                    .map(|(_, address)| *address)
+</span><span class="boring">            })
+</span><span class="boring">            .ok_or_else(|| {
+</span><span class="boring">                format!("unmapped JIT runtime symbol: {name}")
+</span><span class="boring">            })?;
+</span><span class="boring">        engine.add_global_mapping(&amp;function, address);
+</span><span class="boring">    }
+</span><span class="boring">    Ok(())
+</span><span class="boring">}
+</span><span class="boring">/// Enter a finalized module without exposing a callable to the rest of the compiler.
+</span><span class="boring">fn call_entry(engine: &amp;ExecutionEngine&lt;'_&gt;) -&gt; Result&lt;(), String&gt; {
+</span><span class="boring">    // SAFETY: the verified backend emits exactly void fun_entry(void), C ABI.
+</span><span class="boring">    // All imports are explicitly mapped; code, constants, and root slots remain live.
+</span><span class="boring">    // This engine is never modified after lookup, and no pointer escapes this call.
+</span><span class="boring">    unsafe {
+</span><span class="boring">        let entry = engine
+</span><span class="boring">            .get_function::&lt;unsafe extern "C" fn()&gt;("fun_entry")
+</span><span class="boring">            .map_err(|e| e.to_string())?;
+</span><span class="boring">        entry.call();
+</span><span class="boring">    }
+</span><span class="boring">    Ok(())
+</span><span class="boring">}
+</span>/// Keep every engine alive until no REPL binding can reference its closures.
+/// Fields drop in declaration order: release code before unregistering the slots.
+pub struct Jit&lt;'ctx&gt; {
+    engines: Vec&lt;ExecutionEngine&lt;'ctx&gt;&gt;,
+    roots: BTreeMap&lt;GlobalKey, GlobalRoot&gt;,
+    queries: Vec&lt;GlobalRoot&gt;,
+    code: BTreeMap&lt;GlobalKey, (usize, usize, usize)&gt;,
+    types: BTreeMap&lt;GlobalKey, Vec&lt;String&gt;&gt;,
+    context: &amp;'ctx Context,
+}
+<span class="boring">}</span></code></pre>
+<p>全局槽位由运行时的 <code>GlobalRoot</code> 管理。槽位的存储空间由 Box 分配，地址固定不变，并已向 Boehm 注册。借助 <code>UnsafeCell</code>，生成的代码可以写入槽位，又不违反 Rust 的引用规则。把 LLVM 全局变量映射到这个地址，生成的加载指令和回收器看到的就是同一个机器字。单靠 Rust 容器可没有这样的保证。Boehm 不会沿着引用逐层扫描 Rust 的普通堆。</p>
+<p>根据各组定义在源码中出现的先后次序，我们可以区分哪些全局变量来自 Prelude，哪些是用户定义的、遮蔽了 Prelude 中的同名变量。Renamer 在会话内分配的唯一标识可以用来区分一次编译中的 LLVM 声明，但添加声明后，这些编号可能会变。要找一个能一直用下去的键，我们得另想办法。已经接受的定义会沿用原来的槽位，跳过初始化。导入值之前，我们用经过 α 规范化的类型指纹确认重新检查源码后该值的类型没有变化，并用保存下来的语法元数核对快速入口点的参数个数。擦除阶段会保留这些扁平的元数据。遍历类型、计算指纹时，我们用的是显式工作表。每次查询，我们都分配新槽位，把它们和相应的引擎一起保留下来。这样，仍然有效的重定位引用就不会指向已经释放的存储空间。</p>
+<p><code>Jit::run</code> 先完成所有映射，再取得一个带类型的可调用对象。接下来的不安全调用依赖几个条件，我们事先逐一核实。后端生成的 C 函数签名与我们向 Inkwell 请求的签名完全一致。从运行时导入的符号都已解析，调用期间引擎和根始终存活。可调用对象一拿到手就用，此后我们绝不再往这个引擎里添加代码。Inkwell 的文档说得很清楚，后来添加的代码可能会让先前取得的函数指针失效。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::{flat, llvm::Backend};
+</span><span class="boring">use fun_rt::heap::GlobalRoot;
+</span><span class="boring">use inkwell::{
+</span><span class="boring">    OptimizationLevel, context::Context, execution_engine::ExecutionEngine,
+</span><span class="boring">};
+</span><span class="boring">use std::collections::BTreeMap;
+</span><span class="boring">type GlobalKey = (String, usize);
+</span><span class="boring">/// Keep every engine alive until no REPL binding can reference its closures.
+</span><span class="boring">/// Fields drop in declaration order: release code before unregistering the slots.
+</span><span class="boring">pub struct Jit&lt;'ctx&gt; {
+</span><span class="boring">    engines: Vec&lt;ExecutionEngine&lt;'ctx&gt;&gt;,
+</span><span class="boring">    roots: BTreeMap&lt;GlobalKey, GlobalRoot&gt;,
+</span><span class="boring">    queries: Vec&lt;GlobalRoot&gt;,
+</span><span class="boring">    code: BTreeMap&lt;GlobalKey, (usize, usize, usize)&gt;,
+</span><span class="boring">    types: BTreeMap&lt;GlobalKey, Vec&lt;String&gt;&gt;,
+</span><span class="boring">    context: &amp;'ctx Context,
+</span><span class="boring">}
+</span><span class="boring">impl&lt;'ctx&gt; Jit&lt;'ctx&gt; {
+</span><span class="boring">    pub fn new(context: &amp;'ctx Context) -&gt; Self {
+</span><span class="boring">        fun_rt::rt_init();
+</span><span class="boring">        Self {
+</span><span class="boring">            engines: vec![],
+</span><span class="boring">            roots: BTreeMap::new(),
+</span><span class="boring">            queries: vec![],
+</span><span class="boring">            code: BTreeMap::new(),
+</span><span class="boring">            types: BTreeMap::new(),
+</span><span class="boring">            context,
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    /// Compile a checked program, import accepted globals, then initialize only new bindings.
+</span><span class="boring">    /// Runtime errors retain the native runtime's process-exit semantics.
+</span><span class="boring">    pub fn run(&amp;mut self, program: &amp;flat::Program) -&gt; Result&lt;(), String&gt; {
+</span><span class="boring">        let mut occurrences = BTreeMap::new();
+</span><span class="boring">        let mut keys = BTreeMap::new();
+</span><span class="boring">        for global in &amp;program.globals {
+</span><span class="boring">            let count =
+</span><span class="boring">                occurrences.entry(global.name.text.clone()).or_insert(0);
+</span><span class="boring">            keys.insert(
+</span><span class="boring">                global.name.clone(),
+</span><span class="boring">                (global.name.text.clone(), *count),
+</span><span class="boring">            );
+</span><span class="boring">            *count += 1;
+</span><span class="boring">        }
+</span><span class="boring">        let mut checked_types = BTreeMap::new();
+</span><span class="boring">        for (id, shape) in &amp;program.metadata.global_types {
+</span><span class="boring">            let Some(key) = keys.get(id) else { continue };
+</span><span class="boring">            if let Some(previous) = self.types.get(key)
+</span><span class="boring">                &amp;&amp; previous != shape
+</span><span class="boring">            {
+</span><span class="boring">                return Err(format!(
+</span><span class="boring">                    "input changes the accepted type of {}; use :reset or :load",
+</span><span class="boring">                    key.0
+</span><span class="boring">                ));
+</span><span class="boring">            }
+</span><span class="boring">            checked_types.insert(key.clone(), shape.clone());
+</span><span class="boring">        }
+</span><span class="boring">        let inherited = keys
+</span><span class="boring">            .iter()
+</span><span class="boring">            .filter(|(_, key)| self.roots.contains_key(*key))
+</span><span class="boring">            .map(|(id, _)| id.clone())
+</span><span class="boring">            .collect();
+</span><span class="boring">        let backend = Backend::for_jit(self.context, program, inherited)
+</span><span class="boring">            .map_err(|e| e.to_string())?;
+</span><span class="boring">        backend.optimize(1).map_err(|e| e.to_string())?;
+</span><span class="boring">        let engine = backend
+</span><span class="boring">            .module
+</span><span class="boring">            .create_jit_execution_engine(OptimizationLevel::Less)
+</span><span class="boring">            .map_err(|e| format!("JIT setup failed: {e}"))?;
+</span><span class="boring">        let mut imports = vec![];
+</span><span class="boring">        for global in &amp;program.globals {
+</span><span class="boring">            if let Some(f) = global.function
+</span><span class="boring">                &amp;&amp; let Some((fast, slow, arity)) =
+</span><span class="boring">                    self.code.get(&amp;keys[&amp;global.name])
+</span><span class="boring">            {
+</span><span class="boring">                if *arity != program.funcs[f.0 as usize].params.len() {
+</span><span class="boring">                    return Err(format!(
+</span><span class="boring">                        "input changes the accepted arity of {}; use :reset or :load",
+</span><span class="boring">                        global.name.text
+</span><span class="boring">                    ));
+</span><span class="boring">                }
+</span><span class="boring">                imports.push((format!("fun.f{}", f.0), *fast));
+</span><span class="boring">                imports.push((format!("fun.f{}.slow", f.0), *slow));
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        map_symbols(&amp;backend.module, &amp;engine, &amp;imports)?;
+</span><span class="boring">        let mut pending = BTreeMap::new();
+</span><span class="boring">        for global in &amp;program.globals {
+</span><span class="boring">            let name = &amp;keys[&amp;global.name];
+</span><span class="boring">            let slots = if let Some(slots) = self.roots.get(name) {
+</span><span class="boring">                slots
+</span><span class="boring">            } else {
+</span><span class="boring">                pending
+</span><span class="boring">                    .entry(name.clone())
+</span><span class="boring">                    .or_insert_with(|| GlobalRoot::new(0))
+</span><span class="boring">            };
+</span><span class="boring">            let value = backend
+</span><span class="boring">                .module
+</span><span class="boring">                .get_global(&amp;format!("fun.g{}", global.name.name.unique));
+</span><span class="boring">            let Some(value) = value else { continue }; // O1 removed an unused declaration.
+</span><span class="boring">            engine.add_global_mapping(&amp;value, slots.as_ptr() as usize);
+</span><span class="boring">        }
+</span><span class="boring">        let mut pending_code = BTreeMap::new();
+</span><span class="boring">        for global in &amp;program.globals {
+</span><span class="boring">            let key = &amp;keys[&amp;global.name];
+</span><span class="boring">            if let Some(f) = global.function
+</span><span class="boring">                &amp;&amp; !self.code.contains_key(key)
+</span><span class="boring">            {
+</span><span class="boring">                let fast = engine
+</span><span class="boring">                    .get_function_address(&amp;format!("fun.f{}", f.0))
+</span><span class="boring">                    .map_err(|e| e.to_string())?;
+</span><span class="boring">                let slow = engine
+</span><span class="boring">                    .get_function_address(&amp;format!("fun.f{}.slow", f.0))
+</span><span class="boring">                    .map_err(|e| e.to_string())?;
+</span><span class="boring">                pending_code.insert(
+</span><span class="boring">                    key.clone(),
+</span><span class="boring">                    (fast, slow, program.funcs[f.0 as usize].params.len()),
+</span><span class="boring">                );
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        call_entry(&amp;engine)?;
+</span><span class="boring">        // A transient entry gets a fresh slot on every input; retain even that slot
+</span><span class="boring">        // while its module exists, so no relocation can ever address freed storage.
+</span><span class="boring">        if let Some(query) =
+</span><span class="boring">            pending.remove(&amp;keys[&amp;program.metadata.main.name])
+</span><span class="boring">        {
+</span><span class="boring">            self.queries.push(query);
+</span><span class="boring">        }
+</span><span class="boring">        let query = &amp;keys[&amp;program.metadata.main.name];
+</span><span class="boring">        pending_code.remove(query);
+</span><span class="boring">        checked_types.remove(query);
+</span><span class="boring">        self.code.append(&amp;mut pending_code);
+</span><span class="boring">        self.types.append(&amp;mut checked_types);
+</span><span class="boring">        self.roots.append(&amp;mut pending);
+</span><span class="boring">        self.engines.push(engine);
+</span><span class="boring">        Ok(())
+</span><span class="boring">    }
+</span><span class="boring">    /// Introspection for tests: accepted globals survive later inputs without reinitialization.
+</span><span class="boring">    pub fn global_word(&amp;self, name: &amp;str) -&gt; Option&lt;u64&gt; {
+</span><span class="boring">        self.roots
+</span><span class="boring">            .iter()
+</span><span class="boring">            .rfind(|((text, _), _)| text == name)
+</span><span class="boring">            .map(|(_, root)| root.get())
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// One explicit symbol table links the JIT to the very same ABI as native objects.
+</span><span class="boring">pub fn runtime_symbols() -&gt; Vec&lt;(&amp;'static str, usize)&gt; {
+</span><span class="boring">    macro_rules! entries {
+</span><span class="boring">        ($module:path =&gt; [$($name:ident),* $(,)?]) =&gt; {{
+</span><span class="boring">            use $module as runtime;
+</span><span class="boring">            vec![$((stringify!($name), runtime::$name as *const () as usize)),*]
+</span><span class="boring">        }};
+</span><span class="boring">    }
+</span><span class="boring">    let mut symbols = entries!(fun_rt =&gt; [
+</span><span class="boring">        rt_init,
+</span><span class="boring">        rt_alloc,
+</span><span class="boring">        rt_alloc_atomic,
+</span><span class="boring">        rt_apply,
+</span><span class="boring">        rt_apply1,
+</span><span class="boring">        rt_apply2,
+</span><span class="boring">        rt_apply3,
+</span><span class="boring">        rt_apply4,
+</span><span class="boring">        rt_closure_set,
+</span><span class="boring">        rt_make_pap,
+</span><span class="boring">        rt_div_zero,
+</span><span class="boring">        rt_error,
+</span><span class="boring">        rt_exit,
+</span><span class="boring">        rt_pattern_fail,
+</span><span class="boring">    ]);
+</span><span class="boring">    symbols.extend(entries!(fun_rt::abi =&gt; [
+</span><span class="boring">        rt_prim_intAdd,
+</span><span class="boring">        rt_prim_intSub,
+</span><span class="boring">        rt_prim_intMul,
+</span><span class="boring">        rt_prim_intNeg,
+</span><span class="boring">        rt_prim_intQuot,
+</span><span class="boring">        rt_prim_intRem,
+</span><span class="boring">        rt_prim_intDiv,
+</span><span class="boring">        rt_prim_intMod,
+</span><span class="boring">        rt_prim_intEq,
+</span><span class="boring">        rt_prim_intLt,
+</span><span class="boring">        rt_prim_intLe,
+</span><span class="boring">        rt_prim_dblAdd,
+</span><span class="boring">        rt_prim_dblSub,
+</span><span class="boring">        rt_prim_dblMul,
+</span><span class="boring">        rt_prim_dblDiv,
+</span><span class="boring">        rt_prim_dblNeg,
+</span><span class="boring">        rt_prim_dblSqrt,
+</span><span class="boring">        rt_prim_dblExp,
+</span><span class="boring">        rt_prim_dblLog,
+</span><span class="boring">        rt_prim_dblSin,
+</span><span class="boring">        rt_prim_dblCos,
+</span><span class="boring">        rt_prim_dblPow,
+</span><span class="boring">        rt_prim_dblEq,
+</span><span class="boring">        rt_prim_dblLt,
+</span><span class="boring">        rt_prim_dblLe,
+</span><span class="boring">        rt_prim_intToDbl,
+</span><span class="boring">        rt_prim_dblFloor,
+</span><span class="boring">        rt_prim_dblRound,
+</span><span class="boring">        rt_prim_dblTruncate,
+</span><span class="boring">        rt_prim_chrOrd,
+</span><span class="boring">        rt_prim_chrChr,
+</span><span class="boring">        rt_prim_chrEq,
+</span><span class="boring">        rt_prim_chrLt,
+</span><span class="boring">        rt_prim_strAppend,
+</span><span class="boring">        rt_prim_strLength,
+</span><span class="boring">        rt_prim_strEq,
+</span><span class="boring">        rt_prim_strCompare,
+</span><span class="boring">        rt_prim_strUnpack,
+</span><span class="boring">        rt_prim_strPack,
+</span><span class="boring">        rt_prim_showInt,
+</span><span class="boring">        rt_prim_showDouble,
+</span><span class="boring">        rt_prim_showChar,
+</span><span class="boring">        rt_prim_showString,
+</span><span class="boring">        rt_prim_readInt,
+</span><span class="boring">        rt_prim_error,
+</span><span class="boring">        rt_prim_putStr,
+</span><span class="boring">        rt_prim_getLine,
+</span><span class="boring">        rt_prim_exit,
+</span><span class="boring">    ]));
+</span><span class="boring">    symbols
+</span><span class="boring">}
+</span><span class="boring">/// Resolve declarations before MCJIT finalizes the module. Intrinsics belong to LLVM.
+</span><span class="boring">fn map_symbols(
+</span><span class="boring">    module: &amp;inkwell::module::Module&lt;'_&gt;,
+</span><span class="boring">    engine: &amp;ExecutionEngine&lt;'_&gt;,
+</span><span class="boring">    imports: &amp;[(String, usize)],
+</span><span class="boring">) -&gt; Result&lt;(), String&gt; {
+</span><span class="boring">    let symbols = runtime_symbols();
+</span><span class="boring">    for function in module
+</span><span class="boring">        .get_functions()
+</span><span class="boring">        .filter(|f| f.count_basic_blocks() == 0)
+</span><span class="boring">    {
+</span><span class="boring">        let name =
+</span><span class="boring">            function.get_name().to_str().map_err(|e| e.to_string())?;
+</span><span class="boring">        if name.starts_with("llvm.") {
+</span><span class="boring">            continue;
+</span><span class="boring">        }
+</span><span class="boring">        let address = symbols
+</span><span class="boring">            .iter()
+</span><span class="boring">            .find(|(symbol, _)| *symbol == name)
+</span><span class="boring">            .map(|(_, address)| *address)
+</span><span class="boring">            .or_else(|| {
+</span><span class="boring">                imports
+</span><span class="boring">                    .iter()
+</span><span class="boring">                    .find(|(symbol, _)| symbol == name)
+</span><span class="boring">                    .map(|(_, address)| *address)
+</span><span class="boring">            })
+</span><span class="boring">            .ok_or_else(|| {
+</span><span class="boring">                format!("unmapped JIT runtime symbol: {name}")
+</span><span class="boring">            })?;
+</span><span class="boring">        engine.add_global_mapping(&amp;function, address);
+</span><span class="boring">    }
+</span><span class="boring">    Ok(())
+</span><span class="boring">}
+</span>/// Enter a finalized module without exposing a callable to the rest of the compiler.
+fn call_entry(engine: &amp;ExecutionEngine&lt;'_&gt;) -&gt; Result&lt;(), String&gt; {
+    // SAFETY: the verified backend emits exactly void fun_entry(void), C ABI.
+    // All imports are explicitly mapped; code, constants, and root slots remain live.
+    // This engine is never modified after lookup, and no pointer escapes this call.
+    unsafe {
+        let entry = engine
+            .get_function::&lt;unsafe extern "C" fn()&gt;("fun_entry")
+            .map_err(|e| e.to_string())?;
+        entry.call();
+    }
+    Ok(())
+}
+<span class="boring">}</span></code></pre>
+<h3 id="commit-definitions-after-success"><a class="header" href="#commit-definitions-after-success">成功后才提交定义</a></h3>
+<p><code>Repl::line</code> 在循环里分派命令。我们把声明加入候选源码列表，连同一个私有的 <code>$repl</code> 入口点一起检查。等初始化完成后，才用这份列表替换原来的列表。这个私有名字在 Fun 里写不出来，也不会和加载进来的 <code>main</code> 冲突。加载文件时也一样，先构造一个新会话，再用它替换当前会话。</p>
+<p>执行表达式用的都是语言里现成的操作：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::{
+</span><span class="boring">    ast, core,
+</span><span class="boring">    jit::Jit,
+</span><span class="boring">    session::{Options, Session},
+</span><span class="boring">    typecheck::TypedProgram,
+</span><span class="boring">};
+</span><span class="boring">use inkwell::context::Context;
+</span><span class="boring">use rustyline::{DefaultEditor, error::ReadlineError};
+</span><span class="boring">use std::io::{self, IsTerminal, Write};
+</span><span class="boring">#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+</span><span class="boring">/// The JIT is the interactive default; interpreters remain useful for comparison.
+</span><span class="boring">pub enum Engine {
+</span><span class="boring">    Jit,
+</span><span class="boring">    Core,
+</span><span class="boring">    Anf,
+</span><span class="boring">    Flat,
+</span><span class="boring">}
+</span><span class="boring">#[derive(Clone)]
+</span><span class="boring">struct Input {
+</span><span class="boring">    name: String,
+</span><span class="boring">    source: String,
+</span><span class="boring">}
+</span><span class="boring">/// Source definitions and executable definitions commit together after a successful input.
+</span><span class="boring">pub struct Repl&lt;'ctx&gt; {
+</span><span class="boring">    inputs: Vec&lt;Input&gt;,
+</span><span class="boring">    jit: Jit&lt;'ctx&gt;,
+</span><span class="boring">    context: &amp;'ctx Context,
+</span><span class="boring">    engine: Engine,
+</span><span class="boring">    lint: bool,
+</span><span class="boring">    fuel: usize,
+</span><span class="boring">}
+</span><span class="boring">impl&lt;'ctx&gt; Repl&lt;'ctx&gt; {
+</span><span class="boring">    pub fn new(context: &amp;'ctx Context, lint: bool, fuel: usize) -&gt; Self {
+</span><span class="boring">        Self {
+</span><span class="boring">            inputs: vec![],
+</span><span class="boring">            jit: Jit::new(context),
+</span><span class="boring">            context,
+</span><span class="boring">            engine: Engine::Jit,
+</span><span class="boring">            lint,
+</span><span class="boring">            fuel,
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    fn reset(&amp;mut self) {
+</span><span class="boring">        self.jit = Jit::new(self.context);
+</span><span class="boring">        self.inputs.clear();
+</span><span class="boring">    }
+</span><span class="boring">    /// Process one input. False requests a clean exit; diagnostics leave the session usable.
+</span><span class="boring">    pub fn line(&amp;mut self, line: &amp;str) -&gt; Result&lt;bool, String&gt; {
+</span><span class="boring">        let line = line.trim();
+</span><span class="boring">        if line.is_empty() {
+</span><span class="boring">            return Ok(true);
+</span><span class="boring">        }
+</span><span class="boring">        let (command, rest) =
+</span><span class="boring">            line.split_once(char::is_whitespace).unwrap_or((line, ""));
+</span><span class="boring">        let rest = rest.trim();
+</span><span class="boring">        match command {
+</span><span class="boring">            ":q" | ":quit" =&gt; return Ok(false),
+</span><span class="boring">            ":reset" =&gt; {
+</span><span class="boring">                self.reset();
+</span><span class="boring">                println!("Reset.");
+</span><span class="boring">            }
+</span><span class="boring">            ":engine" =&gt; {
+</span><span class="boring">                if rest.is_empty() {
+</span><span class="boring">                    println!(
+</span><span class="boring">                        "{}",
+</span><span class="boring">                        format!("{:?}", self.engine).to_lowercase()
+</span><span class="boring">                    );
+</span><span class="boring">                } else {
+</span><span class="boring">                    let engine = match rest {
+</span><span class="boring">                        "jit" =&gt; Engine::Jit,
+</span><span class="boring">                        "core" =&gt; Engine::Core,
+</span><span class="boring">                        "anf" =&gt; Engine::Anf,
+</span><span class="boring">                        "flat" =&gt; Engine::Flat,
+</span><span class="boring">                        _ =&gt; {
+</span><span class="boring">                            return Err(
+</span><span class="boring">                                "expected :engine jit|core|anf|flat".into(),
+</span><span class="boring">                            );
+</span><span class="boring">                        }
+</span><span class="boring">                    };
+</span><span class="boring">                    // Switching engines rebuilds pure globals; source definitions survive.
+</span><span class="boring">                    self.jit = Jit::new(self.context);
+</span><span class="boring">                    self.engine = engine;
+</span><span class="boring">                    println!("Engine: {rest}");
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            ":load" =&gt; {
+</span><span class="boring">                if rest.is_empty() {
+</span><span class="boring">                    return Err("expected :load FILE".into());
+</span><span class="boring">                }
+</span><span class="boring">                let input = Input {
+</span><span class="boring">                    name: rest.into(),
+</span><span class="boring">                    source: std::fs::read_to_string(rest)
+</span><span class="boring">                        .map_err(|e| e.to_string())?,
+</span><span class="boring">                };
+</span><span class="boring">                // Keep the old session until both checking and JIT preparation succeed.
+</span><span class="boring">                let mut next =
+</span><span class="boring">                    Self::new(self.context, self.lint, self.fuel);
+</span><span class="boring">                next.engine = self.engine;
+</span><span class="boring">                next.evaluate(std::slice::from_ref(&amp;input), "pure ()")?;
+</span><span class="boring">                next.inputs.push(input);
+</span><span class="boring">                *self = next;
+</span><span class="boring">                println!("Loaded {rest}");
+</span><span class="boring">            }
+</span><span class="boring">            ":t" | ":type" =&gt; {
+</span><span class="boring">                let (_, typed) = prepare(&amp;self.inputs, rest, false)?;
+</span><span class="boring">                println!("{rest} : {}", typed.main_description());
+</span><span class="boring">            }
+</span><span class="boring">            ":k" =&gt; {
+</span><span class="boring">                let (mut sess, typed) = prepare(&amp;self.inputs, "()", false)?;
+</span><span class="boring">                let file = sess
+</span><span class="boring">                    .sources
+</span><span class="boring">                    .add("&lt;kind&gt;", format!("type ReplKind = {rest}"));
+</span><span class="boring">                let syntax = crate::parse::parse(&amp;mut sess, file)
+</span><span class="boring">                    .map_err(|_| diagnostics(&amp;sess))?;
+</span><span class="boring">                let alias =
+</span><span class="boring">                    syntax.aliases.first().ok_or("expected :k TYPE")?;
+</span><span class="boring">                let mut store = crate::kinds::Store::default();
+</span><span class="boring">                let expanded = crate::kinds::expand(
+</span><span class="boring">                    &amp;alias.body,
+</span><span class="boring">                    &amp;typed.surface.data.aliases,
+</span><span class="boring">                    alias.span,
+</span><span class="boring">                )
+</span><span class="boring">                .map_err(|e| e.message)?;
+</span><span class="boring">                let kind = store
+</span><span class="boring">                    .infer(
+</span><span class="boring">                        &amp;expanded,
+</span><span class="boring">                        &amp;typed.surface.data.kinds,
+</span><span class="boring">                        &amp;mut std::collections::BTreeMap::new(),
+</span><span class="boring">                        false,
+</span><span class="boring">                        alias.span,
+</span><span class="boring">                    )
+</span><span class="boring">                    .map_err(|e| e.message)?;
+</span><span class="boring">                println!("{rest} : {}", store.finish(&amp;kind));
+</span><span class="boring">            }
+</span><span class="boring">            ":core" | ":anf" | ":llvm" =&gt; self.dump(rest, command)?,
+</span><span class="boring">            ":help" =&gt; println!(
+</span><span class="boring">                "EXPR; declarations; :t EXPR; :k TYPE; :core/:anf/:llvm EXPR; :load FILE; :reset; :engine jit|core|anf|flat; :quit"
+</span><span class="boring">            ),
+</span><span class="boring">            _ if command.starts_with(':') =&gt; {
+</span><span class="boring">                return Err(format!(
+</span><span class="boring">                    "unknown command: {command}; use :help"
+</span><span class="boring">                ));
+</span><span class="boring">            }
+</span><span class="boring">            _ =&gt; {
+</span><span class="boring">                // Trial parsing distinguishes declarations from expressions without publishing diagnostics.
+</span><span class="boring">                let mut trial = Session::default();
+</span><span class="boring">                let file = trial.sources.add("&lt;input&gt;", line.into());
+</span><span class="boring">                if crate::parse::parse(&amp;mut trial, file).is_ok() {
+</span><span class="boring">                    let mut candidate = self.inputs.clone();
+</span><span class="boring">                    candidate.push(Input {
+</span><span class="boring">                        name: format!("&lt;input {}&gt;", candidate.len() + 1),
+</span><span class="boring">                        source: line.into(),
+</span><span class="boring">                    });
+</span><span class="boring">                    self.evaluate(&amp;candidate, "pure ()")?;
+</span><span class="boring">                    self.inputs = candidate;
+</span><span class="boring">                } else {
+</span><span class="boring">                    let inputs = self.inputs.clone();
+</span><span class="boring">                    let (_, typed) = prepare(&amp;inputs, line, false)?;
+</span><span class="boring">                    let query = action_query(line, &amp;typed.main_type);
+</span><span class="boring">                    self.evaluate(&amp;inputs, &amp;query)?;
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        Ok(true)
+</span><span class="boring">    }
+</span><span class="boring">    fn evaluate(
+</span><span class="boring">        &amp;mut self,
+</span><span class="boring">        inputs: &amp;[Input],
+</span><span class="boring">        query: &amp;str,
+</span><span class="boring">    ) -&gt; Result&lt;(), String&gt; {
+</span><span class="boring">        let (mut sess, typed) = prepare(inputs, query, true)?;
+</span><span class="boring">        let core = lower_core(&amp;mut sess, typed, self.lint)?;
+</span><span class="boring">        if self.engine == Engine::Core {
+</span><span class="boring">            return crate::eval::run_io(&amp;core, self.fuel)
+</span><span class="boring">                .map_err(|e| e.to_string());
+</span><span class="boring">        }
+</span><span class="boring">        let anf = lower_anf(&amp;mut sess, core, self.lint)?;
+</span><span class="boring">        if self.engine == Engine::Anf {
+</span><span class="boring">            return crate::anf_machine::run(&amp;anf, self.fuel, true)
+</span><span class="boring">                .map(|_| ())
+</span><span class="boring">                .map_err(|e| e.to_string());
+</span><span class="boring">        }
+</span><span class="boring">        let flat = crate::closure::convert(&amp;mut sess, anf);
+</span><span class="boring">        crate::flat_lint::lint(&amp;flat)?;
+</span><span class="boring">        if self.engine == Engine::Jit {
+</span><span class="boring">            match self.jit.run(&amp;flat) {
+</span><span class="boring">                Ok(()) =&gt; return Ok(()),
+</span><span class="boring">                Err(e) if e.starts_with("JIT setup failed:") =&gt; {
+</span><span class="boring">                    eprintln!("fun: {e}; using flat interpreter");
+</span><span class="boring">                    self.engine = Engine::Flat;
+</span><span class="boring">                }
+</span><span class="boring">                Err(e) =&gt; return Err(e),
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        crate::flat_machine::run(&amp;flat, self.fuel, true)
+</span><span class="boring">            .map(|_| ())
+</span><span class="boring">            .map_err(|e| e.to_string())
+</span><span class="boring">    }
+</span><span class="boring">    fn dump(&amp;self, expression: &amp;str, pass: &amp;str) -&gt; Result&lt;(), String&gt; {
+</span><span class="boring">        let (mut sess, mut typed) =
+</span><span class="boring">            prepare(&amp;self.inputs, expression, false)?;
+</span><span class="boring">        if pass == ":llvm" {
+</span><span class="boring">            let query = action_query(expression, &amp;typed.main_type);
+</span><span class="boring">            (sess, typed) = prepare(&amp;self.inputs, &amp;query, true)?;
+</span><span class="boring">        }
+</span><span class="boring">        let core = lower_core(&amp;mut sess, typed, self.lint)?;
+</span><span class="boring">        if pass == ":core" {
+</span><span class="boring">            for group in &amp;core.groups {
+</span><span class="boring">                println!("{group}");
+</span><span class="boring">            }
+</span><span class="boring">            return Ok(());
+</span><span class="boring">        }
+</span><span class="boring">        let anf = lower_anf(&amp;mut sess, core, self.lint)?;
+</span><span class="boring">        if pass == ":anf" {
+</span><span class="boring">            for (name, body) in &amp;anf.globals {
+</span><span class="boring">                println!("{name} = {body}");
+</span><span class="boring">            }
+</span><span class="boring">            return Ok(());
+</span><span class="boring">        }
+</span><span class="boring">        let flat = crate::closure::convert(&amp;mut sess, anf);
+</span><span class="boring">        let backend = crate::llvm::Backend::for_jit(
+</span><span class="boring">            self.context,
+</span><span class="boring">            &amp;flat,
+</span><span class="boring">            Default::default(),
+</span><span class="boring">        )
+</span><span class="boring">        .map_err(|e| e.to_string())?;
+</span><span class="boring">        print!("{}", backend.ir());
+</span><span class="boring">        Ok(())
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">fn diagnostics(sess: &amp;Session) -&gt; String {
+</span><span class="boring">    let mut bytes = vec![];
+</span><span class="boring">    for diagnostic in &amp;sess.diagnostics {
+</span><span class="boring">        let _ = diagnostic.render(&amp;sess.sources, false, &amp;mut bytes);
+</span><span class="boring">    }
+</span><span class="boring">    String::from_utf8_lossy(&amp;bytes).trim_end().into()
+</span><span class="boring">}
+</span><span class="boring">fn append(to: &amp;mut ast::Program, mut from: ast::Program) {
+</span><span class="boring">    to.bindings.append(&amp;mut from.bindings);
+</span><span class="boring">    to.fixities.append(&amp;mut from.fixities);
+</span><span class="boring">    to.data.append(&amp;mut from.data);
+</span><span class="boring">    to.aliases.append(&amp;mut from.aliases);
+</span><span class="boring">    to.classes.append(&amp;mut from.classes);
+</span><span class="boring">    to.instances.append(&amp;mut from.instances);
+</span><span class="boring">}
+</span><span class="boring">fn prepare(
+</span><span class="boring">    inputs: &amp;[Input],
+</span><span class="boring">    query: &amp;str,
+</span><span class="boring">    io: bool,
+</span><span class="boring">) -&gt; Result&lt;(Session, TypedProgram), String&gt; {
+</span><span class="boring">    let mut sess = Session {
+</span><span class="boring">        options: Options {
+</span><span class="boring">            require_io: io,
+</span><span class="boring">            ..Options::default()
+</span><span class="boring">        },
+</span><span class="boring">        entry_name: Some("$repl".into()),
+</span><span class="boring">        ..Session::default()
+</span><span class="boring">    };
+</span><span class="boring">    let mut program = None;
+</span><span class="boring">    let mut later_files = vec![];
+</span><span class="boring">    for (index, input) in inputs.iter().enumerate() {
+</span><span class="boring">        let file =
+</span><span class="boring">            sess.sources.add(input.name.clone(), input.source.clone());
+</span><span class="boring">        if index &gt; 0 {
+</span><span class="boring">            later_files.push(file);
+</span><span class="boring">        }
+</span><span class="boring">        let parsed = crate::parse::parse(&amp;mut sess, file)
+</span><span class="boring">            .map_err(|_| diagnostics(&amp;sess))?;
+</span><span class="boring">        if index &gt; 0
+</span><span class="boring">            &amp;&amp; parsed.fixities.iter().any(|f| {
+</span><span class="boring">                f.operators.iter().any(|op| {
+</span><span class="boring">                    !parsed.bindings.iter().any(|b| b.name == *op)
+</span><span class="boring">                })
+</span><span class="boring">            })
+</span><span class="boring">        {
+</span><span class="boring">            return Err("a REPL fixity must accompany its operator definition in the same input".into());
+</span><span class="boring">        }
+</span><span class="boring">        if let Some(program) = &amp;mut program {
+</span><span class="boring">            append(program, parsed);
+</span><span class="boring">        } else {
+</span><span class="boring">            program = Some(parsed);
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    let file = sess.sources.add("&lt;query&gt;", format!("main = {query}"));
+</span><span class="boring">    let mut entry = crate::parse::parse(&amp;mut sess, file)
+</span><span class="boring">        .map_err(|_| diagnostics(&amp;sess))?;
+</span><span class="boring">    entry.bindings[0].name = "$repl".into();
+</span><span class="boring">    let program = if let Some(mut program) = program {
+</span><span class="boring">        append(&amp;mut program, entry);
+</span><span class="boring">        program
+</span><span class="boring">    } else {
+</span><span class="boring">        entry
+</span><span class="boring">    };
+</span><span class="boring">    let typed = crate::typecheck::check(&amp;mut sess, program)
+</span><span class="boring">        .map_err(|_| diagnostics(&amp;sess))?;
+</span><span class="boring">    // Retained code and replaying interpreters must agree on name resolution.
+</span><span class="boring">    // Put Prelude overrides in the initial declaration block or a loaded file.
+</span><span class="boring">    let prelude_names = typed
+</span><span class="boring">        .surface
+</span><span class="boring">        .groups
+</span><span class="boring">        .iter()
+</span><span class="boring">        .flat_map(|g| &amp;g.binds)
+</span><span class="boring">        .filter(|b| Some(b.span.file) == sess.prelude_file)
+</span><span class="boring">        .map(|b| b.id.text.as_str())
+</span><span class="boring">        .collect::&lt;std::collections::BTreeSet&lt;_&gt;&gt;();
+</span><span class="boring">    for binding in typed.surface.groups.iter().flat_map(|g| &amp;g.binds) {
+</span><span class="boring">        if later_files.contains(&amp;binding.span.file)
+</span><span class="boring">            &amp;&amp; prelude_names.contains(binding.id.text.as_str())
+</span><span class="boring">        {
+</span><span class="boring">            return Err(format!(
+</span><span class="boring">                "{} shadows the Prelude after earlier definitions; use :reset or :load",
+</span><span class="boring">                binding.id.text
+</span><span class="boring">            ));
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    Ok((sess, typed))
+</span><span class="boring">}
+</span><span class="boring">fn lower_core(
+</span><span class="boring">    sess: &amp;mut Session,
+</span><span class="boring">    typed: TypedProgram,
+</span><span class="boring">    lint: bool,
+</span><span class="boring">) -&gt; Result&lt;core::Program, String&gt; {
+</span><span class="boring">    let core = crate::elaborate::elaborate(sess, typed)
+</span><span class="boring">        .map_err(|_| diagnostics(sess))?;
+</span><span class="boring">    if lint {
+</span><span class="boring">        core::lint(&amp;core)?;
+</span><span class="boring">    }
+</span><span class="boring">    let core = crate::match_compile::compile(sess, core)
+</span><span class="boring">        .map_err(|_| diagnostics(sess))?;
+</span><span class="boring">    if lint {
+</span><span class="boring">        core::lint(&amp;core)?;
+</span><span class="boring">    }
+</span><span class="boring">    Ok(core)
+</span><span class="boring">}
+</span><span class="boring">fn lower_anf(
+</span><span class="boring">    sess: &amp;mut Session,
+</span><span class="boring">    core: core::Program,
+</span><span class="boring">    lint: bool,
+</span><span class="boring">) -&gt; Result&lt;crate::anf::Program, String&gt; {
+</span><span class="boring">    let mut anf = crate::anf::convert(sess, crate::erase::erase(core));
+</span><span class="boring">    crate::anf_simplify::simplify(sess, &amp;mut anf);
+</span><span class="boring">    if lint {
+</span><span class="boring">        crate::anf_lint::lint(&amp;anf)?;
+</span><span class="boring">    }
+</span><span class="boring">    Ok(anf)
+</span><span class="boring">}
+</span><span class="boring">/// Terminal input uses rustyline; redirected input has deterministic, prompt-free output.
+</span><span class="boring">pub fn run(
+</span><span class="boring">    lint: bool,
+</span><span class="boring">    fuel: usize,
+</span><span class="boring">) -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+</span><span class="boring">    let context = Context::create();
+</span><span class="boring">    let mut repl = Repl::new(&amp;context, lint, fuel);
+</span><span class="boring">    let interactive = io::stdin().is_terminal();
+</span><span class="boring">    let mut editor = if interactive {
+</span><span class="boring">        Some(DefaultEditor::new()?)
+</span><span class="boring">    } else {
+</span><span class="boring">        None
+</span><span class="boring">    };
+</span><span class="boring">    if interactive {
+</span><span class="boring">        println!("Fun: JIT ready on first input. Type :help for commands.");
+</span><span class="boring">    }
+</span><span class="boring">    loop {
+</span><span class="boring">        let line = if let Some(editor) = &amp;mut editor {
+</span><span class="boring">            match editor.readline("fun&gt; ") {
+</span><span class="boring">                Ok(line) =&gt; {
+</span><span class="boring">                    editor.add_history_entry(&amp;line)?;
+</span><span class="boring">                    line
+</span><span class="boring">                }
+</span><span class="boring">                Err(ReadlineError::Eof | ReadlineError::Interrupted) =&gt; {
+</span><span class="boring">                    break;
+</span><span class="boring">                }
+</span><span class="boring">                Err(e) =&gt; return Err(e.into()),
+</span><span class="boring">            }
+</span><span class="boring">        } else {
+</span><span class="boring">            let mut line = String::new();
+</span><span class="boring">            if io::stdin().read_line(&amp;mut line)? == 0 {
+</span><span class="boring">                break;
+</span><span class="boring">            }
+</span><span class="boring">            line
+</span><span class="boring">        };
+</span><span class="boring">        match repl.line(&amp;line) {
+</span><span class="boring">            Ok(false) =&gt; break,
+</span><span class="boring">            Ok(true) =&gt; {}
+</span><span class="boring">            Err(e) =&gt; eprintln!("fun: {e}"),
+</span><span class="boring">        }
+</span><span class="boring">        io::stdout().flush()?;
+</span><span class="boring">    }
+</span><span class="boring">    Ok(())
+</span><span class="boring">}
+</span>/// Both display and IO sequencing are ordinary, type-checked Prelude operations.
+fn action_query(expression: &amp;str, ty: &amp;crate::types::Type) -&gt; String {
+    if matches!(ty, crate::types::Type::Con(id, _) if id.name == "IO") {
+        format!("({expression}) &gt;&gt; pure ()")
+    } else {
+        format!("print ({expression})")
+    }
+}
+<span class="boring">}</span></code></pre>
+<p>这样构造出来的查询会再经过一次类型推断和 elaboration。套上这层包装，并没有绕过 type class 约束求解，也没有打破 IO 抽象。查看类型、kind 和 IR 的命令都在执行前停下来。新增的遍历和命令控制逻辑全部用循环实现。我们既没有加大 Rust 的栈，也没有引入让栈动态增长的库。前端有些编译阶段沿用了前几章的递归实现，原来的限制也依然存在。</p>
+<p>每次收到输入，我们都会重新检查已经接受的源码，并将候选程序转换成一个更低层的模块。已有的全局值和函数的快速、慢速入口点都直接导入。这样既保留了原先的初始化结果，用的也还是原来那份代码。重新生成的局部函数体如果没用上，优化时就会被删掉。不过，随着会话中积累的内容越来越多，编译的工作量也越来越大，保留下来的机器代码也越来越多。这样做的好处是，很容易看清各项资源归谁所有。要做增量检查和代码回收，还得另加一套机制来管理依赖关系和生命周期。</p>
+<blockquote>
+<p><strong>注意</strong> 即使在 JIT REPL 中，遇到运行时错误或调用 <code>exitWith</code> 时，进程也会像运行本机可执行文件时一样退出。我们绝不会通过栈展开或跳转来越过生成的代码所建立的栈帧。编译错误则可以恢复。如果创建执行引擎失败，REPL 会选用 Flat。验证器发现错误时，我们会如实报告，不会切换引擎来掩盖错误。显式指定 <code>run --engine=jit</code> 时，如果 JIT 的准备工作失败，就会报错。</p>
+</blockquote>
+<h2 id="running-it"><a class="header" href="#running-it">运行示例</a></h2>
+<p>沿用第 21 章配置好的 LLVM 22 和 Boehm 环境来构建：</p>
+<pre><code class="language-text">$ python3 scripts/build_runtime.py 22
+$ cargo build -p ch22_jit
+$ target/debug/fun repl --lint
+Fun: JIT ready on first input. Type :help for commands.
+fun&gt; make x = \y -&gt; x + y
+fun&gt; saved = make 40
+fun&gt; saved 2
+42
+fun&gt; :t saved
+saved : Int -&gt; Int
+fun&gt; :k Maybe
+Maybe : * -&gt; *
+fun&gt; :reset
+Reset.
+fun&gt; :quit
+$ target/debug/fun run crates/ch22_jit/tests/programs/native/acceptance.fun --engine=jit --lint
+5.0
+3.0
+6.0
+[3.0,10.0]
+True
+50000005000000
+$ target/debug/fun dump --pass=llvm crates/ch22_jit/tests/programs/jit/returned-function.fun &gt; build/jit-example.ll
+</code></pre>
+<p><code>fun</code> 和 <code>fun-ch22</code> 共用同一个驱动程序。命令行的 <code>run</code> 仍然默认用 Flat 执行，REPL 则默认用 JIT。<code>--fuel</code> 和仅供测试的 <code>--print-value</code> 仍然只供解释器使用。重定向 REPL 的输入时，REPL 不显示提示符和开场信息，方便我们逐字节比对会话记录。</p>
+<p>JIT 给出的结果应该和各个解释器以及独立的可执行文件一致。调用目标已知时，它还得能应付深度递归；堆大小受限时，也得能应付内存分配。对于目标已知的调用，第 21 章给出的尾调用保证仍然有效。经由 C apply 的调用也仍然有我们在那一章讨论过的限制。</p>
+<p>试着定义一个闭包，再输入几个定义，然后回过头来调用原来的闭包。生命周期测试还要更进一步，在处理完一个模块、开始处理下一个模块之前强制执行垃圾回收。光是值还在作用域里可不够。它捕获的数据和它指向的机器代码都得还在。</p>
+<h2 id="exercises"><a class="header" href="#exercises">练习</a></h2>
+<ol>
+<li><strong>入门</strong> 追踪两次输入中 <code>saved = make 40</code> 所涉及的资源，看看它们各归谁所有。指出谁负责让闭包的环境保持存活，谁负责让它的代码地址保持有效。</li>
+<li><strong>进阶</strong> 删掉一项运行时符号映射，看看会出什么错。解释为什么必须在调用生成的入口点之前发现这个错误。</li>
+<li><strong>进阶</strong> 添加一项回归测试，让用户定义遮蔽 Prelude 中的一个名字。说明为什么只看名字的拼写，无法确定这个定义对应的持久槽位。</li>
+<li><strong>挑战</strong> 为隔离运行的工作进程设计一套通信协议，使系统能从运行时错误中恢复，同时保留已经接受的定义。明确指出哪些操作必须重放。</li>
+<li><strong>挑战</strong> 设计一种模块回收方案。考虑构造器、部分应用、全局值和捕获的环境中存放的闭包。</li>
+</ol>
+<h2 id="further-reading"><a class="header" href="#further-reading">延伸阅读</a></h2>
+<ul>
+<li><strong><a href="https://thedan64.github.io/inkwell/inkwell/execution_engine/struct.ExecutionEngine.html">Inkwell ExecutionEngine</a></strong>。这份文档定义了我们使用的 JIT 接口，包括符号映射和 <code>get_function</code> 的安全契约。</li>
+<li><strong><a href="https://sdiehl.github.io/compiler-crates/inkwell.html">Inkwell in Compiler Crates</a></strong>。这一章介绍了我们所用的 Rust 绑定。执行引擎编译的模块，就是用这些绑定构建的。</li>
+<li><strong>Making a Fast Curry</strong> (<a href="bibliography.html#marlow2004">Marlow and Peyton Jones 2004</a>)。这篇论文介绍了调用闭包和部分应用时，控制权是怎样转入相应代码的。读过就能明白，为什么保存了函数，还得让它的机器代码一直留在内存里。</li>
+<li><strong>Garbage Collection in an Uncooperative Environment</strong> (<a href="bibliography.html#boehm1988">Boehm and Weiser 1988</a>)。这篇论文提出了我们的回收器所用的保守式垃圾回收技术。回收器能在堆上找出会话保留的值，却对会话里的机器代码一无所知。</li>
+</ul>
+<footer>
+<a href="https://sdiehl.github.io/write-you-a-haskell/">Write You a Haskell</a> ·
+Stephen Diehl 著 · 简体中文版。译自
+<a href="https://github.com/sdiehl/write-you-a-haskell/tree/51b8b27d8869f4e9ffe2638eadd2527576faa3e1">英文版 51b8b27</a>，
+翻译了正文、图表和附录，调整了中文排版。正文与原图及其译文遵循
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，
+代码遵循 <a href="https://github.com/sdiehl/write-you-a-haskell/blob/51b8b27/LICENSE">MIT 许可</a>。
+</footer>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="ch21-llvm.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="ch23-optimization.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="ch21-llvm.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="ch23-optimization.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-c22b7243.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="theme/fun-highlight-67fddf5e.js"></script>
+        <script src="theme/zh-CN-b6cdac29.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

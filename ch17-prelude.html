@@ -1,0 +1,650 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Prelude 与自动派生 - Write You a Haskell · 简体中文版</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-0392ca55.css">
+        <link rel="stylesheet" href="css/chrome-fc474251.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/book-17310be9.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-a8c8901a.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-42e68f52.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Write You a Haskell · 简体中文版</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/sep2/write-you-a-haskell/tree/zh-CN" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="chapter-17-the-prelude-and-deriving"><a class="header" href="#chapter-17-the-prelude-and-deriving">第 17 章　Prelude 与自动派生</a></h1>
+<blockquote>
+<p><strong>新增文件</strong></p>
+<ul>
+<li><code>src/derive.rs</code></li>
+</ul>
+<p><strong>修改的文件</strong></p>
+<ul>
+<li><code>src/primitives.rs</code></li>
+<li><code>src/desugar.rs</code></li>
+<li><code>src/ast.rs</code></li>
+<li><code>src/core_lint.rs</code></li>
+<li><code>src/eval.rs</code></li>
+<li><code>src/lexer.rs</code></li>
+<li><code>src/lib.rs</code></li>
+<li><code>src/main.rs</code></li>
+<li><code>src/rename.rs</code></li>
+</ul>
+</blockquote>
+<h2 id="motivation"><a class="header" href="#motivation">本章要解决的问题</a></h2>
+<p>什么时候你才会觉得，一门语言真有点编程语言的样子了？大概是想用 <code>map</code>、<code>foldr</code> 或 <code>maybe</code> 时，随手就能用，不必每次都自己写一遍。如今，我们已经能用 Fun 来写它自己的标准库了。真是个值得庆祝的里程碑！</p>
+<p>我们还要教编译器替我们写那些重复的代码。给定一个数据类型，<code>deriving</code> 就能生成用来判等、比较大小或显示值的普通实例。生成的代码和我们手写的代码都要经过同一个检查器。解释器里可没藏着什么判等操作，等着在紧要关头救场。</p>
+<p>这一章，我们把前面实现的各个部分拼在一起，Fun 这门解释执行的语言就齐备了。在动手写后端之前，不妨花点时间玩一玩。库里的小函数也是讲解编译器的绝佳例子。往往只要看上几行，读读函数的类型和定义，就能明白其中的全部道理。</p>
+<h2 id="the-language-now"><a class="header" href="#the-language-now">现在能写些什么</a></h2>
+<p>声明数据类型时，可以写 <code>deriving Eq</code>，也可以从 <code>Eq</code>、<code>Ord</code> 和 <code>Show</code> 中选出一项或多项，列在一对圆括号里。下面这个例子中，构造记录时给出字段的顺序与声明时不同：</p>
+<pre><code class="language-fun">data P a = P {x :: a, y :: Int} deriving (Eq, Ord, Show)
+
+main = print (Just (P {y=2,x=Left 1} :: P (Either Int Bool)))
+</code></pre>
+<p>自动派生的判等操作先比较构造器，再比较各个字段。比较大小时，先按构造器的声明顺序排定先后；构造器相同，就按字典序逐一比较对应字段的值。自动派生的 Show 按声明顺序打印记录字段，不管构造记录时字段的顺序如何；遇到嵌套的构造器应用，还会在必要时加上圆括号。列表用方括号括起来，元素之间用逗号隔开。<code>[Char]</code> 仍然是列表，不是字符串。函数没有自动派生的比较或显示实例。</p>
+<p>现在，Prelude 已经写全了。我们可以用它折叠和遍历列表、生成有限序列、拆分和拼接字符串、转换数值、处理字符，还可以用它提供的 Monad 控制操作。<code>[a..b]</code> 表示包含两端的 <code>Int</code> 区间。<code>iterateN</code> 生成的序列有长度上限。由于构造器的字段采用严格求值，我们用不了无限列表。这里的 <code>foldl'</code> 和 <code>foldl</code> 一样，都采用严格求值。</p>
+<p>拼接列表用 <code>++</code>，拼接字符串用 <code>&lt;&gt;</code>。数值字面量的类型仍然是固定的，所以 <code>sum</code> 和 <code>product</code> 处理的都是 <code>Int</code> 列表。这两个函数的初值都是整数字面量，而 Fun 的 <code>Num</code> 这个 type class 没有提供把字面量转换成任意数值类型的操作。</p>
+<h3 id="putting-small-functions-together"><a class="header" href="#putting-small-functions-together">把小函数组合起来</a></h3>
+<p>现在，我们写出来的程序可以短到一口气就能读完。</p>
+<pre><code class="language-fun">total = sum . map (\x -&gt; x * x) . filter even
+
+main = print (total [1..10])
+</code></pre>
+<p>这段程序会打印 <code>220</code>。从右往左读这个函数组合：先留下偶数，再把每个偶数平方，最后把结果加起来。每个函数都只做一件我们熟悉的事，<code>(.)</code> 则把上一个函数的输出接到下一个函数的输入上。我们既不用给循环下标取名，也不用说明怎样沿着列表一步步往前走。</p>
+<p>这样表达计算过程，真是漂亮。不过，该做的工作并没有凭空消失。Fun 采用严格求值，这段程序会构造出中间列表。以后的优化或许能消除这些列表，不过眼下我们已经能把两件事分开了：先弄明白程序的含义，再决定怎样让它运行得更快。</p>
+<h2 id="theory"><a class="header" href="#theory">原理</a></h2>
+<p>想象一下，要是手写树的判等操作，我们会怎么写？两棵空树相等。两个节点的对应字段都相等，节点就相等。构造器不同，值就不相等。要写出这些子句，数据类型声明提供的信息已经足够了，那就让编译器来写吧。</p>
+<p>这就是自动派生。我们生成一个普通实例，再像检查手写实例那样检查它。Haskell 语言报告规定了如何根据数据类型的结构来定义这些操作 (<a href="bibliography.html#haskell2010">Simon Marlow 2010</a>)。我们要做些调整，以适应 Fun 的记录、原语字符串类型和更精简的 <code>Show</code> 接口。</p>
+<p>以 <code>data Choice a = Empty | One a</code> 为例，我们自己也能把判等时要考虑的几种基本情形写出来。</p>
+<pre><code class="language-fun">instance Eq a =&gt; Eq (Choice a) where
+  (==) Empty Empty = True
+  (==) (One x) (One y) = x == y
+  (==) _ _ = False
+</code></pre>
+<p>看看中间那条子句，就知道为什么需要 <code>Eq a</code> 了：我们得能判断构造器里存放的两个值是否相等。另外两条子句只需查看构造器的标签。自动派生时，编译器根据声明生成同样的判断逻辑，再把结果交给平常用的实例检查器。</p>
+<p>字段中用到的类型参数通常会引入相应的实例约束，幻影参数则不会。以 <code>data Token a = Token Int</code> 为例，判等时根本不会检查类型为 <code>a</code> 的值，所以不需要 <code>Eq a</code> 字典。要判断字段中出现了哪些参数，得先展开类型同义词。接下来，照常由实例求解器检查生成的上下文是否真的足以支持每个字段上的操作 (<a href="bibliography.html#jones1999">Jones 1999</a>)。自动派生可绕不过这些检查。</p>
+<p>打印构造器时，有个小细节很要紧。<code>Just (Left 3)</code> 里的圆括号不能少，可单独打印 <code>Left 3</code> 时就不需要。类型为 <code>a -&gt; String</code> 的函数无从知道它的结果会用在什么地方。我们还得把外围表达式的优先级传进去。</p>
+<p>为此，Fun 的 Show 字典里有一个内部方法 <code>_showsPrec</code>。手写实例会继承默认实现，自动派生的实例则根据数据类型的结构实现这个方法。最外层的 <code>show</code> 从优先级 0 开始。显示构造器的位置实参时，传入的优先级是 11。这样一来，如果实参本身也是构造器应用，显示时就会加上圆括号。记录的各个字段则写在花括号里，带上字段名，字段值照常用 <code>show</code> 显示。</p>
+<p>严格求值还改变了另一个我们熟悉的库定义。要是把 <code>undefined = error "undefined"</code> 写成普通的顶层绑定，哪怕根本没用到它，程序也会在启动时失败。因此，只要 Prelude 中的 <code>undefined</code> 没有被同名绑定遮蔽，写下这个名字就相当于用单元值作实参调用一个辅助函数。这样，程序仍会在用到这个名字的地方失败，又不必引入 thunk 或惰性绑定。<a href="ch05-evaluation.html">第 5 章</a>讲过的求值策略之别，在这里依然至关重要 (<a href="bibliography.html#pierce2002">Pierce 2002</a>)。</p>
+<h2 id="implementation"><a class="header" href="#implementation">实现</a></h2>
+<p>编译器先执行 <code>derive::derive</code>，紧接着收集 type class，并按词法作用域重命名。生成的项保留了数据类型声明的源码区间，这样一来，如果某个字段上的操作没能通过检查，报错就能指回那条声明。这个编译阶段在收集用到的类型参数时会展开类型同义词，然后从三个生成器中选出一个，追加生成的普通实例声明：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::{
+</span><span class="boring">    ast::*,
+</span><span class="boring">    diagnostics::{Diagnostic, ErrorCode},
+</span><span class="boring">    session::{Session, Stop},
+</span><span class="boring">    source::Span,
+</span><span class="boring">};
+</span><span class="boring">use std::collections::BTreeSet;
+</span><span class="boring">struct Builder {
+</span><span class="boring">    span: Span,
+</span><span class="boring">}
+</span><span class="boring">impl Builder {
+</span><span class="boring">    fn expr(&amp;self, kind: Kind) -&gt; Expr {
+</span><span class="boring">        Expr {
+</span><span class="boring">            kind,
+</span><span class="boring">            span: self.span,
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    fn var(&amp;self, name: &amp;str) -&gt; Expr {
+</span><span class="boring">        self.expr(Kind::Var(name.into()))
+</span><span class="boring">    }
+</span><span class="boring">    fn string(&amp;self, text: &amp;str) -&gt; Expr {
+</span><span class="boring">        self.expr(Kind::String(text.into()))
+</span><span class="boring">    }
+</span><span class="boring">    fn call(&amp;self, name: &amp;str, args: Vec&lt;Expr&gt;) -&gt; Expr {
+</span><span class="boring">        args.into_iter().fold(self.var(name), |f, x| {
+</span><span class="boring">            self.expr(Kind::App(Box::new(f), Box::new(x)))
+</span><span class="boring">        })
+</span><span class="boring">    }
+</span><span class="boring">    fn pat(&amp;self, name: &amp;str) -&gt; Pat {
+</span><span class="boring">        Pat {
+</span><span class="boring">            kind: PatKind::Var(name.into()),
+</span><span class="boring">            span: self.span,
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    fn constructor(&amp;self, c: &amp;ConstructorDecl, prefix: &amp;str) -&gt; Pat {
+</span><span class="boring">        Pat {
+</span><span class="boring">            kind: PatKind::Con(
+</span><span class="boring">                c.name.clone(),
+</span><span class="boring">                (0..c.fields.len())
+</span><span class="boring">                    .map(|i| self.pat(&amp;format!("{prefix}{i}")))
+</span><span class="boring">                    .collect(),
+</span><span class="boring">            ),
+</span><span class="boring">            span: self.span,
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    fn row(&amp;self, patterns: Vec&lt;Pat&gt;, expr: Expr) -&gt; Row {
+</span><span class="boring">        Row {
+</span><span class="boring">            patterns,
+</span><span class="boring">            body: RowBody::Plain(Box::new(expr)),
+</span><span class="boring">            locals: vec![],
+</span><span class="boring">            span: self.span,
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    fn binding(&amp;self, name: &amp;str, rows: Vec&lt;Row&gt;) -&gt; Binding {
+</span><span class="boring">        Binding {
+</span><span class="boring">            name: name.into(),
+</span><span class="boring">            rhs: self.expr(Kind::Equations(rows)),
+</span><span class="boring">            nonrecursive: vec![],
+</span><span class="boring">            span: self.span,
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    fn append(&amp;self, pieces: Vec&lt;Expr&gt;) -&gt; Expr {
+</span><span class="boring">        pieces
+</span><span class="boring">            .into_iter()
+</span><span class="boring">            .reduce(|a, b| self.call("&lt;&gt;", vec![a, b]))
+</span><span class="boring">            .unwrap_or_else(|| self.string(""))
+</span><span class="boring">    }
+</span><span class="boring">    fn eq(&amp;self, d: &amp;DataDecl) -&gt; Binding {
+</span><span class="boring">        let mut rows = vec![];
+</span><span class="boring">        for (i, a) in d.constructors.iter().enumerate() {
+</span><span class="boring">            for (j, b) in d.constructors.iter().enumerate() {
+</span><span class="boring">                let mut rhs =
+</span><span class="boring">                    self.var(if i == j { "True" } else { "False" });
+</span><span class="boring">                if i == j {
+</span><span class="boring">                    for k in (0..a.fields.len()).rev() {
+</span><span class="boring">                        let test = self.call(
+</span><span class="boring">                            "==",
+</span><span class="boring">                            vec![
+</span><span class="boring">                                self.var(&amp;format!("x{k}")),
+</span><span class="boring">                                self.var(&amp;format!("y{k}")),
+</span><span class="boring">                            ],
+</span><span class="boring">                        );
+</span><span class="boring">                        rhs = self.expr(Kind::If(
+</span><span class="boring">                            Box::new(test),
+</span><span class="boring">                            Box::new(rhs),
+</span><span class="boring">                            Box::new(self.var("False")),
+</span><span class="boring">                        ));
+</span><span class="boring">                    }
+</span><span class="boring">                }
+</span><span class="boring">                rows.push(self.row(
+</span><span class="boring">                    vec![
+</span><span class="boring">                        self.constructor(a, "x"),
+</span><span class="boring">                        self.constructor(b, "y"),
+</span><span class="boring">                    ],
+</span><span class="boring">                    rhs,
+</span><span class="boring">                ));
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        self.binding("==", rows)
+</span><span class="boring">    }
+</span><span class="boring">    fn ord(&amp;self, d: &amp;DataDecl) -&gt; Binding {
+</span><span class="boring">        let mut rows = vec![];
+</span><span class="boring">        for (i, a) in d.constructors.iter().enumerate() {
+</span><span class="boring">            for (j, b) in d.constructors.iter().enumerate() {
+</span><span class="boring">                let mut rhs = self.var(if i &lt; j {
+</span><span class="boring">                    "LT"
+</span><span class="boring">                } else if i &gt; j {
+</span><span class="boring">                    "GT"
+</span><span class="boring">                } else {
+</span><span class="boring">                    "EQ"
+</span><span class="boring">                });
+</span><span class="boring">                if i == j {
+</span><span class="boring">                    for k in (0..a.fields.len()).rev() {
+</span><span class="boring">                        let comparison = self.call(
+</span><span class="boring">                            "compare",
+</span><span class="boring">                            vec![
+</span><span class="boring">                                self.var(&amp;format!("x{k}")),
+</span><span class="boring">                                self.var(&amp;format!("y{k}")),
+</span><span class="boring">                            ],
+</span><span class="boring">                        );
+</span><span class="boring">                        let equal = Pat {
+</span><span class="boring">                            kind: PatKind::Con("EQ".into(), vec![]),
+</span><span class="boring">                            span: self.span,
+</span><span class="boring">                        };
+</span><span class="boring">                        rhs = self.expr(Kind::Case(
+</span><span class="boring">                            Box::new(comparison),
+</span><span class="boring">                            vec![
+</span><span class="boring">                                self.row(vec![equal], rhs),
+</span><span class="boring">                                self.row(
+</span><span class="boring">                                    vec![self.pat("order")],
+</span><span class="boring">                                    self.var("order"),
+</span><span class="boring">                                ),
+</span><span class="boring">                            ],
+</span><span class="boring">                        ));
+</span><span class="boring">                    }
+</span><span class="boring">                }
+</span><span class="boring">                rows.push(self.row(
+</span><span class="boring">                    vec![
+</span><span class="boring">                        self.constructor(a, "x"),
+</span><span class="boring">                        self.constructor(b, "y"),
+</span><span class="boring">                    ],
+</span><span class="boring">                    rhs,
+</span><span class="boring">                ));
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        self.binding("compare", rows)
+</span><span class="boring">    }
+</span><span class="boring">    fn show(&amp;self, d: &amp;DataDecl) -&gt; Vec&lt;Binding&gt; {
+</span><span class="boring">        let mut rows = vec![];
+</span><span class="boring">        for c in &amp;d.constructors {
+</span><span class="boring">            let mut pieces = vec![self.string(&amp;c.name)];
+</span><span class="boring">            if let Some(labels) = &amp;c.labels {
+</span><span class="boring">                pieces.push(self.string(" {"));
+</span><span class="boring">                for (i, label) in labels.iter().enumerate() {
+</span><span class="boring">                    pieces.push(self.string(&amp;format!(
+</span><span class="boring">                        "{}{label} = ",
+</span><span class="boring">                        if i == 0 { "" } else { ", " }
+</span><span class="boring">                    )));
+</span><span class="boring">                    pieces.push(
+</span><span class="boring">                        self.call("show", vec![self.var(&amp;format!("x{i}"))]),
+</span><span class="boring">                    );
+</span><span class="boring">                }
+</span><span class="boring">                pieces.push(self.string("}"));
+</span><span class="boring">            } else {
+</span><span class="boring">                for i in 0..c.fields.len() {
+</span><span class="boring">                    pieces.push(self.string(" "));
+</span><span class="boring">                    pieces.push(self.call(
+</span><span class="boring">                        "_showsPrec",
+</span><span class="boring">                        vec![
+</span><span class="boring">                            self.expr(Kind::Int(11)),
+</span><span class="boring">                            self.var(&amp;format!("x{i}")),
+</span><span class="boring">                        ],
+</span><span class="boring">                    ));
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            let mut rhs = self.append(pieces);
+</span><span class="boring">            if !c.fields.is_empty() {
+</span><span class="boring">                let test = self.call(
+</span><span class="boring">                    "&gt;",
+</span><span class="boring">                    vec![self.var("p"), self.expr(Kind::Int(10))],
+</span><span class="boring">                );
+</span><span class="boring">                rhs = self.call("_showParen", vec![test, rhs]);
+</span><span class="boring">            }
+</span><span class="boring">            rows.push(
+</span><span class="boring">                self.row(
+</span><span class="boring">                    vec![self.pat("p"), self.constructor(c, "x")],
+</span><span class="boring">                    rhs,
+</span><span class="boring">                ),
+</span><span class="boring">            );
+</span><span class="boring">        }
+</span><span class="boring">        let show = self.binding(
+</span><span class="boring">            "show",
+</span><span class="boring">            vec![self.row(
+</span><span class="boring">                vec![self.pat("value")],
+</span><span class="boring">                self.call(
+</span><span class="boring">                    "_showsPrec",
+</span><span class="boring">                    vec![self.expr(Kind::Int(0)), self.var("value")],
+</span><span class="boring">                ),
+</span><span class="boring">            )],
+</span><span class="boring">        );
+</span><span class="boring">        vec![show, self.binding("_showsPrec", rows)]
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">fn variables(ty: &amp;TypeSyntax, out: &amp;mut BTreeSet&lt;String&gt;) {
+</span><span class="boring">    match ty {
+</span><span class="boring">        TypeSyntax::Name(n) =&gt; {
+</span><span class="boring">            out.insert(n.clone());
+</span><span class="boring">        }
+</span><span class="boring">        TypeSyntax::App(a, b) | TypeSyntax::Arrow(a, b) =&gt; {
+</span><span class="boring">            variables(a, out);
+</span><span class="boring">            variables(b, out);
+</span><span class="boring">        }
+</span><span class="boring">        TypeSyntax::Qualified(_, t) =&gt; variables(t, out),
+</span><span class="boring">    }
+</span><span class="boring">}
+</span>/// Generate only Eq, Ord and Show. Generated terms retain the declaration span.
+pub fn derive(
+    sess: &amp;mut Session,
+    program: &amp;mut Program,
+) -&gt; Result&lt;(), Stop&gt; {
+    for d in &amp;program.data {
+        if d.deriving.is_empty() {
+            continue;
+        }
+        let build = Builder { span: d.span };
+        let mut used = BTreeSet::new();
+        for c in &amp;d.constructors {
+            for ty in &amp;c.fields {
+                let expanded =
+                    crate::kinds::expand(ty, &amp;program.aliases, d.span)
+                        .map_err(|e| {
+                            sess.emit(e);
+                            Stop
+                        })?;
+                variables(&amp;expanded, &amp;mut used);
+            }
+        }
+        for class in &amp;d.deriving {
+            let methods = match class.as_str() {
+                "Eq" =&gt; vec![build.eq(d)],
+                "Ord" =&gt; vec![build.ord(d)],
+                "Show" =&gt; build.show(d),
+                _ =&gt; {
+                    sess.emit(Diagnostic::error(
+                        ErrorCode::Instance,
+                        "only Eq, Ord and Show can be derived",
+                        d.span,
+                    ));
+                    return Err(Stop);
+                }
+            };
+            let context = d
+                .parameters
+                .iter()
+                .filter(|p| used.contains(*p))
+                .map(|p| PredicateSyntax {
+                    class: class.clone(),
+                    variable: p.clone(),
+                })
+                .collect();
+            let head = d.parameters.iter().fold(
+                TypeSyntax::Name(d.name.clone()),
+                |a, p| {
+                    TypeSyntax::App(
+                        Box::new(a),
+                        Box::new(TypeSyntax::Name(p.clone())),
+                    )
+                },
+            );
+            program.instances.push(InstanceDecl {
+                class: class.clone(),
+                head,
+                context,
+                methods,
+                span: d.span,
+            });
+        }
+    }
+    Ok(())
+}
+<span class="boring">}</span></code></pre>
+<p>这些构建器用已有的表层语法类型来构造表达式和模式。生成判等操作时，每一对构造器对应一条子句。构造器不同，就返回 <code>False</code>。构造器相同，就从左到右比较各个字段，遇到第一对不相等的字段便停下来：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn eq(&amp;self, d: &amp;DataDecl) -&gt; Binding {
+    let mut rows = vec![];
+    for (i, a) in d.constructors.iter().enumerate() {
+        for (j, b) in d.constructors.iter().enumerate() {
+            let mut rhs =
+                self.var(if i == j { "True" } else { "False" });
+            if i == j {
+                for k in (0..a.fields.len()).rev() {
+                    let test = self.call(
+                        "==",
+                        vec![
+                            self.var(&amp;format!("x{k}")),
+                            self.var(&amp;format!("y{k}")),
+                        ],
+                    );
+                    rhs = self.expr(Kind::If(
+                        Box::new(test),
+                        Box::new(rhs),
+                        Box::new(self.var("False")),
+                    ));
+                }
+            }
+            rows.push(self.row(
+                vec![
+                    self.constructor(a, "x"),
+                    self.constructor(b, "y"),
+                ],
+                rhs,
+            ));
+        }
+    }
+    self.binding("==", rows)
+}
+<span class="boring">}</span></code></pre>
+<p>比较大小时，也按同样的方式把构造器两两配对。遇到相同的构造器，就逐个比较字段，只有结果为 <code>EQ</code> 才继续往下比。Show 的做法则是用构造器名称、字段名、标点符号和对 <code>_showsPrec</code> 的递归调用构造字符串表达式。这些表达式照常经过重命名、类型推断、字典 elaboration、模式匹配编译和 Core Lint。如果指定的 type class 不支持自动派生，编译器就会报 <code>E0211</code>。如果要求派生 <code>Ord</code>，却缺少必需的判等证据，也通不过已有的实例检查。</p>
+<p>标准库写在 <code>prelude.fun</code> 里，编译器把它嵌在用户程序的开头。库中对私有辅助函数的引用都在 Prelude 的作用域内解析，因此用户定义的绑定不会悄然改变 Prelude 函数的实现。生成包含两端的区间时，要先检查是否已到上界，再递增。要是区间的终点恰好是 63 位整数的最大值，生成过程就必须到此为止，不能让整数溢出后绕回去。</p>
+<p>字符分类和简单的大小写转换用的是 Unicode 17.0.0 数据表，保存在随源码一同提交的 <code>unicode.fun</code> 中。<code>tools/unicode.py</code> 记录了上游数据的来源和摘要，数据的许可协议也保留了下来。生成的数据表就是普通的 Fun 字符串，存储起来很紧凑。因此，判断字符所属的 Unicode 通用类别和做简单的大小写映射，都是由 Fun 代码来完成的，不必新增一大批原语。<code>isDigit</code> 只识别 ASCII 十进制数字，这是有意为之。并非所有 Unicode 数值字符都能通过这项判断。</p>
+<p>写标准库还能让我们看出编译器在哪些地方做了多余的工作。遍历列表时，不该每走一步就把整个表尾复制一遍。现在，我们用 <code>Rc</code> 共享构造器不可变的字段向量；Core Lint 也改为在退出作用域时移除局部绑定，不再复制整个环境。这两个例子提醒我们，除了 Fun 程序本身的开销，还得看看用 Rust 表示这些数据要付出多少代价。</p>
+<h2 id="running-it"><a class="header" href="#running-it">运行示例</a></h2>
+<pre><code class="language-text">$ cd crates/ch17_prelude
+$ cargo run -q -- run tests/programs/prelude/derive-show-record.fun --lint
+Just (P {x = Left 1, y = 2})
+$ cargo run -q -- dump --pass=types tests/programs/prelude/derive-show-record.fun
+main : IO ()
+</code></pre>
+<p>从输出可以看出，记录字段按声明顺序排列，嵌套在 <code>Just</code> 里的记录构造器应用也加上了圆括号。用 <code>--pass=core</code> 可以查看生成的实例字典，用 <code>--pass=match</code> 则可以看到字典中按数据结构做判断的代码编译后是什么样子。另外两个测试用例 <code>derive-show-tree</code> 和 <code>derive-show-literals</code> 分别检验嵌套应用和字符转义。</p>
+<p>库函数的边界情况很适合拿来做实验。试试只含 <code>Int</code> 最大值的区间，给折叠函数传个空列表，或者看看带幻影参数的自动派生实例。别小看这些例子，它们在这里可真派上了用场。要弄明白一个库函数为什么这样定义，一个边界用例有时比一长串普通输入更能说明问题。</p>
+<h2 id="exercises"><a class="header" href="#exercises">练习</a></h2>
+<ol>
+<li><strong>入门</strong> 为一个有两个构造器的树类型自动派生 <code>Eq</code>、<code>Ord</code> 和 <code>Show</code>，把结果与手写的实例作比较。</li>
+<li><strong>进阶</strong> 给数据类型添一个用不到的类型参数，看看自动派生的实例上下文中有没有这个参数对应的字典。</li>
+<li><strong>进阶</strong> 追踪显示 <code>Just (Left (Just 3))</code> 时每一步传入的优先级。</li>
+<li><strong>进阶</strong> 测试只含 <code>Int</code> 最大值的区间，解释为什么检查上界和递增这两步的先后顺序很重要。</li>
+<li><strong>挑战</strong> 保持 Fun 程序不变，分别在共享不可变字段向量之前和之后，测量一次 Unicode 查表过程中构造器里存放的表尾的复制情况。</li>
+</ol>
+<h2 id="further-reading"><a class="header" href="#further-reading">延伸阅读</a></h2>
+<ul>
+<li><strong>Haskell 2010 Language Report</strong> (<a href="bibliography.html#haskell2010">Simon Marlow 2010</a>)，第 9 章和第 11 章。这两章定义了标准 Prelude，也规定了如何根据数据类型声明的结构自动派生实例。我们在此基础上做了调整，以适应 Fun。</li>
+<li><strong>Typing Haskell in Haskell</strong> (<a href="bibliography.html#jones1999">Jones 1999</a>)。我们用来检查自动派生实例的蕴涵算法就出自这篇论文。它判断实例上下文能否满足各个字段所需的全部约束。</li>
+</ul>
+<footer>
+<a href="https://sdiehl.github.io/write-you-a-haskell/">Write You a Haskell</a> ·
+Stephen Diehl 著 · 简体中文版。译自
+<a href="https://github.com/sdiehl/write-you-a-haskell/tree/51b8b27d8869f4e9ffe2638eadd2527576faa3e1">英文版 51b8b27</a>，
+翻译了正文、图表和附录，调整了中文排版。正文与原图及其译文遵循
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，
+代码遵循 <a href="https://github.com/sdiehl/write-you-a-haskell/blob/51b8b27/LICENSE">MIT 许可</a>。
+</footer>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="ch16-pattern-compilation.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="ch18-anf.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="ch16-pattern-compilation.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="ch18-anf.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-c22b7243.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="theme/fun-highlight-67fddf5e.js"></script>
+        <script src="theme/zh-CN-b6cdac29.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

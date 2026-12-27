@@ -1,0 +1,1867 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>优化 - Write You a Haskell · 简体中文版</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-0392ca55.css">
+        <link rel="stylesheet" href="css/chrome-fc474251.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/book-17310be9.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-a8c8901a.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-42e68f52.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Write You a Haskell · 简体中文版</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/sep2/write-you-a-haskell/tree/zh-CN" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="chapter-23-optimization"><a class="header" href="#chapter-23-optimization">第 23 章　优化</a></h1>
+<blockquote>
+<p><strong>新增文件</strong></p>
+<ul>
+<li><code>src/rep.rs</code></li>
+<li><code>src/reach.rs</code></li>
+<li><code>src/dump.rs</code></li>
+</ul>
+<p><strong>修改的文件</strong></p>
+<ul>
+<li><code>src/erase.rs</code></li>
+<li><code>src/llvm/values.rs</code></li>
+<li><code>src/llvm/primitives.rs</code></li>
+<li><code>src/llvm/control.rs</code></li>
+<li><code>src/llvm/mod.rs</code></li>
+<li><code>src/anf.rs</code></li>
+<li><code>src/anf_simplify.rs</code></li>
+<li><code>src/anf_lint.rs</code></li>
+<li><code>src/closure.rs</code></li>
+<li><code>src/flat.rs</code></li>
+<li><code>src/flat_lint.rs</code></li>
+<li><code>src/primitives.rs</code></li>
+<li><code>rt/src/primitives.rs</code></li>
+<li><code>rt/src/abi.rs</code></li>
+<li><code>src/main.rs</code></li>
+<li><code>src/repl.rs</code></li>
+<li><code>src/jit.rs</code></li>
+<li><code>src/lib.rs</code></li>
+<li><code>rt/src/lib.rs</code></li>
+</ul>
+</blockquote>
+<h2 id="motivation"><a class="header" href="#motivation">本章要解决的问题</a></h2>
+<p>对优化器来说，能算出正确答案是个好开头。我们还希望它别把同样的计算做两遍，也别每做完一步算术运算，就为中间结果分配内存来装箱。有些表达式看起来算得更快，可要算出同样的结果，代价却可能高得很。</p>
+<p>我们来做几项有针对性的改进，看看它们究竟改变了什么。借助跟踪输出和抽象机的执行步数，我们可以发现哪些计算重复了，哪些计算的先后顺序变了。依赖图能告诉我们还需要哪些全局定义。类型信息则能告诉代码生成器，什么时候可以直接用机器的算术指令，不必反复给中间结果装箱。</p>
+<p>这几项优化都不大，却也引出了规模更大的优化器必须回答的问题。关于这个表达式，我们知道些什么？这次改写省了什么？求值顺序又会怎样变化？</p>
+<h2 id="the-language-now"><a class="header" href="#the-language-now">现在能写些什么</a></h2>
+<p>源语言里只新增了一个函数 <code>trace :: String -&gt; a -&gt; a</code>。它把第一个实参和一个换行符写到标准错误输出，然后原样返回第二个实参。实参仍然严格求值。求第二个实参的值时如果出了错，错误会发生在跟踪消息打印出来之前。<code>trace</code> 是用来诊断问题的，平常写程序需要产生副作用时，别拿它代替 IO。</p>
+<pre><code class="language-fun">-- stderr: exact
+f x y = x + y
+
+main = print (f (trace "left" 20) (trace "right" 22))
+</code></pre>
+<p>这段程序先向标准错误输出打印 <code>left</code>，再打印 <code>right</code>，并向标准输出打印 <code>42</code>。现在，要是把某个实参里的调用提前或推后，改变了两个实参的求值顺序，我们就能看出来了。运行时在写跟踪消息之前会先刷新标准输出，保证先前的输出仍排在跟踪消息前面。</p>
+<h2 id="theory"><a class="header" href="#theory">原理</a></h2>
+<h3 id="preserve-work"><a class="header" href="#preserve-work">别让程序多做计算</a></h3>
+<p>在严格求值的语言里，<code>let x = f y in x + x</code> 只对 <code>f y</code> 求值一次。要是把两处 <code>x</code> 都换成 <code>f y</code>，就得求值两次了。这样一来，计算的代价变了，同一条跟踪消息也可能打印两遍。表达式求值失败也是我们能观察到的。哪怕没人用除法的结果，也不能就这么删掉除以零的运算。</p>
+<p>简化器可以代换原子，因为读取原子不需要做任何计算。如果一项计算保证能正常结束，结果又用不上，简化器就可以删掉它。如果一个 lambda 定义后随即就被应用，而且只有这一个调用点，简化器可以把 lambda 的函数体移到调用点，沿用已经求出值的实参。要是这个 lambda 被调用了两次，就不能用这条规则。有了这些限制，不必分析整个程序的计算成本，我们也能弄清楚这项小小的变换会带来什么影响 (<a href="bibliography.html#appel1992">Appel 1992</a>)。</p>
+<p>我们可以开启和关闭简化各运行一次程序，让 ANF 抽象机分别统计执行步数。两次运行的结果、错误和跟踪输出必须一致，简化后程序的执行步数也不能增加。用这个办法，很容易发现哪次改写无意中重复了计算。虽说这不能证明程序实际运行起来更快了，但我们要检验的是执行步数有没有增加，而步数既可以度量，又不依赖于某一款 CPU。</p>
+<h3 id="keep-reachable-globals"><a class="header" href="#keep-reachable-globals">保留可达的全局定义</a></h3>
+<p>对全局定义的引用对应着依赖图中的一条边。我们从 <code>main</code> 出发，用工作表沿着这些边遍历，每到达一个新的全局定义，就为它记下一个前驱。这和第 9 章的依赖分析很像，回答的却是另一个问题：这次执行可能用到哪些定义？</p>
+<p>由于初始化表达式采用严格求值，依赖图里还得多加几个根。即使没人用初始化的结果，初始化表达式也可能在 <code>main</code> 执行之前就打印跟踪消息、求值失败，或者一直算下去。凡是局部分类器无法判定为无害的初始化表达式，我们都保留。用作初始化表达式的调用和控制流表达式仍然算作根。分配闭包不会执行函数体，所以用不到的函数可以删掉。源语言的成本模型不考虑内存分配失败的情况。</p>
+<p>保留下来的全局定义仍按原来的依赖顺序排列。在 REPL 里，所有可见的绑定都是根，因为后续输入可能引用其中的任何一个。转储见证后，我们就能看到，遍历依赖图时是沿着哪条边找到每个保留下来的绑定的。这样就能逐一查看裁剪时做了哪些取舍。</p>
+<h3 id="keep-type-evidence-choose-storage-locally"><a class="header" href="#keep-type-evidence-choose-storage-locally">保留类型证据，局部决定存储方式</a></h3>
+<p>类型擦除之后，表达式就不再带有 System F 类型了。不过，编译器还可以从类型中提取一点信息保留下来：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">impl std::fmt::Display for Rep {
+</span><span class="boring">    fn fmt(&amp;self, f: &amp;mut std::fmt::Formatter&lt;'_&gt;) -&gt; std::fmt::Result {
+</span><span class="boring">        f.write_str(match self {
+</span><span class="boring">            Self::Int =&gt; "Int",
+</span><span class="boring">            Self::Double =&gt; "Double",
+</span><span class="boring">            Self::Word =&gt; "Word",
+</span><span class="boring">        })
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">use crate::{
+</span><span class="boring">    anf::{Anf, Atom, Rhs, Var},
+</span><span class="boring">    core,
+</span><span class="boring">    names::Id,
+</span><span class="boring">};
+</span><span class="boring">use std::collections::BTreeMap;
+</span><span class="boring">pub type Table = BTreeMap&lt;Id, Rep&gt;;
+</span><span class="boring">/// Missing evidence is an internal error, never an invitation to infer a storage tag.
+</span><span class="boring">pub fn get(table: &amp;Table, id: &amp;Id) -&gt; Result&lt;Rep, String&gt; {
+</span><span class="boring">    table
+</span><span class="boring">        .get(id)
+</span><span class="boring">        .copied()
+</span><span class="boring">        .ok_or_else(|| format!("missing representation evidence for {id}"))
+</span><span class="boring">}
+</span><span class="boring">pub fn atom(table: &amp;Table, a: &amp;Atom) -&gt; Result&lt;Rep, String&gt; {
+</span><span class="boring">    match a {
+</span><span class="boring">        Atom::Var(v) | Atom::Global(v) =&gt; get(table, v),
+</span><span class="boring">        Atom::Lit(l) =&gt; Ok(crate::erase::literal_rep(l)),
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// Numeric operands are checked against the primitive's declared signature.
+</span><span class="boring">pub fn primitive(
+</span><span class="boring">    table: &amp;Table,
+</span><span class="boring">    op: crate::ast::Op,
+</span><span class="boring">    args: &amp;[Atom],
+</span><span class="boring">    result: &amp;Var,
+</span><span class="boring">    metadata: &amp;core::Program,
+</span><span class="boring">) -&gt; Result&lt;(), String&gt; {
+</span><span class="boring">    use crate::primitives::Prim;
+</span><span class="boring">    let generic = matches!(
+</span><span class="boring">        op,
+</span><span class="boring">        crate::ast::Op::Runtime(Prim::Trace | Prim::Error | Prim::Exit)
+</span><span class="boring">    );
+</span><span class="boring">    let types = if generic {
+</span><span class="boring">        vec![core::Type::Var(0)]
+</span><span class="boring">    } else {
+</span><span class="boring">        vec![]
+</span><span class="boring">    };
+</span><span class="boring">    let (mut ty, _) = crate::primitives::core_signature(
+</span><span class="boring">        op,
+</span><span class="boring">        &amp;types,
+</span><span class="boring">        &amp;metadata.data_types,
+</span><span class="boring">    )?;
+</span><span class="boring">    for arg in args {
+</span><span class="boring">        let core::Type::Arrow(a, b) = ty else {
+</span><span class="boring">            return Err("primitive arity evidence".into());
+</span><span class="boring">        };
+</span><span class="boring">        if !matches!(a.as_ref(), core::Type::Var(_))
+</span><span class="boring">            &amp;&amp; atom(table, arg)? != crate::erase::representation(&amp;a)
+</span><span class="boring">        {
+</span><span class="boring">            return Err(format!(
+</span><span class="boring">                "contradictory operand evidence for {}: {:?}",
+</span><span class="boring">                op.text(),
+</span><span class="boring">                arg
+</span><span class="boring">            ));
+</span><span class="boring">        }
+</span><span class="boring">        ty = *b;
+</span><span class="boring">    }
+</span><span class="boring">    let expected = if matches!(op, crate::ast::Op::Runtime(Prim::Trace)) {
+</span><span class="boring">        atom(table, &amp;args[1])?
+</span><span class="boring">    } else if matches!(ty, core::Type::Var(_)) {
+</span><span class="boring">        get(table, result)?
+</span><span class="boring">    } else {
+</span><span class="boring">        crate::erase::representation(&amp;ty)
+</span><span class="boring">    };
+</span><span class="boring">    if get(table, result)? != expected {
+</span><span class="boring">        return Err(format!("contradictory result evidence for {result}"));
+</span><span class="boring">    }
+</span><span class="boring">    Ok(())
+</span><span class="boring">}
+</span><span class="boring">/// Copy evidence to the beta continuation's fresh result. No type classification occurs here.
+</span><span class="boring">pub fn beta_results(program: &amp;mut crate::anf::Program) {
+</span><span class="boring">    let mut todo = program
+</span><span class="boring">        .globals
+</span><span class="boring">        .iter()
+</span><span class="boring">        .map(|(_, b)| b.as_ref())
+</span><span class="boring">        .collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">    let mut joins = BTreeMap::new();
+</span><span class="boring">    let mut pending = vec![];
+</span><span class="boring">    while let Some(b) = todo.pop() {
+</span><span class="boring">        match b {
+</span><span class="boring">            Anf::Let(v, r, rest) =&gt; {
+</span><span class="boring">                if !program.reps.contains_key(v) {
+</span><span class="boring">                    let Anf::Jump(j, _) = rest.as_ref() else {
+</span><span class="boring">                        panic!("beta result continuation")
+</span><span class="boring">                    };
+</span><span class="boring">                    pending.push((v.clone(), j.clone()));
+</span><span class="boring">                }
+</span><span class="boring">                if let Rhs::Lambda(l) = r {
+</span><span class="boring">                    todo.push(&amp;l.body);
+</span><span class="boring">                }
+</span><span class="boring">                todo.push(rest);
+</span><span class="boring">            }
+</span><span class="boring">            Anf::LetRec(bs, r) =&gt; {
+</span><span class="boring">                todo.push(r);
+</span><span class="boring">                for (_, l) in bs {
+</span><span class="boring">                    todo.push(&amp;l.body);
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            Anf::Join(j, ps, b, r) =&gt; {
+</span><span class="boring">                if ps.len() == 1 {
+</span><span class="boring">                    joins.insert(j.clone(), program.reps[&amp;ps[0]]);
+</span><span class="boring">                }
+</span><span class="boring">                todo.push(b);
+</span><span class="boring">                todo.push(r);
+</span><span class="boring">            }
+</span><span class="boring">            Anf::Case(_, alts) =&gt; {
+</span><span class="boring">                for (_, _, b) in alts {
+</span><span class="boring">                    todo.push(b);
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            _ =&gt; {}
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    for (v, j) in pending {
+</span><span class="boring">        program.reps.insert(v, joins[&amp;j]);
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">pub fn lint_anf(program: &amp;crate::anf::Program) -&gt; Result&lt;(), String&gt; {
+</span><span class="boring">    let mut todo = vec![];
+</span><span class="boring">    for (v, b) in &amp;program.globals {
+</span><span class="boring">        get(&amp;program.reps, v)?;
+</span><span class="boring">        todo.push(b.as_ref());
+</span><span class="boring">    }
+</span><span class="boring">    while let Some(b) = todo.pop() {
+</span><span class="boring">        match b {
+</span><span class="boring">            Anf::Let(v, r, rest) =&gt; {
+</span><span class="boring">                get(&amp;program.reps, v)?;
+</span><span class="boring">                match r {
+</span><span class="boring">                    Rhs::Prim(p, args, _) =&gt; primitive(
+</span><span class="boring">                        &amp;program.reps,
+</span><span class="boring">                        *p,
+</span><span class="boring">                        args,
+</span><span class="boring">                        v,
+</span><span class="boring">                        &amp;program.metadata,
+</span><span class="boring">                    )?,
+</span><span class="boring">                    Rhs::Lambda(l) =&gt; todo.push(&amp;l.body),
+</span><span class="boring">                    _ =&gt; {}
+</span><span class="boring">                }
+</span><span class="boring">                todo.push(rest);
+</span><span class="boring">            }
+</span><span class="boring">            Anf::LetRec(bs, r) =&gt; {
+</span><span class="boring">                todo.push(r);
+</span><span class="boring">                for (_, l) in bs {
+</span><span class="boring">                    todo.push(&amp;l.body);
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            Anf::Join(_, _, b, r) =&gt; {
+</span><span class="boring">                todo.push(b);
+</span><span class="boring">                todo.push(r);
+</span><span class="boring">            }
+</span><span class="boring">            Anf::Case(_, alts) =&gt; {
+</span><span class="boring">                for (_, _, b) in alts {
+</span><span class="boring">                    todo.push(b);
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            _ =&gt; {}
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    Ok(())
+</span><span class="boring">}
+</span><span class="boring">pub fn lint_flat(program: &amp;crate::flat::Program) -&gt; Result&lt;(), String&gt; {
+</span><span class="boring">    use crate::flat::{Flat, Rhs};
+</span><span class="boring">    let mut todo = program
+</span><span class="boring">        .funcs
+</span><span class="boring">        .iter()
+</span><span class="boring">        .map(|f| f.body.as_ref())
+</span><span class="boring">        .collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">    for g in &amp;program.globals {
+</span><span class="boring">        get(&amp;program.reps, &amp;g.name)?;
+</span><span class="boring">        todo.push(g.body.as_ref());
+</span><span class="boring">    }
+</span><span class="boring">    while let Some(b) = todo.pop() {
+</span><span class="boring">        match b {
+</span><span class="boring">            Flat::Let(v, r, rest) =&gt; {
+</span><span class="boring">                get(&amp;program.reps, v)?;
+</span><span class="boring">                if let Rhs::Prim(p, args, _) = r {
+</span><span class="boring">                    primitive(
+</span><span class="boring">                        &amp;program.reps,
+</span><span class="boring">                        *p,
+</span><span class="boring">                        args,
+</span><span class="boring">                        v,
+</span><span class="boring">                        &amp;program.metadata,
+</span><span class="boring">                    )?;
+</span><span class="boring">                }
+</span><span class="boring">                todo.push(rest);
+</span><span class="boring">            }
+</span><span class="boring">            Flat::Join(_, _, b, r) =&gt; {
+</span><span class="boring">                todo.push(b);
+</span><span class="boring">                todo.push(r);
+</span><span class="boring">            }
+</span><span class="boring">            Flat::Case(_, alts) =&gt; {
+</span><span class="boring">                for (_, _, b) in alts {
+</span><span class="boring">                    todo.push(b);
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            _ =&gt; {}
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    Ok(())
+</span><span class="boring">}
+</span>#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rep {
+    Int,
+    Double,
+    Word,
+}
+<span class="boring">}</span></code></pre>
+<p><code>Int</code> 和 <code>Double</code> 表明值具有相应的数值类型。其余情况都归入 <code>Word</code>，包括类型变量。这是类型证据，不是存储布局。即使一次调用返回的是 <code>Int</code> 值，传回来时也仍是一个带标记的机器字。什么时候把它解码到寄存器里，由代码生成器决定。调用、返回、字段、捕获的值、全局绑定和 join point 的形参仍沿用第 20 章的统一 ABI (<a href="bibliography.html#leroy1990">Leroy 1990</a>)。</p>
+<p>在寄存器里做整数运算还得多走一步。LLVM 的 <code>i64</code> 有 64 位，Fun 的有符号整数却只有 63 位。把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">61</span></span></span></span></span></span></span></span></span></span></span></span> 和它自身相加，结果必须是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">62</span></span></span></span></span></span></span></span></span></span></span></span>。如果不做规格化，接下来的比较指令看到的就会是个正数，除以二所得的结果也会连正负号都错了。做完算术运算，我们先把结果左移一位，再算术右移一位。这样就把第 62 位的符号位扩展到了高位。等到下一步用这个结果时，它就已经回到了 Fun 的整数范围内。要是换成把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">62</span></span></span></span></span></span></span></span></span></span></span></span> 和它自身相加，结果就会回绕到零，而不是变成负数。</p>
+<p>做 Double 运算时，中间结果可以一直留在浮点寄存器里。不过，要把结果传给另一个函数，仍得先装箱，因为我们的调用约定传递的是机器字。所以，即便累加 Double 值的循环直接用的是原语，每轮迭代执行尾调用时，仍得给累加器的值装一次箱。改进之处在于，不必再给循环中每一步算术运算的中间结果都装箱了。</p>
+<p>我们会统计内存分配次数，看看区别是不是就在这里。源程序里的重载运算符仍可能通过字典调用函数，所以未必会生成这种直接使用原语的循环。把这些字典特化，又是另一项可以做的优化了。</p>
+<h2 id="implementation"><a class="header" href="#implementation">实现</a></h2>
+<p>共享运行时统一负责跟踪功能的行为。两个解释器和本机代码的 ABI 都用这份实现，因此即使返回值是任意一个闭包也没问题：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::layout::normalize;
+</span><span class="boring">#[derive(Clone, Debug, PartialEq)]
+</span><span class="boring">/// Only primitive input/output types: arbitrary algebraic values stay in each engine.
+</span><span class="boring">pub enum Value {
+</span><span class="boring">    Int(i64),
+</span><span class="boring">    Double(f64),
+</span><span class="boring">    Char(char),
+</span><span class="boring">    String(String),
+</span><span class="boring">    Bool(bool),
+</span><span class="boring">    Chars(Vec&lt;char&gt;),
+</span><span class="boring">    MaybeInt(Option&lt;i64&gt;),
+</span><span class="boring">    Unit,
+</span><span class="boring">}
+</span><span class="boring">#[derive(Clone, Debug, PartialEq, Eq)]
+</span><span class="boring">pub enum Failure {
+</span><span class="boring">    Runtime(String),
+</span><span class="boring">    Exit(i32),
+</span><span class="boring">}
+</span><span class="boring">impl From&lt;String&gt; for Failure {
+</span><span class="boring">    fn from(s: String) -&gt; Self {
+</span><span class="boring">        Self::Runtime(s)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">impl From&lt;&amp;str&gt; for Failure {
+</span><span class="boring">    fn from(s: &amp;str) -&gt; Self {
+</span><span class="boring">        Self::Runtime(s.into())
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">impl std::fmt::Display for Failure {
+</span><span class="boring">    fn fmt(&amp;self, f: &amp;mut std::fmt::Formatter&lt;'_&gt;) -&gt; std::fmt::Result {
+</span><span class="boring">        match self {
+</span><span class="boring">            Self::Runtime(s) =&gt; f.write_str(s),
+</span><span class="boring">            Self::Exit(n) =&gt; write!(f, "exit {n}"),
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// Optional surrounding whitespace and sign; decimal digits only, within signed 63 bits.
+</span><span class="boring">pub fn read_int(source: &amp;str) -&gt; Option&lt;i64&gt; {
+</span><span class="boring">    let s = source.trim();
+</span><span class="boring">    let digits = s.strip_prefix(['+', '-']).unwrap_or(s);
+</span><span class="boring">    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+</span><span class="boring">        return None;
+</span><span class="boring">    }
+</span><span class="boring">    s.parse().ok().filter(|n| {
+</span><span class="boring">        (crate::layout::INT_MIN..=crate::layout::INT_MAX).contains(n)
+</span><span class="boring">    })
+</span><span class="boring">}
+</span><span class="boring">macro_rules! primitives {($($variant:ident =&gt; $name:literal),* $(,)?)=&gt;{
+</span><span class="boring">    #[derive(Clone,Copy,Debug,PartialEq,Eq)] pub enum Prim {$($variant),*}
+</span><span class="boring">    pub const ALL:&amp;[Prim]=&amp;[$(Prim::$variant),*];
+</span><span class="boring">    impl Prim {pub fn name(self)-&gt;&amp;'static str {match self {$(Self::$variant=&gt;$name),*}}}
+</span><span class="boring">};}
+</span><span class="boring">primitives! {
+</span><span class="boring">    IntAdd=&gt;"prim_intAdd",IntSub=&gt;"prim_intSub",IntMul=&gt;"prim_intMul",IntNeg=&gt;"prim_intNeg",IntQuot=&gt;"prim_intQuot",IntRem=&gt;"prim_intRem",IntDiv=&gt;"prim_intDiv",IntMod=&gt;"prim_intMod",IntEq=&gt;"prim_intEq",IntLt=&gt;"prim_intLt",IntLe=&gt;"prim_intLe",
+</span><span class="boring">    DblAdd=&gt;"prim_dblAdd",DblSub=&gt;"prim_dblSub",DblMul=&gt;"prim_dblMul",DblDiv=&gt;"prim_dblDiv",DblNeg=&gt;"prim_dblNeg",DblSqrt=&gt;"prim_dblSqrt",DblExp=&gt;"prim_dblExp",DblLog=&gt;"prim_dblLog",DblSin=&gt;"prim_dblSin",DblCos=&gt;"prim_dblCos",DblPow=&gt;"prim_dblPow",DblEq=&gt;"prim_dblEq",DblLt=&gt;"prim_dblLt",DblLe=&gt;"prim_dblLe",
+</span><span class="boring">    IntToDbl=&gt;"prim_intToDbl",DblFloor=&gt;"prim_dblFloor",DblRound=&gt;"prim_dblRound",DblTruncate=&gt;"prim_dblTruncate",ChrOrd=&gt;"prim_chrOrd",ChrChr=&gt;"prim_chrChr",ChrEq=&gt;"prim_chrEq",ChrLt=&gt;"prim_chrLt",
+</span><span class="boring">    StrAppend=&gt;"prim_strAppend",StrLength=&gt;"prim_strLength",StrEq=&gt;"prim_strEq",StrCompare=&gt;"prim_strCompare",StrUnpack=&gt;"prim_strUnpack",StrPack=&gt;"prim_strPack",
+</span><span class="boring">    ShowInt=&gt;"prim_showInt",ShowDouble=&gt;"prim_showDouble",ShowChar=&gt;"prim_showChar",ShowString=&gt;"prim_showString",ReadInt=&gt;"prim_readInt",Error=&gt;"prim_error",PutStr=&gt;"prim_putStr",GetLine=&gt;"prim_getLine",Exit=&gt;"prim_exit",Trace=&gt;"prim_trace"
+</span><span class="boring">}
+</span><span class="boring">/// Formatting starts from Rust's shortest round-trip digits, then normalizes notation.
+</span><span class="boring">pub fn show_double(n: f64) -&gt; String {
+</span><span class="boring">    if n.is_nan() {
+</span><span class="boring">        return "NaN".into();
+</span><span class="boring">    }
+</span><span class="boring">    if n.is_infinite() {
+</span><span class="boring">        return if n.is_sign_negative() {
+</span><span class="boring">            "-Infinity"
+</span><span class="boring">        } else {
+</span><span class="boring">            "Infinity"
+</span><span class="boring">        }
+</span><span class="boring">        .into();
+</span><span class="boring">    }
+</span><span class="boring">    if n == 0.0 {
+</span><span class="boring">        return if n.is_sign_negative() { "-0.0" } else { "0.0" }.into();
+</span><span class="boring">    }
+</span><span class="boring">    let raw = format!("{:?}", n.abs());
+</span><span class="boring">    let (mantissa, exponent) = raw
+</span><span class="boring">        .split_once('e')
+</span><span class="boring">        .map_or((raw.as_str(), 0), |(a, b)| (a, b.parse::&lt;i32&gt;().unwrap()));
+</span><span class="boring">    let point =
+</span><span class="boring">        mantissa.find('.').unwrap_or(mantissa.len()) as i32 + exponent;
+</span><span class="boring">    let digits = mantissa.replace('.', "");
+</span><span class="boring">    let leading = digits.len() - digits.trim_start_matches('0').len();
+</span><span class="boring">    let digits = digits.trim_start_matches('0').trim_end_matches('0');
+</span><span class="boring">    let point = point - leading as i32;
+</span><span class="boring">    let body = if (1e-4..1e16).contains(&amp;n.abs()) {
+</span><span class="boring">        if point &lt;= 0 {
+</span><span class="boring">            format!("0.{}{digits}", "0".repeat((-point) as usize))
+</span><span class="boring">        } else if point as usize &gt;= digits.len() {
+</span><span class="boring">            format!(
+</span><span class="boring">                "{digits}{}.0",
+</span><span class="boring">                "0".repeat(point as usize - digits.len())
+</span><span class="boring">            )
+</span><span class="boring">        } else {
+</span><span class="boring">            format!(
+</span><span class="boring">                "{}.{}",
+</span><span class="boring">                &amp;digits[..point as usize],
+</span><span class="boring">                &amp;digits[point as usize..]
+</span><span class="boring">            )
+</span><span class="boring">        }
+</span><span class="boring">    } else {
+</span><span class="boring">        format!(
+</span><span class="boring">            "{}.{}e{:+}",
+</span><span class="boring">            &amp;digits[..1],
+</span><span class="boring">            if digits.len() == 1 { "0" } else { &amp;digits[1..] },
+</span><span class="boring">            point - 1
+</span><span class="boring">        )
+</span><span class="boring">    };
+</span><span class="boring">    if n.is_sign_negative() {
+</span><span class="boring">        format!("-{body}")
+</span><span class="boring">    } else {
+</span><span class="boring">        body
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// Quote Unicode text using Fun escapes.
+</span><span class="boring">pub fn quote(text: &amp;str, delimiter: char) -&gt; String {
+</span><span class="boring">    let mut result = String::from(delimiter);
+</span><span class="boring">    for c in text.chars() {
+</span><span class="boring">        match c {
+</span><span class="boring">            '\n' =&gt; result.push_str("\\n"),
+</span><span class="boring">            '\t' =&gt; result.push_str("\\t"),
+</span><span class="boring">            '\0' =&gt; result.push_str("\\0"),
+</span><span class="boring">            '\\' =&gt; result.push_str("\\\\"),
+</span><span class="boring">            c if c == delimiter =&gt; {
+</span><span class="boring">                result.push('\\');
+</span><span class="boring">                result.push(c);
+</span><span class="boring">            }
+</span><span class="boring">            c if c.is_control() =&gt; {
+</span><span class="boring">                result.push_str(&amp;format!("\\u{{{:x}}}", c as u32))
+</span><span class="boring">            }
+</span><span class="boring">            c =&gt; result.push(c),
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    result.push(delimiter);
+</span><span class="boring">    result
+</span><span class="boring">}
+</span><span class="boring">/// Execute a checked primitive, returning errors without terminating the host.
+</span><span class="boring">pub fn evaluate(p: Prim, args: &amp;[Value]) -&gt; Result&lt;Value, Failure&gt; {
+</span><span class="boring">    use Prim::*;
+</span><span class="boring">    let int = |i| match args[i] {
+</span><span class="boring">        Value::Int(n) =&gt; n,
+</span><span class="boring">        _ =&gt; unreachable!("typed primitive"),
+</span><span class="boring">    };
+</span><span class="boring">    let dbl = |i| match args[i] {
+</span><span class="boring">        Value::Double(n) =&gt; n,
+</span><span class="boring">        _ =&gt; unreachable!("typed primitive"),
+</span><span class="boring">    };
+</span><span class="boring">    let chr = |i| match args[i] {
+</span><span class="boring">        Value::Char(c) =&gt; c,
+</span><span class="boring">        _ =&gt; unreachable!("typed primitive"),
+</span><span class="boring">    };
+</span><span class="boring">    let string = |i| match &amp;args[i] {
+</span><span class="boring">        Value::String(s) =&gt; s.as_str(),
+</span><span class="boring">        _ =&gt; unreachable!("typed primitive"),
+</span><span class="boring">    };
+</span><span class="boring">    let integer = |n| Value::Int(normalize(n));
+</span><span class="boring">    let double = |n: f64| Value::Double(n);
+</span><span class="boring">    let text = |s| Value::String(s);
+</span><span class="boring">    let boolean = Value::Bool;
+</span><span class="boring">    Ok(match p {
+</span><span class="boring">        IntAdd =&gt; integer(int(0).wrapping_add(int(1))),
+</span><span class="boring">        IntSub =&gt; integer(int(0).wrapping_sub(int(1))),
+</span><span class="boring">        IntMul =&gt; integer(int(0).wrapping_mul(int(1))),
+</span><span class="boring">        IntNeg =&gt; integer(-int(0)),
+</span><span class="boring">        IntQuot | IntRem | IntDiv | IntMod =&gt; {
+</span><span class="boring">            let (a, b) = (int(0), int(1));
+</span><span class="boring">            if b == 0 {
+</span><span class="boring">                return Err("divide by zero".into());
+</span><span class="boring">            }
+</span><span class="boring">            let (mut q, mut r) = (a / b, a % b);
+</span><span class="boring">            if matches!(p, IntDiv | IntMod) &amp;&amp; r != 0 &amp;&amp; (r &lt; 0) != (b &lt; 0)
+</span><span class="boring">            {
+</span><span class="boring">                q -= 1;
+</span><span class="boring">                r += b;
+</span><span class="boring">            }
+</span><span class="boring">            integer(if matches!(p, IntQuot | IntDiv) { q } else { r })
+</span><span class="boring">        }
+</span><span class="boring">        IntEq =&gt; boolean(int(0) == int(1)),
+</span><span class="boring">        IntLt =&gt; boolean(int(0) &lt; int(1)),
+</span><span class="boring">        IntLe =&gt; boolean(int(0) &lt;= int(1)),
+</span><span class="boring">        DblAdd =&gt; double(dbl(0) + dbl(1)),
+</span><span class="boring">        DblSub =&gt; double(dbl(0) - dbl(1)),
+</span><span class="boring">        DblMul =&gt; double(dbl(0) * dbl(1)),
+</span><span class="boring">        DblDiv =&gt; double(dbl(0) / dbl(1)),
+</span><span class="boring">        DblPow =&gt; double(dbl(0).powf(dbl(1))),
+</span><span class="boring">        DblNeg =&gt; double(-dbl(0)),
+</span><span class="boring">        DblSqrt =&gt; double(dbl(0).sqrt()),
+</span><span class="boring">        DblExp =&gt; double(dbl(0).exp()),
+</span><span class="boring">        DblLog =&gt; double(dbl(0).ln()),
+</span><span class="boring">        DblSin =&gt; double(dbl(0).sin()),
+</span><span class="boring">        DblCos =&gt; double(dbl(0).cos()),
+</span><span class="boring">        DblEq =&gt; boolean(dbl(0) == dbl(1)),
+</span><span class="boring">        DblLt =&gt; boolean(dbl(0) &lt; dbl(1)),
+</span><span class="boring">        DblLe =&gt; boolean(dbl(0) &lt;= dbl(1)),
+</span><span class="boring">        IntToDbl =&gt; double(int(0) as f64),
+</span><span class="boring">        DblFloor | DblRound | DblTruncate =&gt; {
+</span><span class="boring">            let n = match p {
+</span><span class="boring">                DblFloor =&gt; dbl(0).floor(),
+</span><span class="boring">                DblRound =&gt; dbl(0).round_ties_even(),
+</span><span class="boring">                _ =&gt; dbl(0).trunc(),
+</span><span class="boring">            };
+</span><span class="boring">            integer(if n.is_nan() {
+</span><span class="boring">                0
+</span><span class="boring">            } else {
+</span><span class="boring">                (n as i64).clamp(-(1_i64 &lt;&lt; 62), (1_i64 &lt;&lt; 62) - 1)
+</span><span class="boring">            })
+</span><span class="boring">        }
+</span><span class="boring">        ChrOrd =&gt; integer(chr(0) as i64),
+</span><span class="boring">        ChrChr =&gt; {
+</span><span class="boring">            let c = u32::try_from(int(0))
+</span><span class="boring">                .ok()
+</span><span class="boring">                .and_then(char::from_u32)
+</span><span class="boring">                .ok_or("invalid character code point")?;
+</span><span class="boring">            Value::Char(c)
+</span><span class="boring">        }
+</span><span class="boring">        ChrEq =&gt; boolean(chr(0) == chr(1)),
+</span><span class="boring">        ChrLt =&gt; boolean(chr(0) &lt; chr(1)),
+</span><span class="boring">        StrAppend =&gt; text(format!("{}{}", string(0), string(1))),
+</span><span class="boring">        StrLength =&gt; integer(string(0).chars().count() as i64),
+</span><span class="boring">        StrEq =&gt; boolean(string(0) == string(1)),
+</span><span class="boring">        StrCompare =&gt; integer(match string(0).cmp(string(1)) {
+</span><span class="boring">            std::cmp::Ordering::Less =&gt; -1,
+</span><span class="boring">            std::cmp::Ordering::Equal =&gt; 0,
+</span><span class="boring">            std::cmp::Ordering::Greater =&gt; 1,
+</span><span class="boring">        }),
+</span><span class="boring">        StrUnpack =&gt; Value::Chars(string(0).chars().collect()),
+</span><span class="boring">        StrPack =&gt; match &amp;args[0] {
+</span><span class="boring">            Value::Chars(cs) =&gt; text(cs.iter().collect()),
+</span><span class="boring">            _ =&gt; unreachable!("typed character list"),
+</span><span class="boring">        },
+</span><span class="boring">        ShowInt =&gt; text(int(0).to_string()),
+</span><span class="boring">        ShowDouble =&gt; text(show_double(dbl(0))),
+</span><span class="boring">        ShowChar =&gt; text(quote(&amp;chr(0).to_string(), '\'')),
+</span><span class="boring">        ShowString =&gt; text(quote(string(0), '"')),
+</span><span class="boring">        ReadInt =&gt; Value::MaybeInt(read_int(string(0))),
+</span><span class="boring">        Error =&gt; return Err(string(0).into()),
+</span><span class="boring">        PutStr =&gt; {
+</span><span class="boring">            use std::io::Write;
+</span><span class="boring">            std::io::stdout()
+</span><span class="boring">                .write_all(string(0).as_bytes())
+</span><span class="boring">                .map_err(|e| e.to_string())?;
+</span><span class="boring">            Value::Unit
+</span><span class="boring">        }
+</span><span class="boring">        GetLine =&gt; {
+</span><span class="boring">            use std::io::Write;
+</span><span class="boring">            std::io::stdout().flush().map_err(|e| e.to_string())?;
+</span><span class="boring">            let mut line = String::new();
+</span><span class="boring">            if std::io::stdin()
+</span><span class="boring">                .read_line(&amp;mut line)
+</span><span class="boring">                .map_err(|e| e.to_string())?
+</span><span class="boring">                == 0
+</span><span class="boring">            {
+</span><span class="boring">                return Err("end of input".into());
+</span><span class="boring">            }
+</span><span class="boring">            if line.ends_with('\n') {
+</span><span class="boring">                line.pop();
+</span><span class="boring">                if line.ends_with('\r') {
+</span><span class="boring">                    line.pop();
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            text(line)
+</span><span class="boring">        }
+</span><span class="boring">        Trace =&gt; {
+</span><span class="boring">            trace(string(0))?;
+</span><span class="boring">            args[1].clone()
+</span><span class="boring">        }
+</span><span class="boring">        Exit =&gt; return Err(Failure::Exit(int(0) as i32)),
+</span><span class="boring">    })
+</span><span class="boring">}
+</span><span class="boring">/// Match Rust main's broken-pipe policy when entered through a generated C main.
+</span><span class="boring">pub(crate) fn init_io() {
+</span><span class="boring">    static INIT: std::sync::Once = std::sync::Once::new();
+</span><span class="boring">    INIT.call_once(|| {
+</span><span class="boring">        // SAFETY: on the supported Unix targets, SIGPIPE is 13 and SIG_IGN is
+</span><span class="boring">        // the distinguished handler value 1. This installs no Rust callback.
+</span><span class="boring">        unsafe {
+</span><span class="boring">            unsafe extern "C" {
+</span><span class="boring">                fn signal(number: i32, handler: usize) -&gt; usize;
+</span><span class="boring">            }
+</span><span class="boring">            signal(13, 1);
+</span><span class="boring">        }
+</span><span class="boring">    });
+</span><span class="boring">}
+</span>/// The trace event happens after both strict operands have been evaluated.
+pub fn trace(message: &amp;str) -&gt; Result&lt;(), Failure&gt; {
+    init_io();
+    use std::io::Write;
+    std::io::stdout().flush().map_err(|e| e.to_string())?;
+    writeln!(std::io::stderr().lock(), "{message}")
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+<span class="boring">}</span></code></pre>
+<p>简化器的代码旁边就写明了改写时可以做什么、不能做什么。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>//! A rewrite may delete an unused total RHS, replace an atom by an equal atom,
+//! or move a lambda applied exactly once. It may never copy a call, a failing
+//! primitive, or an effect, nor move one past another. Allocation failure is
+//! outside the source cost model. The oracle checks transitions and trace order.
+<span class="boring">}</span></code></pre>
+<p><code>reach::analyze</code> 按稳定的顺序遍历依赖图。根包括那些行为可观察的初始化表达式。首次到达某个全局定义时所沿的边，就是保留这个定义的见证：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::{
+</span><span class="boring">    anf::{Anf, Atom, Body, Program, Rhs},
+</span><span class="boring">    names::Id,
+</span><span class="boring">};
+</span><span class="boring">use std::collections::{BTreeMap, BTreeSet, VecDeque};
+</span><span class="boring">/// Source-ordered survivors and their first discovery edge. Roots have no predecessor.
+</span><span class="boring">pub struct Reach {
+</span><span class="boring">    pub kept: Vec&lt;Id&gt;,
+</span><span class="boring">    pub witness: BTreeMap&lt;Id, Option&lt;Id&gt;&gt;,
+</span><span class="boring">}
+</span><span class="boring">/// Visit every reference, including captures hidden in nested lambdas, without recursion.
+</span><span class="boring">fn references(body: &amp;Body) -&gt; BTreeSet&lt;Id&gt; {
+</span><span class="boring">    let mut found = BTreeSet::new();
+</span><span class="boring">    let mut todo = vec![body.as_ref()];
+</span><span class="boring">    let mut mark = |a: &amp;Atom| {
+</span><span class="boring">        if let Atom::Global(v) = a {
+</span><span class="boring">            found.insert(v.clone());
+</span><span class="boring">        }
+</span><span class="boring">    };
+</span><span class="boring">    while let Some(body) = todo.pop() {
+</span><span class="boring">        match body {
+</span><span class="boring">            Anf::Let(_, rhs, rest) =&gt; {
+</span><span class="boring">                todo.push(rest);
+</span><span class="boring">                match rhs {
+</span><span class="boring">                    Rhs::Atom(a) | Rhs::Field(a, _) =&gt; mark(a),
+</span><span class="boring">                    Rhs::Call(f, args) =&gt; {
+</span><span class="boring">                        mark(f);
+</span><span class="boring">                        for a in args {
+</span><span class="boring">                            mark(a);
+</span><span class="boring">                        }
+</span><span class="boring">                    }
+</span><span class="boring">                    Rhs::Con(_, args) | Rhs::Prim(_, args, _) =&gt; {
+</span><span class="boring">                        for a in args {
+</span><span class="boring">                            mark(a);
+</span><span class="boring">                        }
+</span><span class="boring">                    }
+</span><span class="boring">                    Rhs::Lambda(l) =&gt; todo.push(&amp;l.body),
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            Anf::LetRec(bs, rest) =&gt; {
+</span><span class="boring">                todo.push(rest);
+</span><span class="boring">                for (_, l) in bs {
+</span><span class="boring">                    todo.push(&amp;l.body);
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            Anf::Join(_, _, body, rest) =&gt; {
+</span><span class="boring">                todo.push(rest);
+</span><span class="boring">                todo.push(body);
+</span><span class="boring">            }
+</span><span class="boring">            Anf::Case(a, alts) =&gt; {
+</span><span class="boring">                mark(a);
+</span><span class="boring">                for (_, _, body) in alts {
+</span><span class="boring">                    todo.push(body);
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            Anf::Ret(a) =&gt; mark(a),
+</span><span class="boring">            Anf::TailCall(f, args) =&gt; {
+</span><span class="boring">                mark(f);
+</span><span class="boring">                for a in args {
+</span><span class="boring">                    mark(a);
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            Anf::Jump(_, args) =&gt; {
+</span><span class="boring">                for a in args {
+</span><span class="boring">                    mark(a);
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">            Anf::Fail(_) =&gt; {}
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    found
+</span><span class="boring">}
+</span><span class="boring">/// A closure's body does not run during initialization. Calls and failure stay roots.
+</span><span class="boring">pub fn discardable(body: &amp;Body) -&gt; bool {
+</span><span class="boring">    let mut todo = vec![body.as_ref()];
+</span><span class="boring">    while let Some(body) = todo.pop() {
+</span><span class="boring">        match body {
+</span><span class="boring">            Anf::Let(_, rhs, rest) =&gt; {
+</span><span class="boring">                if !crate::anf_simplify::discardable(rhs) {
+</span><span class="boring">                    return false;
+</span><span class="boring">                }
+</span><span class="boring">                todo.push(rest);
+</span><span class="boring">            }
+</span><span class="boring">            Anf::LetRec(_, rest) =&gt; todo.push(rest),
+</span><span class="boring">            Anf::Ret(_) =&gt; {}
+</span><span class="boring">            // Control-flow initializers are conservatively retained. A jump may loop.
+</span><span class="boring">            _ =&gt; return false,
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    true
+</span><span class="boring">}
+</span><span class="boring">/// Filtering preserves the original dependency and initialization order.
+</span><span class="boring">pub fn prune(program: &amp;mut Program, reach: &amp;Reach) {
+</span><span class="boring">    program
+</span><span class="boring">        .globals
+</span><span class="boring">        .retain(|(id, _)| reach.witness.contains_key(id));
+</span><span class="boring">}
+</span><span class="boring">/// Stable diagnostic spelling keeps unique-number churn out of the witness dump.
+</span><span class="boring">pub fn display(reach: &amp;Reach, original: usize) -&gt; String {
+</span><span class="boring">    use std::fmt::Write;
+</span><span class="boring">    let mut text = String::new();
+</span><span class="boring">    for id in &amp;reach.kept {
+</span><span class="boring">        let parent = reach.witness[id]
+</span><span class="boring">            .as_ref()
+</span><span class="boring">            .map_or("root", |p| p.text.as_str());
+</span><span class="boring">        writeln!(text, "{} &lt;- {parent}", id.text).unwrap();
+</span><span class="boring">    }
+</span><span class="boring">    writeln!(
+</span><span class="boring">        text,
+</span><span class="boring">        "kept {}, dropped {}",
+</span><span class="boring">        reach.kept.len(),
+</span><span class="boring">        original - reach.kept.len()
+</span><span class="boring">    )
+</span><span class="boring">    .unwrap();
+</span><span class="boring">    text
+</span><span class="boring">}
+</span>/// Follow dependencies from explicit roots and observable initializers in stable order.
+pub fn analyze(program: &amp;Program, roots: &amp;[Id]) -&gt; Reach {
+    let bodies = program
+        .globals
+        .iter()
+        .map(|(id, body)| (id.clone(), body))
+        .collect::&lt;BTreeMap&lt;_, _&gt;&gt;();
+    let mut witness = BTreeMap::new();
+    let mut todo = VecDeque::new();
+    for id in roots.iter().cloned().chain(
+        program
+            .globals
+            .iter()
+            .filter(|(_, b)| !discardable(b))
+            .map(|(v, _)| v.clone()),
+    ) {
+        if bodies.contains_key(&amp;id) &amp;&amp; !witness.contains_key(&amp;id) {
+            witness.insert(id.clone(), None);
+            todo.push_back(id);
+        }
+    }
+    while let Some(id) = todo.pop_front() {
+        for next in references(bodies[&amp;id]) {
+            if bodies.contains_key(&amp;next) &amp;&amp; !witness.contains_key(&amp;next) {
+                witness.insert(next.clone(), Some(id.clone()));
+                todo.push_back(next);
+            }
+        }
+    }
+    Reach {
+        kept: program
+            .globals
+            .iter()
+            .filter(|(v, _)| witness.contains_key(v))
+            .map(|(v, _)| v.clone())
+            .collect(),
+        witness,
+    }
+}
+<span class="boring">}</span></code></pre>
+<p>擦除类型时，我们趁类型信息还在，先给类型分个类：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::{
+</span><span class="boring">    ast::Op, core, data::ConId, names::Id, rep::Rep, source::Span,
+</span><span class="boring">};
+</span><span class="boring">use std::collections::BTreeMap;
+</span><span class="boring">#[derive(Clone, Debug)]
+</span><span class="boring">/// Expression-result evidence supplies the type of fresh ANF temporaries.
+</span><span class="boring">pub struct Expr {
+</span><span class="boring">    pub node: Node,
+</span><span class="boring">    pub rep: Rep,
+</span><span class="boring">}
+</span><span class="boring">#[derive(Clone, Debug)]
+</span><span class="boring">/// Untyped Core retains strict evaluation order and lexical join points.
+</span><span class="boring">pub enum Node {
+</span><span class="boring">    Var(Id),
+</span><span class="boring">    Global(Id),
+</span><span class="boring">    Lit(core::Lit),
+</span><span class="boring">    Lam(Id, Box&lt;Expr&gt;),
+</span><span class="boring">    App(Box&lt;Expr&gt;, Box&lt;Expr&gt;),
+</span><span class="boring">    Let(bool, Vec&lt;(Id, Expr)&gt;, Box&lt;Expr&gt;),
+</span><span class="boring">    Con(ConId, Vec&lt;Expr&gt;),
+</span><span class="boring">    Prim(Op, Vec&lt;Expr&gt;, Span),
+</span><span class="boring">    Case(Box&lt;Expr&gt;, Id, Vec&lt;(core::AltCon, Vec&lt;Id&gt;, Expr)&gt;),
+</span><span class="boring">    Join(Id, Vec&lt;Id&gt;, Box&lt;Expr&gt;, Box&lt;Expr&gt;),
+</span><span class="boring">    Jump(Id, Vec&lt;Expr&gt;),
+</span><span class="boring">    Fail(Span),
+</span><span class="boring">}
+</span><span class="boring">#[derive(Clone, Debug)]
+</span><span class="boring">pub struct Program {
+</span><span class="boring">    pub globals: Vec&lt;(Id, Expr)&gt;,
+</span><span class="boring">    pub reps: BTreeMap&lt;Id, Rep&gt;,
+</span><span class="boring">    pub metadata: core::Program,
+</span><span class="boring">}
+</span><span class="boring">/// Postorder erasure uses a worklist so expression depth does not consume host stack.
+</span><span class="boring">fn expression(
+</span><span class="boring">    root: &amp;core::Expr,
+</span><span class="boring">    program: &amp;core::Program,
+</span><span class="boring">    reps: &amp;mut BTreeMap&lt;Id, Rep&gt;,
+</span><span class="boring">) -&gt; Expr {
+</span><span class="boring">    use core::{Expr as C, Type as T};
+</span><span class="boring">    let mut todo = vec![(root, false)];
+</span><span class="boring">    let mut results: Vec&lt;(Expr, T)&gt; = vec![];
+</span><span class="boring">    while let Some((e, done)) = todo.pop() {
+</span><span class="boring">        let children: Vec&lt;&amp;core::Expr&gt; = match e {
+</span><span class="boring">            C::Lam(_, e) | C::TyLam(_, e) | C::TyApp(e, _) =&gt; vec![e],
+</span><span class="boring">            C::App(f, a) =&gt; vec![f, a],
+</span><span class="boring">            C::Let(g, b) =&gt; g
+</span><span class="boring">                .binds
+</span><span class="boring">                .iter()
+</span><span class="boring">                .map(|b| b.rhs.as_ref())
+</span><span class="boring">                .chain(std::iter::once(b.as_ref()))
+</span><span class="boring">                .collect(),
+</span><span class="boring">            C::Con(_, _, es) | C::Prim(_, _, es, _) | C::Jump(_, es, _) =&gt; {
+</span><span class="boring">                es.iter().collect()
+</span><span class="boring">            }
+</span><span class="boring">            C::Case(e, _, _, alts) =&gt; std::iter::once(e.as_ref())
+</span><span class="boring">                .chain(alts.iter().map(|a| &amp;a.rhs))
+</span><span class="boring">                .collect(),
+</span><span class="boring">            C::Join(_, _, b, r) =&gt; vec![b, r],
+</span><span class="boring">            C::Match(_) =&gt; panic!("match compilation precedes erasure"),
+</span><span class="boring">            _ =&gt; vec![],
+</span><span class="boring">        };
+</span><span class="boring">        if !done {
+</span><span class="boring">            todo.push((e, true));
+</span><span class="boring">            todo.extend(children.into_iter().rev().map(|c| (c, false)));
+</span><span class="boring">            continue;
+</span><span class="boring">        }
+</span><span class="boring">        let start = results.len() - children.len();
+</span><span class="boring">        let mut parts = results.split_off(start).into_iter();
+</span><span class="boring">        let mut bind = |i: &amp;core::Id| {
+</span><span class="boring">            reps.insert(i.name.clone(), representation(&amp;i.ty));
+</span><span class="boring">            i.name.clone()
+</span><span class="boring">        };
+</span><span class="boring">        let (node, ty) = match e {
+</span><span class="boring">            C::Var(i) =&gt; (Node::Var(i.name.clone()), i.ty.clone()),
+</span><span class="boring">            C::Global(i) =&gt; (Node::Global(i.name.clone()), i.ty.clone()),
+</span><span class="boring">            C::Lit(l) =&gt; (
+</span><span class="boring">                Node::Lit(l.clone()),
+</span><span class="boring">                match l {
+</span><span class="boring">                    core::Lit::Int(_) =&gt; T::Int,
+</span><span class="boring">                    core::Lit::Double(_) =&gt; T::Double,
+</span><span class="boring">                    core::Lit::Char(_) =&gt; T::Char,
+</span><span class="boring">                    core::Lit::String(_) =&gt; T::String,
+</span><span class="boring">                },
+</span><span class="boring">            ),
+</span><span class="boring">            C::Lam(i, _) =&gt; {
+</span><span class="boring">                let (b, t) = parts.next().unwrap();
+</span><span class="boring">                (Node::Lam(bind(i), Box::new(b)), T::arrow(i.ty.clone(), t))
+</span><span class="boring">            }
+</span><span class="boring">            C::App(_, _) =&gt; {
+</span><span class="boring">                let (f, t) = parts.next().unwrap();
+</span><span class="boring">                let (a, _) = parts.next().unwrap();
+</span><span class="boring">                let T::Arrow(_, t) = t else {
+</span><span class="boring">                    panic!("checked Core application")
+</span><span class="boring">                };
+</span><span class="boring">                (Node::App(Box::new(f), Box::new(a)), *t)
+</span><span class="boring">            }
+</span><span class="boring">            C::TyLam(v, _) =&gt; {
+</span><span class="boring">                let (e, t) = parts.next().unwrap();
+</span><span class="boring">                (e.node, T::Forall(*v, Box::new(t)))
+</span><span class="boring">            }
+</span><span class="boring">            C::TyApp(_, a) =&gt; {
+</span><span class="boring">                let (e, t) = parts.next().unwrap();
+</span><span class="boring">                let T::Forall(v, t) = t else {
+</span><span class="boring">                    panic!("checked Core instantiation")
+</span><span class="boring">                };
+</span><span class="boring">                (e.node, t.substitute(v, a))
+</span><span class="boring">            }
+</span><span class="boring">            C::Let(g, _) =&gt; {
+</span><span class="boring">                let bs = g
+</span><span class="boring">                    .binds
+</span><span class="boring">                    .iter()
+</span><span class="boring">                    .map(|b| (bind(&amp;b.name), parts.next().unwrap().0))
+</span><span class="boring">                    .collect();
+</span><span class="boring">                let (b, t) = parts.next().unwrap();
+</span><span class="boring">                (Node::Let(g.recursive, bs, Box::new(b)), t)
+</span><span class="boring">            }
+</span><span class="boring">            C::Con(c, args, _) =&gt; {
+</span><span class="boring">                let d = &amp;program.constructors[c.index as usize];
+</span><span class="boring">                let t = crate::elaborate::instantiate(
+</span><span class="boring">                    &amp;d.result,
+</span><span class="boring">                    &amp;d.parameters,
+</span><span class="boring">                    args,
+</span><span class="boring">                );
+</span><span class="boring">                (Node::Con(c.clone(), parts.map(|p| p.0).collect()), t)
+</span><span class="boring">            }
+</span><span class="boring">            C::Prim(op, ts, _, span) =&gt; {
+</span><span class="boring">                let (mut t, n) = crate::primitives::core_signature(
+</span><span class="boring">                    *op,
+</span><span class="boring">                    ts,
+</span><span class="boring">                    &amp;program.data_types,
+</span><span class="boring">                )
+</span><span class="boring">                .expect("checked primitive");
+</span><span class="boring">                for _ in 0..n {
+</span><span class="boring">                    let T::Arrow(_, b) = t else { unreachable!() };
+</span><span class="boring">                    t = *b;
+</span><span class="boring">                }
+</span><span class="boring">                (Node::Prim(*op, parts.map(|p| p.0).collect(), *span), t)
+</span><span class="boring">            }
+</span><span class="boring">            C::Case(_, i, t, alts) =&gt; {
+</span><span class="boring">                let e = parts.next().unwrap().0;
+</span><span class="boring">                let alts = alts
+</span><span class="boring">                    .iter()
+</span><span class="boring">                    .map(|a| {
+</span><span class="boring">                        (
+</span><span class="boring">                            a.con.clone(),
+</span><span class="boring">                            a.binders.iter().map(&amp;mut bind).collect(),
+</span><span class="boring">                            parts.next().unwrap().0,
+</span><span class="boring">                        )
+</span><span class="boring">                    })
+</span><span class="boring">                    .collect();
+</span><span class="boring">                (Node::Case(Box::new(e), bind(i), alts), t.clone())
+</span><span class="boring">            }
+</span><span class="boring">            C::Join(j, ps, _, _) =&gt; {
+</span><span class="boring">                let b = parts.next().unwrap().0;
+</span><span class="boring">                let (r, t) = parts.next().unwrap();
+</span><span class="boring">                (
+</span><span class="boring">                    Node::Join(
+</span><span class="boring">                        j.clone(),
+</span><span class="boring">                        ps.iter().map(&amp;mut bind).collect(),
+</span><span class="boring">                        Box::new(b),
+</span><span class="boring">                        Box::new(r),
+</span><span class="boring">                    ),
+</span><span class="boring">                    t,
+</span><span class="boring">                )
+</span><span class="boring">            }
+</span><span class="boring">            C::Jump(j, _, t) =&gt; (
+</span><span class="boring">                Node::Jump(j.clone(), parts.map(|p| p.0).collect()),
+</span><span class="boring">                t.clone(),
+</span><span class="boring">            ),
+</span><span class="boring">            C::PatternFail(s, t) =&gt; (Node::Fail(*s), t.clone()),
+</span><span class="boring">            C::Match(_) =&gt; unreachable!(),
+</span><span class="boring">        };
+</span><span class="boring">        results.push((
+</span><span class="boring">            Expr {
+</span><span class="boring">                node,
+</span><span class="boring">                rep: representation(&amp;ty),
+</span><span class="boring">            },
+</span><span class="boring">            ty,
+</span><span class="boring">        ));
+</span><span class="boring">    }
+</span><span class="boring">    results.pop().unwrap().0
+</span><span class="boring">}
+</span><span class="boring">/// Evidence is recorded while types exist. Later passes may only copy established facts.
+</span><span class="boring">pub fn erase(mut program: core::Program) -&gt; Program {
+</span><span class="boring">    let mut reps = BTreeMap::new();
+</span><span class="boring">    let globals = program
+</span><span class="boring">        .groups
+</span><span class="boring">        .iter()
+</span><span class="boring">        .flat_map(|g| &amp;g.binds)
+</span><span class="boring">        .map(|b| {
+</span><span class="boring">            reps.insert(b.name.name.clone(), representation(&amp;b.name.ty));
+</span><span class="boring">            (b.name.name.clone(), expression(&amp;b.rhs, &amp;program, &amp;mut reps))
+</span><span class="boring">        })
+</span><span class="boring">        .collect();
+</span><span class="boring">    program.global_types = program
+</span><span class="boring">        .groups
+</span><span class="boring">        .iter()
+</span><span class="boring">        .flat_map(|g| &amp;g.binds)
+</span><span class="boring">        .map(|b| {
+</span><span class="boring">            (
+</span><span class="boring">                b.name.name.clone(),
+</span><span class="boring">                crate::core_type::fingerprint(&amp;b.name.ty),
+</span><span class="boring">            )
+</span><span class="boring">        })
+</span><span class="boring">        .collect();
+</span><span class="boring">    // Consuming Core must not recursively destroy its nested expressions.
+</span><span class="boring">    let mut todo = program
+</span><span class="boring">        .groups
+</span><span class="boring">        .drain(..)
+</span><span class="boring">        .flat_map(|g| g.binds.into_iter().map(|b| *b.rhs))
+</span><span class="boring">        .collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">    while let Some(e) = todo.pop() {
+</span><span class="boring">        use core::Expr as C;
+</span><span class="boring">        match e {
+</span><span class="boring">            C::Lam(_, b) | C::TyLam(_, b) | C::TyApp(b, _) =&gt; todo.push(*b),
+</span><span class="boring">            C::App(a, b) | C::Join(_, _, a, b) =&gt; {
+</span><span class="boring">                todo.push(*a);
+</span><span class="boring">                todo.push(*b);
+</span><span class="boring">            }
+</span><span class="boring">            C::Let(g, b) =&gt; {
+</span><span class="boring">                todo.push(*b);
+</span><span class="boring">                todo.extend(g.binds.into_iter().map(|b| *b.rhs));
+</span><span class="boring">            }
+</span><span class="boring">            C::Con(_, _, es) | C::Prim(_, _, es, _) | C::Jump(_, es, _) =&gt; {
+</span><span class="boring">                todo.extend(es)
+</span><span class="boring">            }
+</span><span class="boring">            C::Case(e, _, _, alts) =&gt; {
+</span><span class="boring">                todo.push(*e);
+</span><span class="boring">                todo.extend(alts.into_iter().map(|a| a.rhs));
+</span><span class="boring">            }
+</span><span class="boring">            C::Match(_) =&gt; {
+</span><span class="boring">                unreachable!("match compilation precedes erasure")
+</span><span class="boring">            }
+</span><span class="boring">            _ =&gt; {}
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    Program {
+</span><span class="boring">        globals,
+</span><span class="boring">        reps,
+</span><span class="boring">        metadata: program,
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">pub(crate) fn literal_rep(l: &amp;core::Lit) -&gt; Rep {
+</span><span class="boring">    match l {
+</span><span class="boring">        core::Lit::Int(_) =&gt; Rep::Int,
+</span><span class="boring">        core::Lit::Double(_) =&gt; Rep::Double,
+</span><span class="boring">        _ =&gt; Rep::Word,
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// Compact syntax uses an explicit print stack and bounded indentation. Debug's
+</span><span class="boring">/// indentation grows with depth and makes even a linear tree quadratic in bytes.
+</span><span class="boring">impl std::fmt::Display for Expr {
+</span><span class="boring">    fn fmt(&amp;self, f: &amp;mut std::fmt::Formatter&lt;'_&gt;) -&gt; std::fmt::Result {
+</span><span class="boring">        enum Work&lt;'a&gt; {
+</span><span class="boring">            Expr(&amp;'a Expr),
+</span><span class="boring">            Text(String),
+</span><span class="boring">        }
+</span><span class="boring">        let mut todo = vec![Work::Expr(self)];
+</span><span class="boring">        while let Some(work) = todo.pop() {
+</span><span class="boring">            match work {
+</span><span class="boring">                Work::Text(s) =&gt; write!(f, "{s}")?,
+</span><span class="boring">                Work::Expr(e) =&gt; {
+</span><span class="boring">                    let mut parts = vec![];
+</span><span class="boring">                    match &amp;e.node {
+</span><span class="boring">                        Node::Var(v) =&gt; write!(f, "{v}")?,
+</span><span class="boring">                        Node::Global(v) =&gt; write!(f, "@{v}")?,
+</span><span class="boring">                        Node::Lit(l) =&gt; write!(f, "{l}")?,
+</span><span class="boring">                        Node::Lam(v, b) =&gt; {
+</span><span class="boring">                            write!(f, "(lambda {v}. ")?;
+</span><span class="boring">                            parts.push(Work::Expr(b));
+</span><span class="boring">                            parts.push(Work::Text(")".into()));
+</span><span class="boring">                        }
+</span><span class="boring">                        Node::App(a, b) =&gt; {
+</span><span class="boring">                            write!(f, "(")?;
+</span><span class="boring">                            parts.extend([
+</span><span class="boring">                                Work::Expr(a),
+</span><span class="boring">                                Work::Text(" ".into()),
+</span><span class="boring">                                Work::Expr(b),
+</span><span class="boring">                                Work::Text(")".into()),
+</span><span class="boring">                            ]);
+</span><span class="boring">                        }
+</span><span class="boring">                        Node::Con(c, es) =&gt; {
+</span><span class="boring">                            write!(f, "({}", c.name)?;
+</span><span class="boring">                            for e in es {
+</span><span class="boring">                                parts.push(Work::Text(" ".into()));
+</span><span class="boring">                                parts.push(Work::Expr(e));
+</span><span class="boring">                            }
+</span><span class="boring">                            parts.push(Work::Text(")".into()));
+</span><span class="boring">                        }
+</span><span class="boring">                        Node::Prim(p, es, _) =&gt; {
+</span><span class="boring">                            write!(f, "({}", p.text())?;
+</span><span class="boring">                            for e in es {
+</span><span class="boring">                                parts.push(Work::Text(" ".into()));
+</span><span class="boring">                                parts.push(Work::Expr(e));
+</span><span class="boring">                            }
+</span><span class="boring">                            parts.push(Work::Text(")".into()));
+</span><span class="boring">                        }
+</span><span class="boring">                        Node::Jump(j, es) =&gt; {
+</span><span class="boring">                            write!(f, "(jump {j}")?;
+</span><span class="boring">                            for e in es {
+</span><span class="boring">                                parts.push(Work::Text(" ".into()));
+</span><span class="boring">                                parts.push(Work::Expr(e));
+</span><span class="boring">                            }
+</span><span class="boring">                            parts.push(Work::Text(")".into()));
+</span><span class="boring">                        }
+</span><span class="boring">                        Node::Let(rec, bs, b) =&gt; {
+</span><span class="boring">                            write!(
+</span><span class="boring">                                f,
+</span><span class="boring">                                "(let{} ",
+</span><span class="boring">                                if *rec { "rec" } else { "" }
+</span><span class="boring">                            )?;
+</span><span class="boring">                            for (v, e) in bs {
+</span><span class="boring">                                parts.push(Work::Text(format!("{v} = ")));
+</span><span class="boring">                                parts.push(Work::Expr(e));
+</span><span class="boring">                                parts.push(Work::Text(";\n".into()));
+</span><span class="boring">                            }
+</span><span class="boring">                            parts.extend([
+</span><span class="boring">                                Work::Text("in ".into()),
+</span><span class="boring">                                Work::Expr(b),
+</span><span class="boring">                                Work::Text(")".into()),
+</span><span class="boring">                            ]);
+</span><span class="boring">                        }
+</span><span class="boring">                        Node::Case(e, v, alts) =&gt; {
+</span><span class="boring">                            write!(f, "(case ")?;
+</span><span class="boring">                            parts.extend([
+</span><span class="boring">                                Work::Expr(e),
+</span><span class="boring">                                Work::Text(format!(" as {v} {{\n")),
+</span><span class="boring">                            ]);
+</span><span class="boring">                            for (c, ps, e) in alts {
+</span><span class="boring">                                let c = match c {
+</span><span class="boring">                                    core::AltCon::Con(c) =&gt; c.name.clone(),
+</span><span class="boring">                                    core::AltCon::Lit(l) =&gt; l.to_string(),
+</span><span class="boring">                                    core::AltCon::Default =&gt; "_".into(),
+</span><span class="boring">                                };
+</span><span class="boring">                                parts.push(Work::Text(c));
+</span><span class="boring">                                for p in ps {
+</span><span class="boring">                                    parts.push(Work::Text(format!(" {p}")));
+</span><span class="boring">                                }
+</span><span class="boring">                                parts.extend([
+</span><span class="boring">                                    Work::Text(" -&gt; ".into()),
+</span><span class="boring">                                    Work::Expr(e),
+</span><span class="boring">                                    Work::Text(";\n".into()),
+</span><span class="boring">                                ]);
+</span><span class="boring">                            }
+</span><span class="boring">                            parts.push(Work::Text("})".into()));
+</span><span class="boring">                        }
+</span><span class="boring">                        Node::Join(j, ps, b, r) =&gt; {
+</span><span class="boring">                            write!(f, "(join {j}")?;
+</span><span class="boring">                            for p in ps {
+</span><span class="boring">                                write!(f, " {p}")?;
+</span><span class="boring">                            }
+</span><span class="boring">                            write!(f, " = ")?;
+</span><span class="boring">                            parts.extend([
+</span><span class="boring">                                Work::Expr(b),
+</span><span class="boring">                                Work::Text("\nin ".into()),
+</span><span class="boring">                                Work::Expr(r),
+</span><span class="boring">                                Work::Text(")".into()),
+</span><span class="boring">                            ]);
+</span><span class="boring">                        }
+</span><span class="boring">                        Node::Fail(s) =&gt; write!(f, "fail {s:?}")?,
+</span><span class="boring">                    }
+</span><span class="boring">                    todo.extend(parts.into_iter().rev());
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        Ok(())
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// Destroy an owned erased tree without recursively following Box edges.
+</span><span class="boring">pub fn discard(root: Expr) {
+</span><span class="boring">    let mut todo = vec![root];
+</span><span class="boring">    while let Some(e) = todo.pop() {
+</span><span class="boring">        match e.node {
+</span><span class="boring">            Node::Lam(_, b) =&gt; todo.push(*b),
+</span><span class="boring">            Node::App(a, b) | Node::Join(_, _, a, b) =&gt; {
+</span><span class="boring">                todo.push(*a);
+</span><span class="boring">                todo.push(*b);
+</span><span class="boring">            }
+</span><span class="boring">            Node::Let(_, bs, b) =&gt; {
+</span><span class="boring">                todo.push(*b);
+</span><span class="boring">                todo.extend(bs.into_iter().map(|(_, e)| e));
+</span><span class="boring">            }
+</span><span class="boring">            Node::Con(_, es) | Node::Prim(_, es, _) | Node::Jump(_, es) =&gt; {
+</span><span class="boring">                todo.extend(es)
+</span><span class="boring">            }
+</span><span class="boring">            Node::Case(e, _, alts) =&gt; {
+</span><span class="boring">                todo.push(*e);
+</span><span class="boring">                todo.extend(alts.into_iter().map(|(_, _, e)| e));
+</span><span class="boring">            }
+</span><span class="boring">            _ =&gt; {}
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">}
+</span>/// This is the single classification point. A type variable proves no numeric representation.
+pub(crate) fn representation(ty: &amp;core::Type) -&gt; Rep {
+    match ty {
+        core::Type::Int =&gt; Rep::Int,
+        core::Type::Double =&gt; Rep::Double,
+        _ =&gt; Rep::Word,
+    }
+}
+<span class="boring">}</span></code></pre>
+<p>我们用一个显式工作表做后序遍历，记下各个 binder 和表达式结果的类型证据。转换成 ANF 时，我们把证据复制给新引入的临时变量。即便是过饱和调用，每一步应用的结果也都有相应的证据。闭包转换会保留这些证据。数值类型的证据缺失或相互矛盾，都属于编译器内部的一致性检查错误。解释器不理会这张表。转储 IR 时会显示数值类型标注，你可以亲自看看编译器掌握了哪些信息。</p>
+<p>生成 LLVM 代码时，我们另用一个枚举来描述值当前的存储方式：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use super::*;
+</span><span class="boring">use crate::{
+</span><span class="boring">    core::Lit,
+</span><span class="boring">    flat::{Atom, FuncId},
+</span><span class="boring">    runtime_layout as layout,
+</span><span class="boring">};
+</span><span class="boring">use inkwell::{
+</span><span class="boring">    types::BasicMetadataTypeEnum,
+</span><span class="boring">    values::{BasicMetadataValueEnum, PointerValue},
+</span><span class="boring">};
+</span><span class="boring">impl&lt;'ctx&gt; Backend&lt;'ctx, '_&gt; {
+</span><span class="boring">    pub(super) fn n(&amp;self, n: u64) -&gt; IntValue&lt;'ctx&gt; {
+</span><span class="boring">        self.word.const_int(n, false)
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn external(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        name: &amp;str,
+</span><span class="boring">        args: &amp;[BasicMetadataTypeEnum&lt;'ctx&gt;],
+</span><span class="boring">        result: bool,
+</span><span class="boring">    ) -&gt; FunctionValue&lt;'ctx&gt; {
+</span><span class="boring">        self.module.get_function(name).unwrap_or_else(|| {
+</span><span class="boring">            let ty = if result {
+</span><span class="boring">                self.word.fn_type(args, false)
+</span><span class="boring">            } else {
+</span><span class="boring">                self.context.void_type().fn_type(args, false)
+</span><span class="boring">            };
+</span><span class="boring">            self.module.add_function(name, ty, None)
+</span><span class="boring">        })
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn call(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        name: &amp;str,
+</span><span class="boring">        args: &amp;[BasicMetadataValueEnum&lt;'ctx&gt;],
+</span><span class="boring">    ) -&gt; Result&lt;IntValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        let types = args
+</span><span class="boring">            .iter()
+</span><span class="boring">            .map(|a| match a {
+</span><span class="boring">                BasicMetadataValueEnum::IntValue(v) =&gt; v.get_type().into(),
+</span><span class="boring">                BasicMetadataValueEnum::PointerValue(v) =&gt; {
+</span><span class="boring">                    v.get_type().into()
+</span><span class="boring">                }
+</span><span class="boring">                _ =&gt; unreachable!("runtime ABI operands"),
+</span><span class="boring">            })
+</span><span class="boring">            .collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">        let call = self.builder.build_call(
+</span><span class="boring">            self.external(name, &amp;types, true),
+</span><span class="boring">            args,
+</span><span class="boring">            "call",
+</span><span class="boring">        )?;
+</span><span class="boring">        // A tailcc function must regain control to restore its callee-pop frame.
+</span><span class="boring">        // LLVM's tail-call pass may otherwise infer a tail transfer into the C ABI.
+</span><span class="boring">        call.set_tail_call_kind(
+</span><span class="boring">            inkwell::values::LLVMTailCallKind::LLVMTailCallKindNoTail,
+</span><span class="boring">        );
+</span><span class="boring">        Ok(call.try_as_basic_value().unwrap_basic().into_int_value())
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn void_call(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        name: &amp;str,
+</span><span class="boring">        args: &amp;[BasicMetadataValueEnum&lt;'ctx&gt;],
+</span><span class="boring">    ) -&gt; Result&lt;()&gt; {
+</span><span class="boring">        let types = args
+</span><span class="boring">            .iter()
+</span><span class="boring">            .map(|a| match a {
+</span><span class="boring">                BasicMetadataValueEnum::IntValue(v) =&gt; v.get_type().into(),
+</span><span class="boring">                BasicMetadataValueEnum::PointerValue(v) =&gt; {
+</span><span class="boring">                    v.get_type().into()
+</span><span class="boring">                }
+</span><span class="boring">                _ =&gt; unreachable!("runtime ABI operands"),
+</span><span class="boring">            })
+</span><span class="boring">            .collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">        self.builder.build_call(
+</span><span class="boring">            self.external(name, &amp;types, false),
+</span><span class="boring">            args,
+</span><span class="boring">            "",
+</span><span class="boring">        )?;
+</span><span class="boring">        Ok(())
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn pointer(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        value: IntValue&lt;'ctx&gt;,
+</span><span class="boring">    ) -&gt; Result&lt;PointerValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        Ok(self.builder.build_int_to_ptr(
+</span><span class="boring">            value,
+</span><span class="boring">            self.context.ptr_type(AddressSpace::default()),
+</span><span class="boring">            "ptr",
+</span><span class="boring">        )?)
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn slot(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        pointer: PointerValue&lt;'ctx&gt;,
+</span><span class="boring">        index: u64,
+</span><span class="boring">    ) -&gt; Result&lt;PointerValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        // SAFETY: GEP indexes i64 words using the checked ABI layout.
+</span><span class="boring">        Ok(unsafe {
+</span><span class="boring">            self.builder.build_gep(
+</span><span class="boring">                self.word,
+</span><span class="boring">                pointer,
+</span><span class="boring">                &amp;[self.n(index)],
+</span><span class="boring">                "slot",
+</span><span class="boring">            )?
+</span><span class="boring">        })
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn load(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        value: IntValue&lt;'ctx&gt;,
+</span><span class="boring">        index: u64,
+</span><span class="boring">    ) -&gt; Result&lt;IntValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        Ok(self
+</span><span class="boring">            .builder
+</span><span class="boring">            .build_load(
+</span><span class="boring">                self.word,
+</span><span class="boring">                self.slot(self.pointer(value)?, index)?,
+</span><span class="boring">                "load",
+</span><span class="boring">            )?
+</span><span class="boring">            .into_int_value())
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn store(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        value: IntValue&lt;'ctx&gt;,
+</span><span class="boring">        index: u64,
+</span><span class="boring">        field: IntValue&lt;'ctx&gt;,
+</span><span class="boring">    ) -&gt; Result&lt;()&gt; {
+</span><span class="boring">        self.builder
+</span><span class="boring">            .build_store(self.slot(self.pointer(value)?, index)?, field)?;
+</span><span class="boring">        Ok(())
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn allocation(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        kind: u8,
+</span><span class="boring">        tag: u32,
+</span><span class="boring">        fields: &amp;[IntValue&lt;'ctx&gt;],
+</span><span class="boring">    ) -&gt; Result&lt;IntValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        let name = if matches!(kind, layout::DOUBLE | layout::STRING) {
+</span><span class="boring">            "rt_alloc_atomic"
+</span><span class="boring">        } else {
+</span><span class="boring">            "rt_alloc"
+</span><span class="boring">        };
+</span><span class="boring">        let ptr = self.context.ptr_type(AddressSpace::default());
+</span><span class="boring">        let f = self.module.get_function(name).unwrap_or_else(|| {
+</span><span class="boring">            self.module.add_function(
+</span><span class="boring">                name,
+</span><span class="boring">                ptr.fn_type(&amp;[self.word.into()], false),
+</span><span class="boring">                None,
+</span><span class="boring">            )
+</span><span class="boring">        });
+</span><span class="boring">        let size = (fields.len() + 1) as u64
+</span><span class="boring">            * if name == "rt_alloc" { 1 } else { 8 };
+</span><span class="boring">        let p = self
+</span><span class="boring">            .builder
+</span><span class="boring">            .build_call(f, &amp;[self.n(size).into()], "alloc")?
+</span><span class="boring">            .try_as_basic_value()
+</span><span class="boring">            .unwrap_basic()
+</span><span class="boring">            .into_pointer_value();
+</span><span class="boring">        let value = self.builder.build_ptr_to_int(p, self.word, "word")?;
+</span><span class="boring">        self.store(
+</span><span class="boring">            value,
+</span><span class="boring">            0,
+</span><span class="boring">            self.n(layout::header(kind, tag, fields.len() as u32)),
+</span><span class="boring">        )?;
+</span><span class="boring">        for (i, field) in fields.iter().enumerate() {
+</span><span class="boring">            self.store(value, i as u64 + 1, *field)?;
+</span><span class="boring">        }
+</span><span class="boring">        Ok(value)
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn closure(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        f: FuncId,
+</span><span class="boring">        captures: &amp;[IntValue&lt;'ctx&gt;],
+</span><span class="boring">    ) -&gt; Result&lt;IntValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        let code = self.slow[f.0 as usize]
+</span><span class="boring">            .as_global_value()
+</span><span class="boring">            .as_pointer_value()
+</span><span class="boring">            .const_to_int(self.word);
+</span><span class="boring">        let mut fields = vec![
+</span><span class="boring">            code,
+</span><span class="boring">            self.n(self.program.funcs[f.0 as usize].params.len() as u64),
+</span><span class="boring">        ];
+</span><span class="boring">        fields.extend_from_slice(captures);
+</span><span class="boring">        self.allocation(layout::CLOSURE, 0, &amp;fields)
+</span><span class="boring">    }
+</span><span class="boring">    fn string(&amp;mut self, s: &amp;str) -&gt; IntValue&lt;'ctx&gt; {
+</span><span class="boring">        if let Some(v) = self.strings.get(s) {
+</span><span class="boring">            return *v;
+</span><span class="boring">        }
+</span><span class="boring">        let mut bytes = s.as_bytes().to_vec();
+</span><span class="boring">        bytes.resize(bytes.len().div_ceil(8) * 8, 0);
+</span><span class="boring">        let data = self.context.const_string(&amp;bytes, false);
+</span><span class="boring">        let object = self.context.const_struct(
+</span><span class="boring">            &amp;[
+</span><span class="boring">                self.n(layout::header(
+</span><span class="boring">                    layout::STRING,
+</span><span class="boring">                    0,
+</span><span class="boring">                    1 + (bytes.len() / 8) as u32,
+</span><span class="boring">                ))
+</span><span class="boring">                .into(),
+</span><span class="boring">                self.n(s.len() as u64).into(),
+</span><span class="boring">                data.into(),
+</span><span class="boring">            ],
+</span><span class="boring">            false,
+</span><span class="boring">        );
+</span><span class="boring">        let g = self.module.add_global(
+</span><span class="boring">            object.get_type(),
+</span><span class="boring">            None,
+</span><span class="boring">            &amp;format!("fun.string{}", self.strings.len()),
+</span><span class="boring">        );
+</span><span class="boring">        g.set_linkage(Linkage::Private);
+</span><span class="boring">        g.set_constant(true);
+</span><span class="boring">        g.set_alignment(8);
+</span><span class="boring">        g.set_initializer(&amp;object);
+</span><span class="boring">        let word = g.as_pointer_value().const_to_int(self.word);
+</span><span class="boring">        self.strings.insert(s.into(), word);
+</span><span class="boring">        word
+</span><span class="boring">    }
+</span><span class="boring">    /// Keep static string words in a retained data root table. Strings themselves are read-only.
+</span><span class="boring">    pub(super) fn string_roots(&amp;self) {
+</span><span class="boring">        if self.strings.is_empty() {
+</span><span class="boring">            return;
+</span><span class="boring">        }
+</span><span class="boring">        let words = self.strings.values().copied().collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">        let array = self.word.const_array(&amp;words);
+</span><span class="boring">        let roots = self.module.add_global(
+</span><span class="boring">            array.get_type(),
+</span><span class="boring">            None,
+</span><span class="boring">            "fun.string_roots",
+</span><span class="boring">        );
+</span><span class="boring">        roots.set_linkage(Linkage::Internal);
+</span><span class="boring">        roots.set_initializer(&amp;array);
+</span><span class="boring">        roots.set_alignment(8);
+</span><span class="boring">        let ptr = self.context.ptr_type(AddressSpace::default());
+</span><span class="boring">        let used = ptr.const_array(&amp;[roots.as_pointer_value()]);
+</span><span class="boring">        let keep =
+</span><span class="boring">            self.module.add_global(used.get_type(), None, "llvm.used");
+</span><span class="boring">        keep.set_linkage(Linkage::Appending);
+</span><span class="boring">        keep.set_section(Some("llvm.metadata"));
+</span><span class="boring">        keep.set_initializer(&amp;used);
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn literal(&amp;mut self, l: &amp;Lit) -&gt; Result&lt;IntValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        Ok(match l {
+</span><span class="boring">            Lit::Int(n) =&gt; self.n(layout::integer(*n)),
+</span><span class="boring">            Lit::Char(c) =&gt; self.n(layout::integer(*c as i64)),
+</span><span class="boring">            Lit::String(s) =&gt; self.string(s),
+</span><span class="boring">            Lit::Double(bits) =&gt; {
+</span><span class="boring">                self.allocation(layout::DOUBLE, 0, &amp;[self.n(*bits)])?
+</span><span class="boring">            }
+</span><span class="boring">        })
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn atom(
+</span><span class="boring">        &amp;mut self,
+</span><span class="boring">        a: &amp;Atom,
+</span><span class="boring">        env: &amp;Env&lt;'ctx&gt;,
+</span><span class="boring">    ) -&gt; Result&lt;Loc&lt;'ctx&gt;&gt; {
+</span><span class="boring">        Ok(match a {
+</span><span class="boring">            Atom::Lit(Lit::Int(n)) =&gt; Loc::Int(self.n(*n as u64)),
+</span><span class="boring">            Atom::Lit(Lit::Double(bits)) =&gt; Loc::Double(
+</span><span class="boring">                self.context.f64_type().const_float(f64::from_bits(*bits)),
+</span><span class="boring">            ),
+</span><span class="boring">            Atom::Lit(l) =&gt; Loc::Word(self.literal(l)?),
+</span><span class="boring">            Atom::Var(v) =&gt; env[v],
+</span><span class="boring">            Atom::Global(v) =&gt; Loc::Word(
+</span><span class="boring">                self.builder
+</span><span class="boring">                    .build_load(
+</span><span class="boring">                        self.word,
+</span><span class="boring">                        self.globals[v].as_pointer_value(),
+</span><span class="boring">                        "global",
+</span><span class="boring">                    )?
+</span><span class="boring">                    .into_int_value(),
+</span><span class="boring">            ),
+</span><span class="boring">        })
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn loc_word(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        value: Loc&lt;'ctx&gt;,
+</span><span class="boring">    ) -&gt; Result&lt;IntValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        match value {
+</span><span class="boring">            Loc::Word(v) =&gt; Ok(v),
+</span><span class="boring">            Loc::Int(v) =&gt; self.retag(v),
+</span><span class="boring">            Loc::Double(v) =&gt; self.box_double(v),
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn loc_int(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        value: Loc&lt;'ctx&gt;,
+</span><span class="boring">    ) -&gt; Result&lt;IntValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        match value {
+</span><span class="boring">            Loc::Word(v) =&gt; self.untag(v),
+</span><span class="boring">            Loc::Int(v) =&gt; Ok(v),
+</span><span class="boring">            Loc::Double(_) =&gt; {
+</span><span class="boring">                unreachable!("numeric evidence checked by Flat lint")
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn loc_double(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        value: Loc&lt;'ctx&gt;,
+</span><span class="boring">    ) -&gt; Result&lt;inkwell::values::FloatValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        match value {
+</span><span class="boring">            Loc::Word(v) =&gt; self.unbox_double(v),
+</span><span class="boring">            Loc::Double(v) =&gt; Ok(v),
+</span><span class="boring">            Loc::Int(_) =&gt; {
+</span><span class="boring">                unreachable!("numeric evidence checked by Flat lint")
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn atom_word(
+</span><span class="boring">        &amp;mut self,
+</span><span class="boring">        a: &amp;Atom,
+</span><span class="boring">        env: &amp;Env&lt;'ctx&gt;,
+</span><span class="boring">    ) -&gt; Result&lt;IntValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        let loc = self.atom(a, env)?;
+</span><span class="boring">        self.loc_word(loc)
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn atoms(
+</span><span class="boring">        &amp;mut self,
+</span><span class="boring">        args: &amp;[Atom],
+</span><span class="boring">        env: &amp;Env&lt;'ctx&gt;,
+</span><span class="boring">    ) -&gt; Result&lt;Vec&lt;IntValue&lt;'ctx&gt;&gt;&gt; {
+</span><span class="boring">        args.iter().map(|a| self.atom_word(a, env)).collect()
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn known(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        f: FuncId,
+</span><span class="boring">        env: Option&lt;IntValue&lt;'ctx&gt;&gt;,
+</span><span class="boring">        args: &amp;[IntValue&lt;'ctx&gt;],
+</span><span class="boring">        tail: bool,
+</span><span class="boring">    ) -&gt; Result&lt;IntValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        let mut actual: Vec&lt;BasicMetadataValueEnum&gt; =
+</span><span class="boring">            vec![env.unwrap_or(self.n(0)).into()];
+</span><span class="boring">        actual
+</span><span class="boring">            .extend(args.iter().map(|v| BasicMetadataValueEnum::from(*v)));
+</span><span class="boring">        let call = self.builder.build_call(
+</span><span class="boring">            self.fast[f.0 as usize],
+</span><span class="boring">            &amp;actual,
+</span><span class="boring">            "known",
+</span><span class="boring">        )?;
+</span><span class="boring">        call.set_call_convention(TAIL_CC);
+</span><span class="boring">        call.set_tail_call(tail);
+</span><span class="boring">        if self
+</span><span class="boring">            .builder
+</span><span class="boring">            .get_insert_block()
+</span><span class="boring">            .unwrap()
+</span><span class="boring">            .get_parent()
+</span><span class="boring">            .unwrap()
+</span><span class="boring">            .get_call_conventions()
+</span><span class="boring">            != TAIL_CC
+</span><span class="boring">        {
+</span><span class="boring">            call.set_tail_call_kind(
+</span><span class="boring">                inkwell::values::LLVMTailCallKind::LLVMTailCallKindNoTail,
+</span><span class="boring">            );
+</span><span class="boring">        }
+</span><span class="boring">        Ok(call.try_as_basic_value().unwrap_basic().into_int_value())
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn apply(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        f: IntValue&lt;'ctx&gt;,
+</span><span class="boring">        args: &amp;[IntValue&lt;'ctx&gt;],
+</span><span class="boring">    ) -&gt; Result&lt;IntValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        if (1..=4).contains(&amp;args.len()) {
+</span><span class="boring">            let mut actual = vec![f.into()];
+</span><span class="boring">            actual.extend(
+</span><span class="boring">                args.iter().map(|v| BasicMetadataValueEnum::from(*v)),
+</span><span class="boring">            );
+</span><span class="boring">            return self.call(&amp;format!("rt_apply{}", args.len()), &amp;actual);
+</span><span class="boring">        }
+</span><span class="boring">        // Allocate in the entry, never in a loop reached by a join back-edge.
+</span><span class="boring">        let entry = self
+</span><span class="boring">            .builder
+</span><span class="boring">            .get_insert_block()
+</span><span class="boring">            .unwrap()
+</span><span class="boring">            .get_parent()
+</span><span class="boring">            .unwrap()
+</span><span class="boring">            .get_first_basic_block()
+</span><span class="boring">            .unwrap();
+</span><span class="boring">        let alloc = self.context.create_builder();
+</span><span class="boring">        if let Some(first) = entry.get_first_instruction() {
+</span><span class="boring">            alloc.position_before(&amp;first);
+</span><span class="boring">        } else {
+</span><span class="boring">            alloc.position_at_end(entry);
+</span><span class="boring">        }
+</span><span class="boring">        let array = alloc.build_alloca(
+</span><span class="boring">            self.word.array_type(args.len().max(1) as u32),
+</span><span class="boring">            "arguments",
+</span><span class="boring">        )?;
+</span><span class="boring">        for (i, a) in args.iter().enumerate() {
+</span><span class="boring">            self.builder.build_store(self.slot(array, i as u64)?, *a)?;
+</span><span class="boring">        }
+</span><span class="boring">        self.call(
+</span><span class="boring">            "rt_apply",
+</span><span class="boring">            &amp;[f.into(), self.n(args.len() as u64).into(), array.into()],
+</span><span class="boring">        )
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn box_double(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        v: inkwell::values::FloatValue&lt;'ctx&gt;,
+</span><span class="boring">    ) -&gt; Result&lt;IntValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        let bits = self
+</span><span class="boring">            .builder
+</span><span class="boring">            .build_bit_cast(v, self.word, "bits")?
+</span><span class="boring">            .into_int_value();
+</span><span class="boring">        self.allocation(layout::DOUBLE, 0, &amp;[bits])
+</span><span class="boring">    }
+</span><span class="boring">    pub(super) fn unbox_double(
+</span><span class="boring">        &amp;self,
+</span><span class="boring">        v: IntValue&lt;'ctx&gt;,
+</span><span class="boring">    ) -&gt; Result&lt;inkwell::values::FloatValue&lt;'ctx&gt;&gt; {
+</span><span class="boring">        Ok(self
+</span><span class="boring">            .builder
+</span><span class="boring">            .build_bit_cast(
+</span><span class="boring">                self.load(v, 1)?,
+</span><span class="boring">                self.context.f64_type(),
+</span><span class="boring">                "double",
+</span><span class="boring">            )?
+</span><span class="boring">            .into_float_value())
+</span><span class="boring">    }
+</span><span class="boring">}
+</span>/// Storage is local to codegen. All ABI boundaries still carry tagged words.
+#[derive(Clone, Copy)]
+pub(super) enum Loc&lt;'ctx&gt; {
+    Word(IntValue&lt;'ctx&gt;),
+    Int(IntValue&lt;'ctx&gt;),
+    Double(inkwell::values::FloatValue&lt;'ctx&gt;),
+}
+<span class="boring">}</span></code></pre>
+<p>凡是 ABI 要求使用机器字的地方，都由 <code>atom_word</code> 处理。整数和 Double 原语则要求操作数采用机器原生的存储形式。输入值如果带有标记，每次用作操作数时只需解码一次；结果如果已经以原生形式存放在寄存器里，就可以直接交给下一个原语。做完整数算术运算后，还要先调用辅助函数做规格化，再以原生形式保存结果：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn normalize(&amp;self, value: IntValue&lt;'ctx&gt;) -&gt; Result&lt;IntValue&lt;'ctx&gt;&gt; {
+    let bits =
+        self.builder
+            .build_left_shift(value, self.n(1), "wrap.bits")?;
+    Ok(self.builder.build_right_shift(
+        bits,
+        self.n(1),
+        true,
+        "wrap.int",
+    )?)
+}
+<span class="boring">}</span></code></pre>
+<p>为了单独考察代码生成器的这项改动，我们构造了几个直接使用原语的 Flat 循环，再数一数优化后的 LLVM 代码里有几处调用了运行时。整数循环一处也不需要。Double 循环需要一次不含指针的内存分配，给跨越调用边界的值装箱。至于使用了重载运算符的源程序，我们另做比较，看看它们的运行结果是否和解释器一致。这样，我们就不会把还没做的优化也算在自己头上了。</p>
+<h2 id="running-it"><a class="header" href="#running-it">运行示例</a></h2>
+<p>从仓库根目录开始，运行：</p>
+<pre><code class="language-text">$ cd crates/ch23_optimize
+$ cargo run -q -- run tests/programs/optimize/trace-sharing.fun --engine=anf --print-steps
+once
+42
+steps: 92
+$ cargo run -q -- run tests/programs/optimize/trace-sharing.fun --engine=anf --print-steps --no-simplify
+once
+42
+steps: 171
+$ cargo run -q -- dump --pass=reach tests/programs/optimize/trace-sharing.fun
+</code></pre>
+<p>最后一条命令列出保留的定义及其见证，末尾还会列出保留和删去的定义各有多少个。用 <code>dump --pass=anf</code> 或 <code>dump --pass=flat</code> 可以查看 binder 上的数值类型标注。要看看源程序里的循环经过优化后究竟是什么样子，运行：</p>
+<pre><code class="language-text">$ cargo run -q -- dump --pass=llvm-opt tests/programs/optimize/double-loop.fun
+</code></pre>
+<p>除了看函数内部的浮点指令，也要顺着字典调用往下看。要是只比较源程序中这个函数自身的指令数，就可能漏掉它调用的其他函数所做的计算。<code>cargo test --test optimization</code> 会运行参考实现来比对计算量，还会运行一组跟踪测试。<code>cargo test --test native</code> 则会检查内存分配次数是否符合约定。</p>
+<h2 id="exercises"><a class="header" href="#exercises">练习</a></h2>
+<ol>
+<li><strong>入门</strong> 如果传给 <code>trace</code> 的第二个实参本身也是个带跟踪输出的表达式，跟踪消息会按什么顺序打印？先猜一猜，再用所有执行引擎验证。</li>
+<li><strong>进阶</strong> 扩展可达性分析的转储功能，让它显示从根出发的完整路径，而不只列出一个前驱。</li>
+<li><strong>进阶</strong> 加入 <code>Bool</code> 类型证据，让比较结果一直保持不带标记的形式，直到需要用机器字表示它们时再加上标记。</li>
+<li><strong>挑战</strong> 让 join point 的形参能传递原生形式的整数。先写明新的存储不变量，扩展一致性检查，再改代码生成器。</li>
+<li><strong>挑战</strong> 给用来比对计算量的参考实现加一个计数器，统计有多少次存储操作写入的值从未被读取。构造一次改写，让抽象机的状态转移次数保持不变，却多做一次不必要的存储操作。</li>
+</ol>
+<h2 id="further-reading"><a class="header" href="#further-reading">延伸阅读</a></h2>
+<ul>
+<li><strong>Compiling with Continuations</strong> (<a href="bibliography.html#appel1992">Appel 1992</a>)，第 6、7 章。这两章介绍怎样简化函数式中间语言，也讨论了在什么情况下把函数展开到调用点，能让计算量和代码体积都保持不变。</li>
+<li><strong>The ZINC Experiment</strong> (<a href="bibliography.html#leroy1990">Leroy 1990</a>)，第 4 章。这一章介绍如何用统一的形式表示值。有了我们保留下来的表示信息，编译器就不必在函数内部也一律用这种形式表示值了。</li>
+</ul>
+<footer>
+<a href="https://sdiehl.github.io/write-you-a-haskell/">Write You a Haskell</a> ·
+Stephen Diehl 著 · 简体中文版。译自
+<a href="https://github.com/sdiehl/write-you-a-haskell/tree/51b8b27d8869f4e9ffe2638eadd2527576faa3e1">英文版 51b8b27</a>，
+翻译了正文、图表和附录，调整了中文排版。正文与原图及其译文遵循
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，
+代码遵循 <a href="https://github.com/sdiehl/write-you-a-haskell/blob/51b8b27/LICENSE">MIT 许可</a>。
+</footer>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="ch22-jit.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="ch24-garbage-collection.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="ch22-jit.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="ch24-garbage-collection.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-c22b7243.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="theme/fun-highlight-67fddf5e.js"></script>
+        <script src="theme/zh-CN-b6cdac29.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

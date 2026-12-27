@@ -1,0 +1,1197 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>模式匹配的编译 - Write You a Haskell · 简体中文版</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-0392ca55.css">
+        <link rel="stylesheet" href="css/chrome-fc474251.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/book-17310be9.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-a8c8901a.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-42e68f52.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Write You a Haskell · 简体中文版</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/sep2/write-you-a-haskell/tree/zh-CN" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="chapter-16-pattern-match-compilation"><a class="header" href="#chapter-16-pattern-match-compilation">第 16 章　模式匹配的编译</a></h1>
+<blockquote>
+<p><strong>新增文件</strong></p>
+<ul>
+<li><code>src/match_compile.rs</code></li>
+<li><code>src/usefulness.rs</code></li>
+<li><code>src/env.rs</code></li>
+</ul>
+<p><strong>修改的文件</strong></p>
+<ul>
+<li><code>src/core.rs</code></li>
+<li><code>src/core_lint.rs</code></li>
+<li><code>src/eval.rs</code></li>
+<li><code>src/io_lower.rs</code></li>
+<li><code>src/lib.rs</code></li>
+<li><code>src/main.rs</code></li>
+</ul>
+</blockquote>
+<h2 id="motivation"><a class="header" href="#motivation">本章要解决的问题</a></h2>
+<p>我们的解释器从上到下依次尝试各个模式，所以很容易看出模式匹配是怎么执行的。生成本机代码的编译器得把这个过程转换成一系列指令，检查标签、加载字段、跳转到相应的分支。我们可以逐个翻译模式，不过这样一来，往往就得反复检查同一个值。</p>
+<p>这次，我们把所有模式放在一起看。先把它们排成一个矩阵，选出值得先检查的一项，再根据检查结果把剩下的工作分给各个分支。这样就得到了一棵决策树。有了 join point，最终到达同一处的不同路径就能共享那里的代码。比如，守卫失败后要接着尝试的下一个子句，就可以由多条路径共享。</p>
+<p>我们还可以问：有没有哪个输入匹配不上任何模式？某个子句能匹配的输入，是不是前面某个子句就已经全都覆盖了？妙就妙在，弄清值有哪些形态，既能帮我们执行模式匹配，也能帮我们说清楚模式错在哪里。</p>
+<h2 id="the-language-now"><a class="header" href="#the-language-now">现在能写些什么</a></h2>
+<p>源语言没有增加新语法。以前的程序仍会得到相同的结果，模式匹配成功、守卫却失败的情形也不例外：</p>
+<pre><code class="language-fun">f (Just x) | x &lt; 0 = 0
+f (Just x) = x
+f Nothing = 99
+
+main = print (f (Just 42))
+</code></pre>
+<p>第一个子句匹配上了 <code>Just 42</code>，守卫却失败了。接下来，程序必须尝试第二个子句，返回 <code>42</code>，既不能报模式匹配失败，也不能跳到 <code>Nothing</code> 子句。每条等式里的局部 <code>where</code> 绑定，在这条等式的守卫和右侧仍然有效。</p>
+<p>现在，检查器能指出模式匹配漏掉了哪些情形。<code>W0001</code> 会给出未覆盖的输入示例，<code>W0002</code> 则会指出哪个子句因为前面的子句而变得不可达。这些都只是警告，程序仍然可以运行。运行时要是遇到了未覆盖的输入，照旧会报 <code>fun: pattern match failure at FILE:LINE:COL</code>。</p>
+<h2 id="theory"><a class="header" href="#theory">原理</a></h2>
+<p>把一次模式匹配想成一个矩阵，每行对应一个子句，每列对应一个待匹配的值。对某一列按构造器 <code>C</code> 做特化时，我们保留能匹配 <code>C</code> 的行，去掉这层构造器，把它的各个字段插进矩阵，各占一列。构造默认矩阵时，我们只保留这样的行：所选列上的模式能匹配其余任意值。这就是 Maranget 描述的决策树方法 (<a href="bibliography.html#maranget2008">Maranget 2008</a>)。</p>
+<p>Fun 从左往右查看第一行，选中第一个可能匹配失败的模式所在的列。按照这条简单的启发式规则，给定同一个矩阵，每次选中的都是同一列，读者也很容易跟着一步步推演。我们可没说它能让每个矩阵的检查次数都降到最低。通配符、变量和 as 模式本身都不检查值。它们引入的绑定会记录下来，留给最后要执行的子句体使用。构造器模式则要等到标签匹配成功，才会把字段展开。</p>
+<p>我们知道有限数据类型有哪些构造器。匹配整数字面量和字符字面量时，需要留一条默认路径，因为只检查有限个字面量，无法穷尽它们的取值范围。字符串模式会转换成相等性检查。Double 模式也用判等原语，这样就保留了这门语言原有的浮点数比较行为，包括正零与负零相等这一点。</p>
+<p>要判断一个候选模式向量是否有用，就问：有没有一组值能匹配这个向量，却匹配不上前面任何一条计入覆盖范围的行 (<a href="bibliography.html#maranget2007">Maranget 2007</a>)？源码中无用的行就是多余的行。要是一个全由通配符组成的候选向量有用，我们就得到了一个见证，能指出匹配漏掉了哪种情形。有了守卫，覆盖分析就复杂些了，因为即使模式匹配成功，程序也可能接着尝试下一个子句。对于带守卫的行，只有当其中至少有一个守卫写的就是 <code>True</code> 时，我们的实现才把这一行计入覆盖范围。它不会试图证明任意布尔表达式恒为真。</p>
+<h3 id="one-question-two-checks"><a class="header" href="#one-question-two-checks">一个问题，两项检查</a></h3>
+<p>有个巧妙的办法，可以把两种警告都归结为同一个问题：这个模式能不能匹配到前面的模式都漏掉的值？Maranget 把这样的模式称为<em>有用的</em>模式。我们用 <code>U(P, q)</code> 表示这个问题，其中 <code>P</code> 是前面的各行，<code>q</code> 是候选模式向量。所谓见证，就是具体指出什么样的值匹配不上 <code>P</code> 中的任何一行，却能匹配上 <code>q</code> (<a href="bibliography.html#maranget2007">Maranget 2007</a>)。</p>
+<p>检查可达性时，<code>P</code> 包含当前子句之前所有计入覆盖范围的行，<code>q</code> 是当前子句的模式向量。检查是否穷尽时，<code>P</code> 包含所有计入覆盖范围的行，<code>q</code> 则是一个全由通配符组成的向量。前一问是看当前子句能不能多匹配到一些情形，后一问是看还有没有遗漏。究竟覆盖了哪些情形，得把各行合起来看。即使前面没有哪个子句能单独覆盖当前子句能匹配的全部情形，当前子句也可能不可达。</p>
+<p>来看一个函数，它有两个参数，类型分别是 <code>Maybe Bool</code> 和 <code>Bool</code>：</p>
+<pre><code class="language-fun">choose Nothing     _     = 0
+choose (Just True) _     = 1
+choose (Just _)    False = 2
+</code></pre>
+<p>先不看等式右侧，只留下两个参数所在的列：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: left">行号</th><th style="text-align: left">第一个参数</th><th style="text-align: left">第二个参数</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: left">1</td><td style="text-align: left"><code>Nothing</code></td><td style="text-align: left"><code>_</code></td></tr>
+<tr><td style="text-align: left">2</td><td style="text-align: left"><code>Just True</code></td><td style="text-align: left"><code>_</code></td></tr>
+<tr><td style="text-align: left">3</td><td style="text-align: left"><code>Just _</code></td><td style="text-align: left"><code>False</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>现在来问问，<code>(_, _)</code> 有用吗？<code>Maybe</code> 的两个构造器都出现在了第一列，我们就分别按这两个构造器做特化。按 <code>Nothing</code> 特化，去掉第 2、3 行，只剩下一个匹配第二个参数的通配符。这个分支的所有情形都已覆盖。按 <code>Just</code> 特化，则要去掉第 1 行，用这个构造器唯一的字段替换第一列：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: left">行号</th><th style="text-align: left"><code>Just</code> 里的值</th><th style="text-align: left">第二个参数</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: left">2</td><td style="text-align: left"><code>True</code></td><td style="text-align: left"><code>_</code></td></tr>
+<tr><td style="text-align: left">3</td><td style="text-align: left"><code>_</code></td><td style="text-align: left"><code>False</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>字段的值为 <code>True</code> 时，第 2 行覆盖了整个分支。这个值为 <code>False</code> 时，只剩第 3 行，它覆盖了第二个参数为 <code>False</code> 的情形。漏掉的是第二个参数为 <code>True</code> 的情形。把构造器重新套在字段外面，就得到了原来那两个参数的见证 <code>(Just False, True)</code>。补上 <code>choose (Just False) True = 3</code>，这次匹配就穷尽了所有情形。此后再添任何子句都不可达，尽管原先没有哪个子句能单独覆盖所有输入。</p>
+<h3 id="specialization-and-the-default-matrix"><a class="header" href="#specialization-and-the-default-matrix">特化与默认矩阵</a></h3>
+<p><code>usefulness.rs</code> 从矩阵的第一列着手搜索。接下来要解决什么问题，取决于选中的模式和这一列的构造器族：</p>
+<ol>
+<li><strong>候选模式是构造器模式。</strong> 对于 <code>C(p1, ..., pk)</code>，保留以 <code>C</code> 或通配符开头的行。把 <code>C</code> 换成它的各个字段，把通配符展开成 <code>k</code> 个通配符。去掉以其他构造器开头的行，对候选向量也做同样的展开。</li>
+<li><strong>候选模式是通配符，构造器族齐全。</strong> 如果这一列所属数据类型的每个构造器都出现了，就逐个按这些构造器特化。只要有一个分支判定候选向量有用，就能从中得到一个见证。</li>
+<li><strong>候选模式是通配符，构造器族不全。</strong> 搜索默认矩阵。只保留以通配符开头的行，去掉它们的第一列。如果余下的向量有用，就可以在所得见证前面补上一个未出现的构造器。处理字面量时也走这条路径，选一个第一列中没有检查过的字面量。</li>
+</ol>
+<p>当列数为零时，要区分两种情况：矩阵里一行也没有，还是至少有一个空行。如果一行也没有，就没有哪一行覆盖剩下的空向量，所以它有用。如果有空行，说明前面已经有个子句匹配了余下的所有情形，所以空向量无用。有了这几个简单的递归终止条件，搜索就能处理嵌套的构造器，而不必枚举递归数据类型的所有值。</p>
+<p>递归返回时，算法把先前剥去的每一层构造器重新套在见证的各个字段外面。因此，Fun 的 <code>useful</code> 返回的是一个可选的模式向量，而不只是一个布尔值。负责发出警告的代码可以打印出一种具体的遗漏情形，把它加入临时覆盖矩阵，再继续搜索，最多举出三个例子。</p>
+<h3 id="guards-and-the-limits-of-coverage"><a class="header" href="#guards-and-the-limits-of-coverage">守卫与覆盖分析的局限</a></h3>
+<p>带守卫的子句也可能不可达，因为前面的子句可能已经覆盖了它的模式所能匹配的全部情形。不过，通常不能把这些情形算在这个子句自己的覆盖范围内，毕竟守卫可能失败。Fun 先根据前面各行的覆盖范围检查当前行，然后才决定是否把当前行也算进去：要么这一行没有守卫，要么至少有一个守卫从语法上看就是字面量 <code>True</code>。Fun 不会去求解任意守卫表达式。因此，检查器报告有遗漏，可能只是因为它采用了这种保守的做法；而一个模式有用，也不能证明它的守卫至少能成功一次。</p>
+<p>这项分析根据类型确定构造器族，把变量当作通配符。as 模式引入的名字不影响覆盖范围。分析也不会去证明递归字段的类型确实有值。编译和检查仍是两回事。无论有没有这些警告，决策树都必须保留子句的原有顺序，守卫失败后也必须照原样继续尝试后面的子句。</p>
+<h3 id="sharing-the-decision-tree"><a class="header" href="#sharing-the-decision-tree">共享决策树中的代码</a></h3>
+<p>join point 给表达式内部的一个局部 continuation 起了个名字。共享的代码需要哪些值，就由 join point 的形参接收。每次跳转都必须传齐实参，并在尾位置转移控制权。与普通函数不同，join point 不能逃逸，也不能当作值传递。等到后面在 ANF 中用到 join point 时，我们还会看到这一区别的用处 (<a href="bibliography.html#maurer2017">Maurer et al. 2017</a>)。</p>
+<h2 id="implementation"><a class="header" href="#implementation">实现</a></h2>
+<p>编译器在内部表示矩阵的一行时，把还要匹配的模式和最终要执行的等式右侧分开存放。<code>values</code> 记录沿当前决策路径绑定的值。<code>target</code> 和 <code>params</code> 指明共享的子句体及其形参。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::{
+</span><span class="boring">    core::{self, Alt, AltCon, Expr, Id, Pat, RowBody, Type},
+</span><span class="boring">    names,
+</span><span class="boring">    session::{Session, Stop},
+</span><span class="boring">    source::Span,
+</span><span class="boring">};
+</span><span class="boring">use std::collections::BTreeMap;
+</span><span class="boring">struct Compiler&lt;'a&gt; {
+</span><span class="boring">    sess: &amp;'a mut Session,
+</span><span class="boring">    constructors: Vec&lt;core::ConDecl&gt;,
+</span><span class="boring">    truths: std::collections::BTreeSet&lt;u32&gt;,
+</span><span class="boring">}
+</span><span class="boring">impl Compiler&lt;'_&gt; {
+</span><span class="boring">    fn fresh(&amp;mut self, ty: Type) -&gt; Id {
+</span><span class="boring">        Id {
+</span><span class="boring">            name: self.sess.fresh_id("$case"),
+</span><span class="boring">            ty,
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    fn fields(&amp;self, con: &amp;crate::data::ConId, ty: &amp;Type) -&gt; Vec&lt;Type&gt; {
+</span><span class="boring">        let c = &amp;self.constructors[con.index as usize];
+</span><span class="boring">        let args = match ty {
+</span><span class="boring">            Type::Con(_, args) =&gt; args.as_slice(),
+</span><span class="boring">            Type::Bool =&gt; &amp;[],
+</span><span class="boring">            _ =&gt; unreachable!("typed data scrutinee"),
+</span><span class="boring">        };
+</span><span class="boring">        c.fields
+</span><span class="boring">            .iter()
+</span><span class="boring">            .map(|t| crate::elaborate::instantiate(t, &amp;c.parameters, args))
+</span><span class="boring">            .collect()
+</span><span class="boring">    }
+</span><span class="boring">    fn boolean(
+</span><span class="boring">        &amp;mut self,
+</span><span class="boring">        test: Expr,
+</span><span class="boring">        yes: Expr,
+</span><span class="boring">        no: Expr,
+</span><span class="boring">        result: &amp;Type,
+</span><span class="boring">    ) -&gt; Expr {
+</span><span class="boring">        let truth = self
+</span><span class="boring">            .constructors
+</span><span class="boring">            .iter()
+</span><span class="boring">            .find(|c| c.id.name == "True")
+</span><span class="boring">            .unwrap()
+</span><span class="boring">            .id
+</span><span class="boring">            .clone();
+</span><span class="boring">        Expr::Case(
+</span><span class="boring">            Box::new(test),
+</span><span class="boring">            self.fresh(Type::Bool),
+</span><span class="boring">            result.clone(),
+</span><span class="boring">            vec![
+</span><span class="boring">                Alt {
+</span><span class="boring">                    con: AltCon::Con(truth),
+</span><span class="boring">                    binders: vec![],
+</span><span class="boring">                    rhs: yes,
+</span><span class="boring">                },
+</span><span class="boring">                Alt {
+</span><span class="boring">                    con: AltCon::Default,
+</span><span class="boring">                    binders: vec![],
+</span><span class="boring">                    rhs: no,
+</span><span class="boring">                },
+</span><span class="boring">            ],
+</span><span class="boring">        )
+</span><span class="boring">    }
+</span><span class="boring">    fn group(&amp;mut self, g: core::BindGroup) -&gt; core::BindGroup {
+</span><span class="boring">        core::BindGroup {
+</span><span class="boring">            recursive: g.recursive,
+</span><span class="boring">            binds: g
+</span><span class="boring">                .binds
+</span><span class="boring">                .into_iter()
+</span><span class="boring">                .map(|mut b| {
+</span><span class="boring">                    b.rhs = Box::new(self.expr(*b.rhs));
+</span><span class="boring">                    b
+</span><span class="boring">                })
+</span><span class="boring">                .collect(),
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    fn expr(&amp;mut self, e: Expr) -&gt; Expr {
+</span><span class="boring">        match e {
+</span><span class="boring">            Expr::Match(m) =&gt; self.compile(m),
+</span><span class="boring">            Expr::Lam(i, b) =&gt; Expr::Lam(i, Box::new(self.expr(*b))),
+</span><span class="boring">            Expr::TyLam(v, b) =&gt; Expr::TyLam(v, Box::new(self.expr(*b))),
+</span><span class="boring">            Expr::TyApp(b, t) =&gt; Expr::TyApp(Box::new(self.expr(*b)), t),
+</span><span class="boring">            e @ Expr::App(..) =&gt; {
+</span><span class="boring">                let mut work = vec![Some(e)];
+</span><span class="boring">                let mut output = Vec::new();
+</span><span class="boring">                while let Some(job) = work.pop() {
+</span><span class="boring">                    match job {
+</span><span class="boring">                        Some(Expr::App(a, b)) =&gt; {
+</span><span class="boring">                            work.push(None);
+</span><span class="boring">                            work.push(Some(*b));
+</span><span class="boring">                            work.push(Some(*a));
+</span><span class="boring">                        }
+</span><span class="boring">                        Some(e) =&gt; output.push(self.expr(e)),
+</span><span class="boring">                        None =&gt; {
+</span><span class="boring">                            let b = output.pop().unwrap();
+</span><span class="boring">                            let a = output.pop().unwrap();
+</span><span class="boring">                            output
+</span><span class="boring">                                .push(Expr::App(Box::new(a), Box::new(b)));
+</span><span class="boring">                        }
+</span><span class="boring">                    }
+</span><span class="boring">                }
+</span><span class="boring">                output.pop().unwrap()
+</span><span class="boring">            }
+</span><span class="boring">            Expr::Let(g, b) =&gt; {
+</span><span class="boring">                Expr::Let(self.group(g), Box::new(self.expr(*b)))
+</span><span class="boring">            }
+</span><span class="boring">            Expr::Con(c, ts, args) =&gt; Expr::Con(
+</span><span class="boring">                c,
+</span><span class="boring">                ts,
+</span><span class="boring">                args.into_iter().map(|e| self.expr(e)).collect(),
+</span><span class="boring">            ),
+</span><span class="boring">            Expr::Prim(p, ts, args, s) =&gt; Expr::Prim(
+</span><span class="boring">                p,
+</span><span class="boring">                ts,
+</span><span class="boring">                args.into_iter().map(|e| self.expr(e)).collect(),
+</span><span class="boring">                s,
+</span><span class="boring">            ),
+</span><span class="boring">            other =&gt; other,
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    fn compile(&amp;mut self, m: core::Match) -&gt; Expr {
+</span><span class="boring">        crate::usefulness::warn(
+</span><span class="boring">            self.sess,
+</span><span class="boring">            &amp;m,
+</span><span class="boring">            &amp;self.constructors,
+</span><span class="boring">            &amp;self.truths,
+</span><span class="boring">        );
+</span><span class="boring">        let mut rows = vec![];
+</span><span class="boring">        let mut bodies = vec![];
+</span><span class="boring">        for r in m.rows {
+</span><span class="boring">            let mut params = vec![];
+</span><span class="boring">            for p in &amp;r.pats {
+</span><span class="boring">                binders(p, &amp;mut params)
+</span><span class="boring">            }
+</span><span class="boring">            let target = self.sess.fresh_id("$rhs");
+</span><span class="boring">            rows.push(Row {
+</span><span class="boring">                pats: r.pats,
+</span><span class="boring">                values: BTreeMap::new(),
+</span><span class="boring">                target: target.clone(),
+</span><span class="boring">                params: params.clone(),
+</span><span class="boring">            });
+</span><span class="boring">            bodies.push((target, params, r.locals, r.body));
+</span><span class="boring">        }
+</span><span class="boring">        let mut definitions = vec![];
+</span><span class="boring">        for (index, (target, params, locals, body)) in
+</span><span class="boring">            bodies.into_iter().enumerate().rev()
+</span><span class="boring">        {
+</span><span class="boring">            let fail = self.sess.fresh_id("$fail");
+</span><span class="boring">            let mut body = match body {
+</span><span class="boring">                RowBody::Plain(e) =&gt; self.expr(*e),
+</span><span class="boring">                RowBody::Guarded(gs) =&gt; {
+</span><span class="boring">                    let residual = self.tree(
+</span><span class="boring">                        m.scruts.clone(),
+</span><span class="boring">                        rows[index + 1..].to_vec(),
+</span><span class="boring">                        &amp;m.result,
+</span><span class="boring">                        m.span,
+</span><span class="boring">                    );
+</span><span class="boring">                    definitions.push((fail.clone(), vec![], residual));
+</span><span class="boring">                    let mut fallback =
+</span><span class="boring">                        Expr::Jump(fail.clone(), vec![], m.result.clone());
+</span><span class="boring">                    for (g, e) in gs.into_iter().rev() {
+</span><span class="boring">                        let g = self.expr(g);
+</span><span class="boring">                        let e = self.expr(e);
+</span><span class="boring">                        fallback = self.boolean(g, e, fallback, &amp;m.result)
+</span><span class="boring">                    }
+</span><span class="boring">                    fallback
+</span><span class="boring">                }
+</span><span class="boring">            };
+</span><span class="boring">            for g in locals.into_iter().rev() {
+</span><span class="boring">                body = Expr::Let(self.group(g), Box::new(body))
+</span><span class="boring">            }
+</span><span class="boring">            definitions.push((target, params, body));
+</span><span class="boring">        }
+</span><span class="boring">        let mut body = self.tree(m.scruts, rows, &amp;m.result, m.span);
+</span><span class="boring">        for (id, params, rhs) in definitions.into_iter().rev() {
+</span><span class="boring">            body = Expr::Join(id, params, Box::new(rhs), Box::new(body))
+</span><span class="boring">        }
+</span><span class="boring">        body
+</span><span class="boring">    }
+</span><span class="boring">    fn tree(
+</span><span class="boring">        &amp;mut self,
+</span><span class="boring">        scruts: Vec&lt;Id&gt;,
+</span><span class="boring">        mut rows: Vec&lt;Row&gt;,
+</span><span class="boring">        result: &amp;Type,
+</span><span class="boring">        span: Span,
+</span><span class="boring">    ) -&gt; Expr {
+</span><span class="boring">        if rows.is_empty() {
+</span><span class="boring">            return Expr::PatternFail(span, result.clone());
+</span><span class="boring">        }
+</span><span class="boring">        // Bind variables/as-patterns without copying their unique Core binders.
+</span><span class="boring">        for row in &amp;mut rows {
+</span><span class="boring">            for (p, s) in row.pats.iter_mut().zip(&amp;scruts) {
+</span><span class="boring">                loop {
+</span><span class="boring">                    match p.clone() {
+</span><span class="boring">                        Pat::Var(id) =&gt; {
+</span><span class="boring">                            row.values.insert(id.unique(), s.clone());
+</span><span class="boring">                            *p = Pat::Wild;
+</span><span class="boring">                            break;
+</span><span class="boring">                        }
+</span><span class="boring">                        Pat::As(id, inner) =&gt; {
+</span><span class="boring">                            row.values.insert(id.unique(), s.clone());
+</span><span class="boring">                            *p = *inner
+</span><span class="boring">                        }
+</span><span class="boring">                        _ =&gt; break,
+</span><span class="boring">                    }
+</span><span class="boring">                }
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        let Some(column) =
+</span><span class="boring">            rows[0].pats.iter().position(|p| !matches!(p, Pat::Wild))
+</span><span class="boring">        else {
+</span><span class="boring">            let row = &amp;rows[0];
+</span><span class="boring">            return Expr::Jump(
+</span><span class="boring">                row.target.clone(),
+</span><span class="boring">                row.params
+</span><span class="boring">                    .iter()
+</span><span class="boring">                    .map(|p| Expr::Var(row.values[&amp;p.unique()].clone()))
+</span><span class="boring">                    .collect(),
+</span><span class="boring">                result.clone(),
+</span><span class="boring">            );
+</span><span class="boring">        };
+</span><span class="boring">        let scrut = scruts[column].clone();
+</span><span class="boring">        let mut heads = vec![];
+</span><span class="boring">        for row in &amp;rows {
+</span><span class="boring">            let head = match &amp;row.pats[column] {
+</span><span class="boring">                Pat::Con(c, _) =&gt; AltCon::Con(c.clone()),
+</span><span class="boring">                Pat::Lit(l) =&gt; AltCon::Lit(l.clone()),
+</span><span class="boring">                _ =&gt; continue,
+</span><span class="boring">            };
+</span><span class="boring">            if !heads.contains(&amp;head) {
+</span><span class="boring">                heads.push(head)
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        let mut alts = vec![];
+</span><span class="boring">        for head in heads {
+</span><span class="boring">            let fields = match &amp;head {
+</span><span class="boring">                AltCon::Con(c) =&gt; self.fields(c, &amp;scrut.ty),
+</span><span class="boring">                _ =&gt; vec![],
+</span><span class="boring">            };
+</span><span class="boring">            let params = fields
+</span><span class="boring">                .into_iter()
+</span><span class="boring">                .map(|t| self.fresh(t))
+</span><span class="boring">                .collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">            let mut specialized = vec![];
+</span><span class="boring">            for mut row in rows.clone() {
+</span><span class="boring">                let p = row.pats.remove(column);
+</span><span class="boring">                let fields = match (&amp;head, p) {
+</span><span class="boring">                    (_, Pat::Wild) =&gt; vec![Pat::Wild; params.len()],
+</span><span class="boring">                    (AltCon::Con(c), Pat::Con(d, ps)) if *c == d =&gt; ps,
+</span><span class="boring">                    (AltCon::Lit(a), Pat::Lit(b)) if *a == b =&gt; vec![],
+</span><span class="boring">                    _ =&gt; continue,
+</span><span class="boring">                };
+</span><span class="boring">                row.pats.splice(column..column, fields);
+</span><span class="boring">                specialized.push(row)
+</span><span class="boring">            }
+</span><span class="boring">            let mut columns = scruts.clone();
+</span><span class="boring">            columns.splice(column..=column, params.clone());
+</span><span class="boring">            let rhs = self.tree(columns, specialized, result, span);
+</span><span class="boring">            alts.push(Alt {
+</span><span class="boring">                con: head,
+</span><span class="boring">                binders: params,
+</span><span class="boring">                rhs,
+</span><span class="boring">            });
+</span><span class="boring">        }
+</span><span class="boring">        let mut defaults = vec![];
+</span><span class="boring">        for mut row in rows {
+</span><span class="boring">            if matches!(row.pats[column], Pat::Wild) {
+</span><span class="boring">                row.pats.remove(column);
+</span><span class="boring">                defaults.push(row)
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        let mut columns = scruts;
+</span><span class="boring">        columns.remove(column);
+</span><span class="boring">        let fallback = self.tree(columns, defaults, result, span);
+</span><span class="boring">        if matches!(scrut.ty, Type::String | Type::Double) {
+</span><span class="boring">            let mut body = fallback;
+</span><span class="boring">            for alt in alts.into_iter().rev() {
+</span><span class="boring">                let AltCon::Lit(l) = alt.con else {
+</span><span class="boring">                    unreachable!()
+</span><span class="boring">                };
+</span><span class="boring">                let primitive = if matches!(scrut.ty, Type::String) {
+</span><span class="boring">                    crate::primitives::Prim::StrEq
+</span><span class="boring">                } else {
+</span><span class="boring">                    crate::primitives::Prim::DblEq
+</span><span class="boring">                };
+</span><span class="boring">                let test = Expr::Prim(
+</span><span class="boring">                    crate::ast::Op::Runtime(primitive),
+</span><span class="boring">                    vec![],
+</span><span class="boring">                    vec![Expr::Var(scrut.clone()), Expr::Lit(l)],
+</span><span class="boring">                    span,
+</span><span class="boring">                );
+</span><span class="boring">                body = self.boolean(test, alt.rhs, body, result);
+</span><span class="boring">            }
+</span><span class="boring">            body
+</span><span class="boring">        } else {
+</span><span class="boring">            alts.push(Alt {
+</span><span class="boring">                con: AltCon::Default,
+</span><span class="boring">                binders: vec![],
+</span><span class="boring">                rhs: fallback,
+</span><span class="boring">            });
+</span><span class="boring">            Expr::Case(
+</span><span class="boring">                Box::new(Expr::Var(scrut.clone())),
+</span><span class="boring">                self.fresh(scrut.ty),
+</span><span class="boring">                result.clone(),
+</span><span class="boring">                alts,
+</span><span class="boring">            )
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">fn binders(p: &amp;Pat, out: &amp;mut Vec&lt;Id&gt;) {
+</span><span class="boring">    match p {
+</span><span class="boring">        Pat::Var(i) =&gt; out.push(i.clone()),
+</span><span class="boring">        Pat::As(i, p) =&gt; {
+</span><span class="boring">            out.push(i.clone());
+</span><span class="boring">            binders(p, out)
+</span><span class="boring">        }
+</span><span class="boring">        Pat::Con(_, ps) =&gt; {
+</span><span class="boring">            for p in ps {
+</span><span class="boring">                binders(p, out)
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        _ =&gt; {}
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// Compile every nested match; generated binders come from the shared unique supply.
+</span><span class="boring">pub fn compile(
+</span><span class="boring">    sess: &amp;mut Session,
+</span><span class="boring">    mut program: core::Program,
+</span><span class="boring">) -&gt; Result&lt;core::Program, Stop&gt; {
+</span><span class="boring">    let mut compiler = Compiler {
+</span><span class="boring">        sess,
+</span><span class="boring">        constructors: program.constructors.clone(),
+</span><span class="boring">        truths: program.groups.iter().flat_map(|g| &amp;g.binds)
+</span><span class="boring">            .filter(|b| matches!(&amp;*b.rhs, Expr::Con(c, _, _) if c.name == "True"))
+</span><span class="boring">            .map(|b| b.name.unique()).collect(),
+</span><span class="boring">    };
+</span><span class="boring">    program.groups = program
+</span><span class="boring">        .groups
+</span><span class="boring">        .into_iter()
+</span><span class="boring">        .map(|g| compiler.group(g))
+</span><span class="boring">        .collect();
+</span><span class="boring">    compiler.sess.finish(program)
+</span><span class="boring">}
+</span>#[derive(Clone)]
+struct Row {
+    pats: Vec&lt;Pat&gt;,
+    values: BTreeMap&lt;u32, Id&gt;,
+    target: names::Id,
+    params: Vec&lt;Id&gt;,
+}
+<span class="boring">}</span></code></pre>
+<p>在生成各项检查之前，<code>Compiler::compile</code> 先为每个子句的等式右侧分配一个带形参的 join point。对于带守卫的子句，它还会把这个子句之后剩下的矩阵编译成另一个 join point，供守卫全部失败时使用。程序依次尝试各个守卫。如果全部失败，就跳到那里，接着匹配剩下的矩阵。这样，多个叶节点都能到达同一个子句体，不必复制代码；多个守卫失败后也能共用同一段后备代码。</p>
+<p>构造器分支绑定字段时，必须用待匹配值的实际类型实参来确定字段类型。下面这个辅助函数先查出声明，再用类型实参代换声明中的形参：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn fields(&amp;self, con: &amp;crate::data::ConId, ty: &amp;Type) -&gt; Vec&lt;Type&gt; {
+    let c = &amp;self.constructors[con.index as usize];
+    let args = match ty {
+        Type::Con(_, args) =&gt; args.as_slice(),
+        Type::Bool =&gt; &amp;[],
+        _ =&gt; unreachable!("typed data scrutinee"),
+    };
+    c.fields
+        .iter()
+        .map(|t| crate::elaborate::instantiate(t, &amp;c.parameters, args))
+        .collect()
+}
+<span class="boring">}</span></code></pre>
+<p>例如，对 <code>Maybe Int</code> 按 <code>Just</code> 特化时，绑定的字段类型是 <code>Int</code>，而不是声明中尚未实例化的类型变量。对于记录投影，这条规则同样要紧。记录投影只需匹配一个构造器。如今，编译器会把这次匹配转换成一个按标签选择的分支，用普通的 binder 绑定字段。Core Lint 会独立检查这些实例化后的类型。</p>
+<p><code>Compiler::tree</code> 递归处理矩阵。空矩阵会转换成 <code>PatternFail</code>。如果第一行没有可能匹配失败的模式，就跳到该子句的 join point，把一路上为各个 binder 收集的值传过去。否则，就根据选中的列生成一个扁平的 <code>Case</code>；遇到字符串和 Double 字面量，则生成相等性检查。两种情况下都会生成各棵特化子树和一棵默认子树。</p>
+<p>负责发出警告的编译阶段会趁原来的嵌套模式还在，用它们做分析。下面这个辅助函数负责特化，实现的正是我们刚才一步步看过的矩阵操作：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::{
+</span><span class="boring">    core::{ConDecl, Lit, Match, Pat, RowBody, Type},
+</span><span class="boring">    diagnostics::{Diagnostic, ErrorCode, Severity},
+</span><span class="boring">    session::Session,
+</span><span class="boring">};
+</span><span class="boring">fn peel(p: &amp;Pat) -&gt; &amp;Pat {
+</span><span class="boring">    if let Pat::As(_, p) = p { peel(p) } else { p }
+</span><span class="boring">}
+</span><span class="boring">fn wild(p: &amp;Pat) -&gt; bool {
+</span><span class="boring">    matches!(peel(p), Pat::Wild | Pat::Var(_))
+</span><span class="boring">}
+</span><span class="boring">fn same(a: &amp;Pat, b: &amp;Pat) -&gt; bool {
+</span><span class="boring">    match (peel(a), peel(b)) {
+</span><span class="boring">        (Pat::Con(a, _), Pat::Con(b, _)) =&gt; a == b,
+</span><span class="boring">        (Pat::Lit(Lit::Double(a)), Pat::Lit(Lit::Double(b))) =&gt; {
+</span><span class="boring">            f64::from_bits(*a) == f64::from_bits(*b)
+</span><span class="boring">        }
+</span><span class="boring">        (Pat::Lit(a), Pat::Lit(b)) =&gt; a == b,
+</span><span class="boring">        _ =&gt; false,
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">fn fields(head: &amp;Pat, ty: &amp;Type, cons: &amp;[ConDecl]) -&gt; Vec&lt;Type&gt; {
+</span><span class="boring">    match peel(head) {
+</span><span class="boring">        Pat::Con(id, _) =&gt; {
+</span><span class="boring">            let c = &amp;cons[id.index as usize];
+</span><span class="boring">            let args = match ty {
+</span><span class="boring">                Type::Con(_, args) =&gt; args.as_slice(),
+</span><span class="boring">                _ =&gt; &amp;[],
+</span><span class="boring">            };
+</span><span class="boring">            c.fields
+</span><span class="boring">                .iter()
+</span><span class="boring">                .map(|t| {
+</span><span class="boring">                    crate::elaborate::instantiate(t, &amp;c.parameters, args)
+</span><span class="boring">                })
+</span><span class="boring">                .collect()
+</span><span class="boring">        }
+</span><span class="boring">        _ =&gt; vec![],
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">fn family(ty: &amp;Type, cons: &amp;[ConDecl]) -&gt; Vec&lt;Pat&gt; {
+</span><span class="boring">    cons.iter()
+</span><span class="boring">        .filter(|c| match (&amp;c.result, ty) {
+</span><span class="boring">            (Type::Bool, Type::Bool) =&gt; true,
+</span><span class="boring">            (Type::Con(a, _), Type::Con(b, _)) =&gt; a == b,
+</span><span class="boring">            _ =&gt; false,
+</span><span class="boring">        })
+</span><span class="boring">        .map(|c| Pat::Con(c.id.clone(), vec![Pat::Wild; c.fields.len()]))
+</span><span class="boring">        .collect()
+</span><span class="boring">}
+</span><span class="boring">/// Return a witness matched by the query but not by any covering row.
+</span><span class="boring">pub fn useful(
+</span><span class="boring">    matrix: &amp;[Vec&lt;Pat&gt;],
+</span><span class="boring">    query: &amp;[Pat],
+</span><span class="boring">    types: &amp;[Type],
+</span><span class="boring">    cons: &amp;[ConDecl],
+</span><span class="boring">) -&gt; Option&lt;Vec&lt;Pat&gt;&gt; {
+</span><span class="boring">    if query.is_empty() {
+</span><span class="boring">        return matrix.is_empty().then(Vec::new);
+</span><span class="boring">    }
+</span><span class="boring">    let q = peel(&amp;query[0]);
+</span><span class="boring">    if !wild(q) {
+</span><span class="boring">        let mut ts = fields(q, &amp;types[0], cons);
+</span><span class="boring">        let n = ts.len();
+</span><span class="boring">        ts.extend_from_slice(&amp;types[1..]);
+</span><span class="boring">        let mut qs = match q {
+</span><span class="boring">            Pat::Con(_, ps) =&gt; ps.clone(),
+</span><span class="boring">            _ =&gt; vec![],
+</span><span class="boring">        };
+</span><span class="boring">        qs.extend_from_slice(&amp;query[1..]);
+</span><span class="boring">        let mut witness =
+</span><span class="boring">            useful(&amp;specialize(matrix, q, n), &amp;qs, &amp;ts, cons)?;
+</span><span class="boring">        let children = witness.drain(..n).collect();
+</span><span class="boring">        let p = match q {
+</span><span class="boring">            Pat::Con(c, _) =&gt; Pat::Con(c.clone(), children),
+</span><span class="boring">            _ =&gt; q.clone(),
+</span><span class="boring">        };
+</span><span class="boring">        witness.insert(0, p);
+</span><span class="boring">        return Some(witness);
+</span><span class="boring">    }
+</span><span class="boring">    let heads = matrix
+</span><span class="boring">        .iter()
+</span><span class="boring">        .filter(|r| !wild(&amp;r[0]))
+</span><span class="boring">        .map(|r| peel(&amp;r[0]).clone())
+</span><span class="boring">        .collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">    let all = family(&amp;types[0], cons);
+</span><span class="boring">    if !all.is_empty()
+</span><span class="boring">        &amp;&amp; all.iter().all(|h| heads.iter().any(|p| same(h, p)))
+</span><span class="boring">    {
+</span><span class="boring">        for head in all {
+</span><span class="boring">            let mut ts = fields(&amp;head, &amp;types[0], cons);
+</span><span class="boring">            let n = ts.len();
+</span><span class="boring">            ts.extend_from_slice(&amp;types[1..]);
+</span><span class="boring">            let mut qs = vec![Pat::Wild; n];
+</span><span class="boring">            qs.extend_from_slice(&amp;query[1..]);
+</span><span class="boring">            if let Some(mut w) =
+</span><span class="boring">                useful(&amp;specialize(matrix, &amp;head, n), &amp;qs, &amp;ts, cons)
+</span><span class="boring">            {
+</span><span class="boring">                let children = w.drain(..n).collect();
+</span><span class="boring">                let Pat::Con(c, _) = head else { unreachable!() };
+</span><span class="boring">                w.insert(0, Pat::Con(c, children));
+</span><span class="boring">                return Some(w);
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        None
+</span><span class="boring">    } else {
+</span><span class="boring">        let defaults = matrix
+</span><span class="boring">            .iter()
+</span><span class="boring">            .filter(|r| wild(&amp;r[0]))
+</span><span class="boring">            .map(|r| r[1..].to_vec())
+</span><span class="boring">            .collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">        let mut witness =
+</span><span class="boring">            useful(&amp;defaults, &amp;query[1..], &amp;types[1..], cons)?;
+</span><span class="boring">        let missing = all
+</span><span class="boring">            .into_iter()
+</span><span class="boring">            .find(|h| !heads.iter().any(|p| same(h, p)))
+</span><span class="boring">            .unwrap_or_else(|| {
+</span><span class="boring">                for n in 0..=heads.len() {
+</span><span class="boring">                    let p = match types[0] {
+</span><span class="boring">                        Type::Int =&gt; Pat::Lit(Lit::Int(n as i64)),
+</span><span class="boring">                        Type::Char =&gt; Pat::Lit(Lit::Char(
+</span><span class="boring">                            char::from_u32(97 + n as u32).unwrap_or('\0'),
+</span><span class="boring">                        )),
+</span><span class="boring">                        Type::String =&gt; {
+</span><span class="boring">                            Pat::Lit(Lit::String("x".repeat(n)))
+</span><span class="boring">                        }
+</span><span class="boring">                        Type::Double =&gt; {
+</span><span class="boring">                            Pat::Lit(Lit::Double((n as f64).to_bits()))
+</span><span class="boring">                        }
+</span><span class="boring">                        _ =&gt; return Pat::Wild,
+</span><span class="boring">                    };
+</span><span class="boring">                    if !heads.iter().any(|h| same(&amp;p, h)) {
+</span><span class="boring">                        return p;
+</span><span class="boring">                    }
+</span><span class="boring">                }
+</span><span class="boring">                unreachable!()
+</span><span class="boring">            });
+</span><span class="boring">        witness.insert(0, missing);
+</span><span class="boring">        Some(witness)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">fn covers(
+</span><span class="boring">    body: &amp;RowBody,
+</span><span class="boring">    truths: &amp;std::collections::BTreeSet&lt;u32&gt;,
+</span><span class="boring">) -&gt; bool {
+</span><span class="boring">    match body {
+</span><span class="boring">        RowBody::Plain(_) =&gt; true,
+</span><span class="boring">        RowBody::Guarded(gs) =&gt; gs.iter().any(|(g, _)| match g {
+</span><span class="boring">            crate::core::Expr::Con(c, _, _) =&gt; c.name == "True",
+</span><span class="boring">            crate::core::Expr::Global(id) =&gt; truths.contains(&amp;id.unique()),
+</span><span class="boring">            _ =&gt; false,
+</span><span class="boring">        }),
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">/// Warnings do not alter the decision tree; unmatched execution still fails at runtime.
+</span><span class="boring">pub fn warn(
+</span><span class="boring">    sess: &amp;mut Session,
+</span><span class="boring">    m: &amp;Match,
+</span><span class="boring">    cons: &amp;[ConDecl],
+</span><span class="boring">    truths: &amp;std::collections::BTreeSet&lt;u32&gt;,
+</span><span class="boring">) {
+</span><span class="boring">    let types = m.scruts.iter().map(|i| i.ty.clone()).collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">    let mut matrix = vec![];
+</span><span class="boring">    for (index, row) in m.rows.iter().enumerate() {
+</span><span class="boring">        if useful(&amp;matrix, &amp;row.pats, &amp;types, cons).is_none()
+</span><span class="boring">            &amp;&amp; !(index &gt; 0 &amp;&amp; m.rows[index - 1].span == row.span)
+</span><span class="boring">        {
+</span><span class="boring">            let mut d = Diagnostic::error(
+</span><span class="boring">                ErrorCode::Redundant,
+</span><span class="boring">                "clause can never match",
+</span><span class="boring">                row.span,
+</span><span class="boring">            );
+</span><span class="boring">            d.severity = Severity::Warning;
+</span><span class="boring">            sess.emit(d);
+</span><span class="boring">        }
+</span><span class="boring">        if covers(&amp;row.body, truths) {
+</span><span class="boring">            matrix.push(row.pats.clone())
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">    let mut missing = vec![];
+</span><span class="boring">    for _ in 0..3 {
+</span><span class="boring">        let Some(p) =
+</span><span class="boring">            useful(&amp;matrix, &amp;vec![Pat::Wild; types.len()], &amp;types, cons)
+</span><span class="boring">        else {
+</span><span class="boring">            break;
+</span><span class="boring">        };
+</span><span class="boring">        missing.push(
+</span><span class="boring">            p.iter()
+</span><span class="boring">                .map(ToString::to_string)
+</span><span class="boring">                .collect::&lt;Vec&lt;_&gt;&gt;()
+</span><span class="boring">                .join(" "),
+</span><span class="boring">        );
+</span><span class="boring">        matrix.push(p)
+</span><span class="boring">    }
+</span><span class="boring">    if !missing.is_empty() {
+</span><span class="boring">        let mut d = Diagnostic::error(
+</span><span class="boring">            ErrorCode::NonExhaustive,
+</span><span class="boring">            "non-exhaustive pattern match",
+</span><span class="boring">            m.span,
+</span><span class="boring">        );
+</span><span class="boring">        d.severity = Severity::Warning;
+</span><span class="boring">        d.notes.push(format!("missing: {}", missing.join("; ")));
+</span><span class="boring">        sess.emit(d)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span>fn specialize(
+    matrix: &amp;[Vec&lt;Pat&gt;],
+    head: &amp;Pat,
+    arity: usize,
+) -&gt; Vec&lt;Vec&lt;Pat&gt;&gt; {
+    matrix
+        .iter()
+        .filter_map(|row| {
+            let mut fields = if wild(&amp;row[0]) {
+                vec![Pat::Wild; arity]
+            } else if same(&amp;row[0], head) {
+                match peel(&amp;row[0]) {
+                    Pat::Con(_, ps) =&gt; ps.clone(),
+                    _ =&gt; vec![],
+                }
+            } else {
+                return None;
+            };
+            fields.extend_from_slice(&amp;row[1..]);
+            Some(fields)
+        })
+        .collect()
+}
+<span class="boring">}</span></code></pre>
+<p><code>useful</code> 在处理矩阵时，还需要候选向量和各列的类型。下面的代码反复调用它来寻找见证，并记录诊断信息：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use crate::{
+</span><span class="boring">    core::{ConDecl, Lit, Match, Pat, RowBody, Type},
+</span><span class="boring">    diagnostics::{Diagnostic, ErrorCode, Severity},
+</span><span class="boring">    session::Session,
+</span><span class="boring">};
+</span><span class="boring">fn peel(p: &amp;Pat) -&gt; &amp;Pat {
+</span><span class="boring">    if let Pat::As(_, p) = p { peel(p) } else { p }
+</span><span class="boring">}
+</span><span class="boring">fn wild(p: &amp;Pat) -&gt; bool {
+</span><span class="boring">    matches!(peel(p), Pat::Wild | Pat::Var(_))
+</span><span class="boring">}
+</span><span class="boring">fn same(a: &amp;Pat, b: &amp;Pat) -&gt; bool {
+</span><span class="boring">    match (peel(a), peel(b)) {
+</span><span class="boring">        (Pat::Con(a, _), Pat::Con(b, _)) =&gt; a == b,
+</span><span class="boring">        (Pat::Lit(Lit::Double(a)), Pat::Lit(Lit::Double(b))) =&gt; {
+</span><span class="boring">            f64::from_bits(*a) == f64::from_bits(*b)
+</span><span class="boring">        }
+</span><span class="boring">        (Pat::Lit(a), Pat::Lit(b)) =&gt; a == b,
+</span><span class="boring">        _ =&gt; false,
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">fn specialize(
+</span><span class="boring">    matrix: &amp;[Vec&lt;Pat&gt;],
+</span><span class="boring">    head: &amp;Pat,
+</span><span class="boring">    arity: usize,
+</span><span class="boring">) -&gt; Vec&lt;Vec&lt;Pat&gt;&gt; {
+</span><span class="boring">    matrix
+</span><span class="boring">        .iter()
+</span><span class="boring">        .filter_map(|row| {
+</span><span class="boring">            let mut fields = if wild(&amp;row[0]) {
+</span><span class="boring">                vec![Pat::Wild; arity]
+</span><span class="boring">            } else if same(&amp;row[0], head) {
+</span><span class="boring">                match peel(&amp;row[0]) {
+</span><span class="boring">                    Pat::Con(_, ps) =&gt; ps.clone(),
+</span><span class="boring">                    _ =&gt; vec![],
+</span><span class="boring">                }
+</span><span class="boring">            } else {
+</span><span class="boring">                return None;
+</span><span class="boring">            };
+</span><span class="boring">            fields.extend_from_slice(&amp;row[1..]);
+</span><span class="boring">            Some(fields)
+</span><span class="boring">        })
+</span><span class="boring">        .collect()
+</span><span class="boring">}
+</span><span class="boring">fn fields(head: &amp;Pat, ty: &amp;Type, cons: &amp;[ConDecl]) -&gt; Vec&lt;Type&gt; {
+</span><span class="boring">    match peel(head) {
+</span><span class="boring">        Pat::Con(id, _) =&gt; {
+</span><span class="boring">            let c = &amp;cons[id.index as usize];
+</span><span class="boring">            let args = match ty {
+</span><span class="boring">                Type::Con(_, args) =&gt; args.as_slice(),
+</span><span class="boring">                _ =&gt; &amp;[],
+</span><span class="boring">            };
+</span><span class="boring">            c.fields
+</span><span class="boring">                .iter()
+</span><span class="boring">                .map(|t| {
+</span><span class="boring">                    crate::elaborate::instantiate(t, &amp;c.parameters, args)
+</span><span class="boring">                })
+</span><span class="boring">                .collect()
+</span><span class="boring">        }
+</span><span class="boring">        _ =&gt; vec![],
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">fn family(ty: &amp;Type, cons: &amp;[ConDecl]) -&gt; Vec&lt;Pat&gt; {
+</span><span class="boring">    cons.iter()
+</span><span class="boring">        .filter(|c| match (&amp;c.result, ty) {
+</span><span class="boring">            (Type::Bool, Type::Bool) =&gt; true,
+</span><span class="boring">            (Type::Con(a, _), Type::Con(b, _)) =&gt; a == b,
+</span><span class="boring">            _ =&gt; false,
+</span><span class="boring">        })
+</span><span class="boring">        .map(|c| Pat::Con(c.id.clone(), vec![Pat::Wild; c.fields.len()]))
+</span><span class="boring">        .collect()
+</span><span class="boring">}
+</span><span class="boring">/// Return a witness matched by the query but not by any covering row.
+</span><span class="boring">pub fn useful(
+</span><span class="boring">    matrix: &amp;[Vec&lt;Pat&gt;],
+</span><span class="boring">    query: &amp;[Pat],
+</span><span class="boring">    types: &amp;[Type],
+</span><span class="boring">    cons: &amp;[ConDecl],
+</span><span class="boring">) -&gt; Option&lt;Vec&lt;Pat&gt;&gt; {
+</span><span class="boring">    if query.is_empty() {
+</span><span class="boring">        return matrix.is_empty().then(Vec::new);
+</span><span class="boring">    }
+</span><span class="boring">    let q = peel(&amp;query[0]);
+</span><span class="boring">    if !wild(q) {
+</span><span class="boring">        let mut ts = fields(q, &amp;types[0], cons);
+</span><span class="boring">        let n = ts.len();
+</span><span class="boring">        ts.extend_from_slice(&amp;types[1..]);
+</span><span class="boring">        let mut qs = match q {
+</span><span class="boring">            Pat::Con(_, ps) =&gt; ps.clone(),
+</span><span class="boring">            _ =&gt; vec![],
+</span><span class="boring">        };
+</span><span class="boring">        qs.extend_from_slice(&amp;query[1..]);
+</span><span class="boring">        let mut witness =
+</span><span class="boring">            useful(&amp;specialize(matrix, q, n), &amp;qs, &amp;ts, cons)?;
+</span><span class="boring">        let children = witness.drain(..n).collect();
+</span><span class="boring">        let p = match q {
+</span><span class="boring">            Pat::Con(c, _) =&gt; Pat::Con(c.clone(), children),
+</span><span class="boring">            _ =&gt; q.clone(),
+</span><span class="boring">        };
+</span><span class="boring">        witness.insert(0, p);
+</span><span class="boring">        return Some(witness);
+</span><span class="boring">    }
+</span><span class="boring">    let heads = matrix
+</span><span class="boring">        .iter()
+</span><span class="boring">        .filter(|r| !wild(&amp;r[0]))
+</span><span class="boring">        .map(|r| peel(&amp;r[0]).clone())
+</span><span class="boring">        .collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">    let all = family(&amp;types[0], cons);
+</span><span class="boring">    if !all.is_empty()
+</span><span class="boring">        &amp;&amp; all.iter().all(|h| heads.iter().any(|p| same(h, p)))
+</span><span class="boring">    {
+</span><span class="boring">        for head in all {
+</span><span class="boring">            let mut ts = fields(&amp;head, &amp;types[0], cons);
+</span><span class="boring">            let n = ts.len();
+</span><span class="boring">            ts.extend_from_slice(&amp;types[1..]);
+</span><span class="boring">            let mut qs = vec![Pat::Wild; n];
+</span><span class="boring">            qs.extend_from_slice(&amp;query[1..]);
+</span><span class="boring">            if let Some(mut w) =
+</span><span class="boring">                useful(&amp;specialize(matrix, &amp;head, n), &amp;qs, &amp;ts, cons)
+</span><span class="boring">            {
+</span><span class="boring">                let children = w.drain(..n).collect();
+</span><span class="boring">                let Pat::Con(c, _) = head else { unreachable!() };
+</span><span class="boring">                w.insert(0, Pat::Con(c, children));
+</span><span class="boring">                return Some(w);
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">        None
+</span><span class="boring">    } else {
+</span><span class="boring">        let defaults = matrix
+</span><span class="boring">            .iter()
+</span><span class="boring">            .filter(|r| wild(&amp;r[0]))
+</span><span class="boring">            .map(|r| r[1..].to_vec())
+</span><span class="boring">            .collect::&lt;Vec&lt;_&gt;&gt;();
+</span><span class="boring">        let mut witness =
+</span><span class="boring">            useful(&amp;defaults, &amp;query[1..], &amp;types[1..], cons)?;
+</span><span class="boring">        let missing = all
+</span><span class="boring">            .into_iter()
+</span><span class="boring">            .find(|h| !heads.iter().any(|p| same(h, p)))
+</span><span class="boring">            .unwrap_or_else(|| {
+</span><span class="boring">                for n in 0..=heads.len() {
+</span><span class="boring">                    let p = match types[0] {
+</span><span class="boring">                        Type::Int =&gt; Pat::Lit(Lit::Int(n as i64)),
+</span><span class="boring">                        Type::Char =&gt; Pat::Lit(Lit::Char(
+</span><span class="boring">                            char::from_u32(97 + n as u32).unwrap_or('\0'),
+</span><span class="boring">                        )),
+</span><span class="boring">                        Type::String =&gt; {
+</span><span class="boring">                            Pat::Lit(Lit::String("x".repeat(n)))
+</span><span class="boring">                        }
+</span><span class="boring">                        Type::Double =&gt; {
+</span><span class="boring">                            Pat::Lit(Lit::Double((n as f64).to_bits()))
+</span><span class="boring">                        }
+</span><span class="boring">                        _ =&gt; return Pat::Wild,
+</span><span class="boring">                    };
+</span><span class="boring">                    if !heads.iter().any(|h| same(&amp;p, h)) {
+</span><span class="boring">                        return p;
+</span><span class="boring">                    }
+</span><span class="boring">                }
+</span><span class="boring">                unreachable!()
+</span><span class="boring">            });
+</span><span class="boring">        witness.insert(0, missing);
+</span><span class="boring">        Some(witness)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">fn covers(
+</span><span class="boring">    body: &amp;RowBody,
+</span><span class="boring">    truths: &amp;std::collections::BTreeSet&lt;u32&gt;,
+</span><span class="boring">) -&gt; bool {
+</span><span class="boring">    match body {
+</span><span class="boring">        RowBody::Plain(_) =&gt; true,
+</span><span class="boring">        RowBody::Guarded(gs) =&gt; gs.iter().any(|(g, _)| match g {
+</span><span class="boring">            crate::core::Expr::Con(c, _, _) =&gt; c.name == "True",
+</span><span class="boring">            crate::core::Expr::Global(id) =&gt; truths.contains(&amp;id.unique()),
+</span><span class="boring">            _ =&gt; false,
+</span><span class="boring">        }),
+</span><span class="boring">    }
+</span><span class="boring">}
+</span>/// Warnings do not alter the decision tree; unmatched execution still fails at runtime.
+pub fn warn(
+    sess: &amp;mut Session,
+    m: &amp;Match,
+    cons: &amp;[ConDecl],
+    truths: &amp;std::collections::BTreeSet&lt;u32&gt;,
+) {
+    let types = m.scruts.iter().map(|i| i.ty.clone()).collect::&lt;Vec&lt;_&gt;&gt;();
+    let mut matrix = vec![];
+    for (index, row) in m.rows.iter().enumerate() {
+        if useful(&amp;matrix, &amp;row.pats, &amp;types, cons).is_none()
+            &amp;&amp; !(index &gt; 0 &amp;&amp; m.rows[index - 1].span == row.span)
+        {
+            let mut d = Diagnostic::error(
+                ErrorCode::Redundant,
+                "clause can never match",
+                row.span,
+            );
+            d.severity = Severity::Warning;
+            sess.emit(d);
+        }
+        if covers(&amp;row.body, truths) {
+            matrix.push(row.pats.clone())
+        }
+    }
+    let mut missing = vec![];
+    for _ in 0..3 {
+        let Some(p) =
+            useful(&amp;matrix, &amp;vec![Pat::Wild; types.len()], &amp;types, cons)
+        else {
+            break;
+        };
+        missing.push(
+            p.iter()
+                .map(ToString::to_string)
+                .collect::&lt;Vec&lt;_&gt;&gt;()
+                .join(" "),
+        );
+        matrix.push(p)
+    }
+    if !missing.is_empty() {
+        let mut d = Diagnostic::error(
+            ErrorCode::NonExhaustive,
+            "non-exhaustive pattern match",
+            m.span,
+        );
+        d.severity = Severity::Warning;
+        d.notes.push(format!("missing: {}", missing.join("; ")));
+        sess.emit(d)
+    }
+}
+<span class="boring">}</span></code></pre>
+<p>编译器为 do 中的模式生成的后备行，与原模式共用同一个源码区间。诊断阶段遇到这样相邻的两行时，不会因为自动生成的后备行多余而发出警告，但仍会对源码中的多余子句发出警告。运行时走哪个分支，不由警告分析决定。即使警告出了错，也绝不能悄悄改变程序的求值行为。</p>
+<p>现在，Core Lint 会检查各分支是否已展开为扁平形式、构造器字段的类型是否正确、binder 是否全局唯一，以及传给 join point 的实参类型和个数是否正确。相对于目标 join point，跳转必须处在尾位置。一旦进入非尾位置的子表达式，就要清空当前可用的外层 join point 集合。不过，子表达式可以建立自己的局部 join point。Core 解释器用一个显式的向量存放求值帧和返回帧。执行源程序中的函数调用时，解释器只需换掉当前表达式和环境，不必在 Rust 中递归调用。执行跳转时，解释器会逐帧退栈，直到找到按词法作用域确定的目标 join point，再把控制权交给它的代码体。闭包通过稳定的索引借用代码，所以调用函数时不必克隆它的语法树。销毁构造器值和环境时也用工作表，以免释放长列表时栈溢出。测试会在 256 KiB 的宿主栈上执行非尾递归调用并回收列表。</p>
+<p>保存下来的各个环境共享一棵不可变的平衡树。捕获作用域只需复制一个 <code>Rc</code>，添加绑定也只需复制查找路径上的节点。<code>env.rs</code> 用一个工作向量来完成更新。这样一来，即使作用域越来越大，解释器也不必每次保存 continuation 时都把整个作用域复制一遍。递归闭包通过索引引用由抽象机持有的闭包组，因此每次调用都能复用这个组，又不会形成引用计数环。</p>
+<h2 id="running-it"><a class="header" href="#running-it">运行示例</a></h2>
+<pre><code class="language-text">$ cd crates/ch16_match
+$ cargo run -q -- run tests/programs/match/guard-fallback.fun --lint
+42
+$ cargo run -q -- dump --pass=types tests/programs/match/guard-fallback.fun
+main : IO ()
+</code></pre>
+<p>要看转换本身，先用 <code>--pass=core</code>，再用 <code>--pass=match</code>，分别导出同一个文件的中间表示。前一份中间表示还保留着嵌套的 <code>Match</code>，在后一份里就能看到扁平的 <code>Case</code>、等式右侧的 join point，以及守卫失败时的跳转了。导出的内容包括 Prelude，所以要是想一次只研究一棵决策树，不妨看看 <code>tests/matches.rs</code> 里那些不带 Prelude 的小例子。</p>
+<p>我们在编译模式匹配之前和之后各执行一次匹配，以此检查转换是否正确。覆盖分析得另行检查。对于小规模的布尔模式，我们可以枚举所有可能的输入，把直接算出来的答案与有用性算法的结果相比较。这样能查出的错误，和运行时走错分支是两回事。</p>
+<h2 id="exercises"><a class="header" href="#exercises">练习</a></h2>
+<ol>
+<li><strong>入门</strong> 画出示例的决策树，标明守卫失败后跳到哪里。</li>
+<li><strong>进阶</strong> 在一个构造器子句前面加一个通配符子句。先预测检查器会指出哪个子句多余，再运行检查器。</li>
+<li><strong>进阶</strong> 取一个两列的矩阵，第一行的第一个模式是变量，第二个模式是构造器模式。对这个矩阵做特化。</li>
+<li><strong>挑战</strong> 复制一份代码做实验，改一改选择列的启发式规则。保持用于对比编译前后执行结果的整套测试用例不变，比较不同规则生成的决策树的大小。</li>
+<li><strong>挑战</strong> 构造一段不合规则的 Core，让它从非尾位置的表达式跳到外层 join point，解释这样做会丢掉哪个 continuation。</li>
+</ol>
+<h2 id="further-reading"><a class="header" href="#further-reading">延伸阅读</a></h2>
+<ul>
+<li><strong>Compiling Pattern Matching to Good Decision Trees</strong> (<a href="bibliography.html#maranget2008">Maranget 2008</a>)。这篇论文介绍了我们采用的编译方案：把子句矩阵转换成一棵决策树，沿任何一条路径都不会检查同一个子项两次。</li>
+<li><strong>Warnings for Pattern Matching</strong> (<a href="bibliography.html#maranget2007">Maranget 2007</a>)。这篇论文定义了我们为两种警告采用的有用性算法，用来判断一个模式能否匹配到前面各行都漏掉的值。</li>
+<li><strong>Compiling without Continuations</strong> (<a href="bibliography.html#maurer2017">Maurer et al. 2017</a>)。这篇论文提出了在有类型的函数式中间语言中表示 join point 的方法，并建立了相应的理论。有了 join point，模式匹配的多个分支就能共享同一段代码，而不必分配闭包。</li>
+<li><strong>Haskell 2010 Language Report</strong> (<a href="bibliography.html#haskell2010">Simon Marlow 2010</a>)，第 3.17 节。这一节定义了我们的决策树必须保留的语义，规定了尝试各个分支和守卫的顺序。</li>
+<li><strong><a href="https://github.com/sdiehl/patternkit">Patternkit</a></strong>。这个库用 Rust 独立实现了同一套矩阵算法，可用于任意语法树。</li>
+</ul>
+<footer>
+<a href="https://sdiehl.github.io/write-you-a-haskell/">Write You a Haskell</a> ·
+Stephen Diehl 著 · 简体中文版。译自
+<a href="https://github.com/sdiehl/write-you-a-haskell/tree/51b8b27d8869f4e9ffe2638eadd2527576faa3e1">英文版 51b8b27</a>，
+翻译了正文、图表和附录，调整了中文排版。正文与原图及其译文遵循
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，
+代码遵循 <a href="https://github.com/sdiehl/write-you-a-haskell/blob/51b8b27/LICENSE">MIT 许可</a>。
+</footer>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="ch15-io.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="ch17-prelude.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="ch15-io.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="ch17-prelude.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-c22b7243.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="theme/fun-highlight-67fddf5e.js"></script>
+        <script src="theme/zh-CN-b6cdac29.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

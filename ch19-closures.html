@@ -1,0 +1,617 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>闭包转换 - Write You a Haskell · 简体中文版</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-0392ca55.css">
+        <link rel="stylesheet" href="css/chrome-fc474251.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/book-17310be9.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-a8c8901a.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-42e68f52.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Write You a Haskell · 简体中文版</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/sep2/write-you-a-haskell/tree/zh-CN" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="chapter-19-closure-conversion"><a class="header" href="#chapter-19-closure-conversion">第 19 章　闭包转换</a></h1>
+<blockquote>
+<p><strong>新增文件</strong></p>
+<ul>
+<li><code>src/closure.rs</code></li>
+<li><code>src/flat.rs</code></li>
+<li><code>src/flat_machine.rs</code></li>
+<li><code>src/flat_lint.rs</code></li>
+</ul>
+<p><strong>修改的文件</strong></p>
+<ul>
+<li><code>src/lib.rs</code></li>
+<li><code>src/main.rs</code></li>
+</ul>
+</blockquote>
+<h2 id="motivation"><a class="header" href="#motivation">本章要解决的问题</a></h2>
+<p>一次调用结束了，它创建的函数却可能还要继续用。在 Fun 里，这样的程序很容易写，可它给我们的后端留下了一个问题：当初那次调用里的变量，现在存在哪儿呢？</p>
+<p>我们的解释器是这样解决的：给每个函数都存一份环境。现在，我们要把同样的做法显式写进编译后的程序里。每个 lambda 都变成一个函数，放进全程序共用的函数表里。函数要用到外围作用域里的哪些值，它的闭包就带上哪些值。</p>
+<p>我们还得想清楚怎么调用这些函数。知道调用目标时，我们可以直接调用它。要是函数是作为实参传进来的，或是另一次调用返回的，我们就得查看它的闭包。部分应用又带来了一种有意思的情形。在着手安排这些对象在本机内存中的布局之前，我们先用 Flat 解释器模拟这一切。</p>
+<h2 id="the-language-now"><a class="header" href="#the-language-now">现在能写些什么</a></h2>
+<p>我们来返回一个局部函数，让它记住一个布尔值。</p>
+<pre><code class="language-fun">make flag = let { pick x = if flag then x else False; } in pick
+
+main = print (make True False)
+</code></pre>
+<p>这里的局部绑定把两个 lambda 隔开了，所以 <code>pick</code> 需要一个显式的环境来保存捕获的值。<code>make True</code> 一返回，这次调用就结束了，可 <code>pick</code> 还得用那个 <code>True</code>。我们不能把它留在那次调用原先占用的存储空间里。现在默认使用 <code>--engine=flat</code>，你仍然可以选择 Core 或 ANF。</p>
+<p>闭包环境是编译器创建的存储空间。源语言并没有因此多出可变字段或引用操作。这里引入的修改操作只有一种：在用户代码能看到同一递归绑定组中的各个闭包之前，初始化它们的捕获槽。</p>
+<h2 id="theory"><a class="header" href="#theory">原理</a></h2>
+<p>除了自身的形参，lambda 还需要用到哪些值？自由变量分析会找出这些值。程序可以直接访问全局变量，不必在局部环境里为它们留出捕获槽。闭包转换会给其余每个自由变量分配一个固定的槽位。构造闭包时，我们把变量的值存进相应的槽位。提升后的函数原先按词法作用域访问这些变量的地方，现在都改为从环境中读取相应槽位的值。</p>
+<p>拿刚才的例子来说，我们可以用下面的简写来说明转换后各部分的样子。</p>
+<pre><code class="language-text">pick_code(env, x) =
+  let flag = env[0]
+  if flag then x else False
+
+make(flag) = closure(pick_code, [flag])
+</code></pre>
+<p>调用 <code>make True</code> 时，我们把 <code>True</code> 存进新环境的第 0 号槽。用 <code>False</code> 调用返回的函数时，我们就把那个环境和实参一起传给 <code>pick_code</code>。从第 0 号槽读出来的是 <code>True</code>，所以结果是 <code>False</code>。再调用一次 <code>make False</code>，用的还是同一份代码，却有了自己的一份环境。这就是为什么单凭代码地址还不足以表示这些函数。</p>
+<p>闭包转换和 lambda 提升是两种相关却不同的做法。闭包转换把捕获的值打包放进环境里。只要调用点允许，lambda 提升则可以把这些值改作函数的显式形参 (<a href="bibliography.html#appel1992">Appel 1992</a>)。本章对所有局部函数都采用同一种环境机制，即使函数不逃逸也不例外。至于可选的 lambda 提升，我们留待以后再做。调用局部函数时，如果目标已知，我们仍然可以绕过通用的 apply 机制，显式传入环境。</p>
+<p>已有的 <code>capture-return.fun</code> 示例走的是另一条路。其中相邻的 lambda 在转换成 ANF 时合并了。传给 <code>make</code> 的实参不够时，已经传入的字典和整数就保存在一个 PAP 里。我们仍然把值留到以后再用，不过这回保存的是已经传入的实参，而不是自由变量。来看看调用协议怎么处理这种情形。</p>
+<p>调用源程序里的函数时，我们可以分几次给它传入实参。可提升后的机器函数要求实参数量固定。怎么才能让两者相容呢？</p>
+<p>假设函数的语法元数是 <code>n</code>。如果手头的实参不够，我们就把它们保存在一个<em>部分应用</em>（简称 PAP）里。如果正好有 <code>n</code> 个实参，就进入函数。如果实参更多，就先用 <code>n</code> 个实参调用它，再用剩下的实参调用它返回的函数。这就是 eval/apply 协议的缩影 (<a href="bibliography.html#marlow2004">Marlow and Peyton Jones 2004</a>)。现在，一套调用机制就能处理这三种情形了。</p>
+<p>相互递归给我们出了道先有鸡还是先有蛋的难题。要是 <code>even</code> 捕获了 <code>odd</code>，<code>odd</code> 又捕获了 <code>even</code>，我们能先构造哪个闭包呢？我们先给两个闭包都分配好空间，在捕获槽里放上占位值，等两个地址都有了，再把槽填好。初始化完成之前，源程序里的代码无从调用这两个闭包。正因为我们只允许递归绑定函数，才能这么做，而不必试着对一个还没构造完的递归值求值。</p>
+<h2 id="implementation"><a class="header" href="#implementation">实现</a></h2>
+<h3 id="the-flat-grammar"><a class="header" href="#the-flat-grammar">Flat 的文法</a></h3>
+<p>Flat 保留了 ANF 显式写出的控制流，不过现在函数都放在一张单独的函数表里。可执行代码中不再出现 lambda 表达式。原先写 lambda 的地方，现在改为分配一个闭包，指明提升后的函数，并存下它捕获的值。</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:12em;vertical-align:-5.75em;"></span><span class="mord"><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:6.25em;"><span style="top:-8.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">e</span></span></span><span style="top:-6.91em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:-5.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:-3.91em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:-0.91em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:0.59em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:2.09em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:5.75em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:6.25em;"><span style="top:-8.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">let</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">r</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">in</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">e</span></span></span><span style="top:-6.91em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">case</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">of</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mopen">{</span><span class="mord overline"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.03588em;">q</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord overline"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">x</span></span></span><span style="top:-3.5506em;"><span class="pstrut" style="height:3em;"></span><span class="overline-line" style="border-bottom-width:0.04em;"></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">e</span></span></span><span style="top:-3.7506em;"><span class="pstrut" style="height:3em;"></span><span class="overline-line" style="border-bottom-width:0.04em;"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1944em;"><span></span></span></span></span></span><span class="mclose">}</span></span></span><span style="top:-5.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">join</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span><span class="mopen">(</span><span class="mord overline"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">x</span></span></span><span style="top:-3.5506em;"><span class="pstrut" style="height:3em;"></span><span class="overline-line" style="border-bottom-width:0.04em;"></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">in</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.91em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">jump</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span><span class="mopen">(</span><span class="mord overline"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span><span style="top:-3.5506em;"><span class="pstrut" style="height:3em;"></span><span class="overline-line" style="border-bottom-width:0.04em;"></span></span></span></span></span></span><span class="mclose">)</span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">return</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">a</span></span></span><span style="top:-0.91em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">tail</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span><span class="mopen">[</span><span class="mord mathnormal">ρ</span><span class="mclose">]</span><span class="mopen">(</span><span class="mord overline"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span><span style="top:-3.5506em;"><span class="pstrut" style="height:3em;"></span><span class="overline-line" style="border-bottom-width:0.04em;"></span></span></span></span></span></span><span class="mclose">)</span></span></span><span style="top:0.59em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">tailapply</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">a</span><span class="mopen">(</span><span class="mord overline"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span><span style="top:-3.5506em;"><span class="pstrut" style="height:3em;"></span><span class="overline-line" style="border-bottom-width:0.04em;"></span></span></span></span></span></span><span class="mclose">)</span></span></span><span style="top:2.09em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord text"><span class="mord">fail</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">s</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:5.75em;"><span></span></span></span></span></span><span class="arraycolsep" style="width:1em;"></span><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:6.25em;"><span style="top:-8.25em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-6.75em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-5.25em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-3.75em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-2.25em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-0.75em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:0.75em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:2.25em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:5.75em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:6.25em;"><span style="top:-8.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">严格求值的绑定</span></span></span></span><span style="top:-6.91em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">根据原子选择分支</span></span></span></span><span style="top:-5.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">局部</span><span class="mord"> continuation</span></span></span></span><span style="top:-3.91em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">跳转到</span><span class="mord"> join point</span></span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">返回一个值</span></span></span></span><span style="top:-0.91em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">目标已知的尾调用</span></span></span></span><span style="top:0.59em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">目标未知的尾调用</span></span></span></span><span style="top:2.09em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">匹配失败，源码区间为</span><span class="mord"> </span></span><span class="mord mathnormal">s</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:5.75em;"><span></span></span></span></span></span></span></span></span></span></span></span></p>
+<p>我们沿用 ANF 的记法：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 表示原子，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span></span></span></span> 表示 join point 的名字，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.03588em;">q</span></span></span></span> 表示分支标签，上横线表示序列。名字 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span></span></span></span> 标识一个提升后的函数。环境操作数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span></span></span></span> 如果给出，就必须是一个原子，也可以省略。调用目标已知时，调用指令直接指明要执行的代码。目标未知时，就得查看闭包或 PAP，才能知道下一步该怎么做。</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:16.5em;vertical-align:-8em;"></span><span class="mord"><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:8.5em;"><span style="top:-10.66em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span><span style="top:-9.16em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">ρ</span></span></span><span style="top:-7.66em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.02778em;">r</span></span></span><span style="top:-6.16em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:-4.66em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:-3.16em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:-1.66em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:-0.16em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:1.34em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:2.84em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span><span style="top:4.34em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:8em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:8.5em;"><span style="top:-10.66em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.03588em;">g</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">ℓ</span></span></span><span style="top:-9.16em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">none</span></span></span></span><span style="top:-7.66em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">a</span></span></span><span style="top:-6.16em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">call</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span><span class="mopen">[</span><span class="mord mathnormal">ρ</span><span class="mclose">]</span><span class="mopen">(</span><span class="mord overline"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span><span style="top:-3.5506em;"><span class="pstrut" style="height:3em;"></span><span class="overline-line" style="border-bottom-width:0.04em;"></span></span></span></span></span></span><span class="mclose">)</span></span></span><span style="top:-4.66em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">apply</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">a</span><span class="mopen">(</span><span class="mord overline"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span><span style="top:-3.5506em;"><span class="pstrut" style="height:3em;"></span><span class="overline-line" style="border-bottom-width:0.04em;"></span></span></span></span></span></span><span class="mclose">)</span></span></span><span style="top:-3.16em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">con</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">K</span><span class="mopen">(</span><span class="mord overline"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span><span style="top:-3.5506em;"><span class="pstrut" style="height:3em;"></span><span class="overline-line" style="border-bottom-width:0.04em;"></span></span></span></span></span></span><span class="mclose">)</span></span></span><span style="top:-1.66em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">closure</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span><span class="mopen">[</span><span class="mord overline"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span><span style="top:-3.5506em;"><span class="pstrut" style="height:3em;"></span><span class="overline-line" style="border-bottom-width:0.04em;"></span></span></span></span></span></span><span class="mclose">]</span></span></span><span style="top:-0.16em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">env</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">x</span><span class="mopen">[</span><span class="mord mathnormal">i</span><span class="mclose">]</span></span></span><span style="top:1.34em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">field</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">a</span><span class="mopen">[</span><span class="mord mathnormal">i</span><span class="mclose">]</span></span></span><span style="top:2.84em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">p</span><span class="mopen">(</span><span class="mord overline"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span><span style="top:-3.5506em;"><span class="pstrut" style="height:3em;"></span><span class="overline-line" style="border-bottom-width:0.04em;"></span></span></span></span></span></span><span class="mclose">)</span></span></span><span style="top:4.34em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord text"><span class="mord">patch</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">a</span><span class="mopen">[</span><span class="mord mathnormal">i</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:8em;"><span></span></span></span></span></span><span class="arraycolsep" style="width:1em;"></span><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:8.5em;"><span style="top:-10.5em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-9em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-7.5em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-6em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-4.5em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-1.5em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:0em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:1.5em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:3em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:4.5em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"><span class="mspace" style="margin-right:1em;"></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:8em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:8.5em;"><span style="top:-10.66em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">局部变量、全局引用或字面量</span></span></span></span><span style="top:-9.16em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">可选的环境</span></span></span></span><span style="top:-7.66em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">原子</span></span></span></span><span style="top:-6.16em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">目标已知的调用</span></span></span></span><span style="top:-4.66em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">目标未知的调用</span></span></span></span><span style="top:-3.16em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">为构造器分配空间</span></span></span></span><span style="top:-1.66em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">为闭包分配空间</span></span></span></span><span style="top:-0.16em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">读取捕获的值</span></span></span></span><span style="top:1.34em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">读取构造器字段</span></span></span></span><span style="top:2.84em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">原语操作</span></span></span></span><span style="top:4.34em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord cjk_fallback">填入闭包捕获的值</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:8em;"><span></span></span></span></span></span></span></span></span></span></span></span></p>
+<p>这里，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">K</span></span></span></span> 是构造器，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span> 是原语，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 是槽位索引。原语的源码区间省略了。<code>patch</code> 是把递归闭包连接起来时用的内部操作，并不意味着 Fun 程序也能使用可变状态。ANF 里的 <code>LetRec</code> 已经不见了，取而代之的是先分配空间，再回填槽位。</p>
+<h3 id="lifted-functions-and-calls"><a class="header" href="#lifted-functions-and-calls">提升后的函数与调用</a></h3>
+<p>Flat IR 的可执行代码中不再有 lambda 表达式。对于每个提升后的函数，Flat 都记录了它的形参、可选的环境形参、函数体，以及按顺序排列的捕获列表：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">pub use crate::anf::{Atom, Var};
+</span><span class="boring">use crate::{
+</span><span class="boring">    ast::Op,
+</span><span class="boring">    core::{self, AltCon},
+</span><span class="boring">    data::ConId,
+</span><span class="boring">    source::Span,
+</span><span class="boring">};
+</span><span class="boring">use std::rc::Rc;
+</span><span class="boring">#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+</span><span class="boring">/// An index into this program's lifted function table.
+</span><span class="boring">pub struct FuncId(pub u32);
+</span><span class="boring">pub type Body = Rc&lt;Flat&gt;;
+</span><span class="boring">#[derive(Clone, Debug)]
+</span><span class="boring">/// Function globals are installed before ordered strict value initializers run.
+</span><span class="boring">pub struct GlobalInit {
+</span><span class="boring">    pub name: Var,
+</span><span class="boring">    pub function: Option&lt;FuncId&gt;,
+</span><span class="boring">    pub body: Body,
+</span><span class="boring">}
+</span><span class="boring">#[derive(Clone, Debug)]
+</span><span class="boring">pub struct Program {
+</span><span class="boring">    pub funcs: Vec&lt;Func&gt;,
+</span><span class="boring">    pub globals: Vec&lt;GlobalInit&gt;,
+</span><span class="boring">    pub metadata: core::Program,
+</span><span class="boring">}
+</span><span class="boring">#[derive(Clone, Debug)]
+</span><span class="boring">/// PatchClosure is a compiler-only operation used after all letrec allocations.
+</span><span class="boring">pub enum Rhs {
+</span><span class="boring">    Atom(Atom),
+</span><span class="boring">    CallKnown(FuncId, Option&lt;Atom&gt;, Vec&lt;Atom&gt;),
+</span><span class="boring">    CallUnknown(Atom, Vec&lt;Atom&gt;),
+</span><span class="boring">    AllocCon(ConId, Vec&lt;Atom&gt;),
+</span><span class="boring">    AllocClosure(FuncId, Vec&lt;Atom&gt;),
+</span><span class="boring">    EnvField(Var, u32),
+</span><span class="boring">    Field(Atom, u32),
+</span><span class="boring">    Prim(Op, Vec&lt;Atom&gt;, Span),
+</span><span class="boring">    PatchClosure(Atom, u32, Atom),
+</span><span class="boring">}
+</span><span class="boring">#[derive(Clone, Debug)]
+</span><span class="boring">/// Control transfers are explicit and joins remain local to each function.
+</span><span class="boring">pub enum Flat {
+</span><span class="boring">    Let(Var, Rhs, Body),
+</span><span class="boring">    Case(Atom, Vec&lt;(AltCon, Vec&lt;Var&gt;, Body)&gt;),
+</span><span class="boring">    Join(Var, Vec&lt;Var&gt;, Body, Body),
+</span><span class="boring">    Jump(Var, Vec&lt;Atom&gt;),
+</span><span class="boring">    Ret(Atom),
+</span><span class="boring">    TailCallKnown(FuncId, Option&lt;Atom&gt;, Vec&lt;Atom&gt;),
+</span><span class="boring">    TailCallUnknown(Atom, Vec&lt;Atom&gt;),
+</span><span class="boring">    Fail(Span),
+</span><span class="boring">}
+</span><span class="boring">impl std::fmt::Display for FuncId {
+</span><span class="boring">    fn fmt(&amp;self, f: &amp;mut std::fmt::Formatter&lt;'_&gt;) -&gt; std::fmt::Result {
+</span><span class="boring">        write!(f, "f{}", self.0)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">fn list&lt;T: std::fmt::Display&gt;(xs: &amp;[T]) -&gt; String {
+</span><span class="boring">    xs.iter()
+</span><span class="boring">        .map(ToString::to_string)
+</span><span class="boring">        .collect::&lt;Vec&lt;_&gt;&gt;()
+</span><span class="boring">        .join(", ")
+</span><span class="boring">}
+</span><span class="boring">impl std::fmt::Display for Rhs {
+</span><span class="boring">    fn fmt(&amp;self, f: &amp;mut std::fmt::Formatter&lt;'_&gt;) -&gt; std::fmt::Result {
+</span><span class="boring">        match self {
+</span><span class="boring">            Self::Atom(a) =&gt; write!(f, "{a}"),
+</span><span class="boring">            Self::CallKnown(id, env, args) =&gt; write!(
+</span><span class="boring">                f,
+</span><span class="boring">                "call {id}[{}]({})",
+</span><span class="boring">                env.as_ref().map(ToString::to_string).unwrap_or_default(),
+</span><span class="boring">                list(args)
+</span><span class="boring">            ),
+</span><span class="boring">            Self::CallUnknown(a, args) =&gt; {
+</span><span class="boring">                write!(f, "apply {a}({})", list(args))
+</span><span class="boring">            }
+</span><span class="boring">            Self::AllocCon(c, args) =&gt; {
+</span><span class="boring">                write!(f, "{}({})", c.name, list(args))
+</span><span class="boring">            }
+</span><span class="boring">            Self::AllocClosure(id, args) =&gt; {
+</span><span class="boring">                write!(f, "closure {id}[{}]", list(args))
+</span><span class="boring">            }
+</span><span class="boring">            Self::EnvField(v, i) =&gt; write!(f, "env {v}[{i}]"),
+</span><span class="boring">            Self::Field(a, i) =&gt; write!(f, "field {a}[{i}]"),
+</span><span class="boring">            Self::Prim(p, args, _) =&gt; {
+</span><span class="boring">                write!(f, "{}({})", p.text(), list(args))
+</span><span class="boring">            }
+</span><span class="boring">            Self::PatchClosure(a, i, v) =&gt; {
+</span><span class="boring">                write!(f, "patch {a}[{i}] = {v}")
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">impl std::fmt::Display for Flat {
+</span><span class="boring">    fn fmt(&amp;self, f: &amp;mut std::fmt::Formatter&lt;'_&gt;) -&gt; std::fmt::Result {
+</span><span class="boring">        match self {
+</span><span class="boring">            Self::Let(v, r, b) =&gt; write!(f, "let {v} = {r};\n{b}"),
+</span><span class="boring">            Self::Join(j, ps, b, r) =&gt; {
+</span><span class="boring">                write!(f, "join {j}({}) = {{ {b} }};\n{r}", list(ps))
+</span><span class="boring">            }
+</span><span class="boring">            Self::Jump(j, args) =&gt; write!(f, "jump {j}({})", list(args)),
+</span><span class="boring">            Self::Ret(a) =&gt; write!(f, "return {a}"),
+</span><span class="boring">            Self::TailCallKnown(id, env, args) =&gt; write!(
+</span><span class="boring">                f,
+</span><span class="boring">                "tail {id}[{}]({})",
+</span><span class="boring">                env.as_ref().map(ToString::to_string).unwrap_or_default(),
+</span><span class="boring">                list(args)
+</span><span class="boring">            ),
+</span><span class="boring">            Self::TailCallUnknown(a, args) =&gt; {
+</span><span class="boring">                write!(f, "tail-apply {a}({})", list(args))
+</span><span class="boring">            }
+</span><span class="boring">            Self::Fail(s) =&gt; write!(f, "fail {s:?}"),
+</span><span class="boring">            Self::Case(a, alts) =&gt; {
+</span><span class="boring">                writeln!(f, "case {a} {{")?;
+</span><span class="boring">                for (c, ps, b) in alts {
+</span><span class="boring">                    let head = match c {
+</span><span class="boring">                        AltCon::Con(c) =&gt; c.name.clone(),
+</span><span class="boring">                        AltCon::Lit(l) =&gt; l.to_string(),
+</span><span class="boring">                        AltCon::Default =&gt; "_".into(),
+</span><span class="boring">                    };
+</span><span class="boring">                    writeln!(f, "{head}({}) -&gt; {{ {b} }}", list(ps))?;
+</span><span class="boring">                }
+</span><span class="boring">                write!(f, "}}")
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">}
+</span>#[derive(Clone, Debug)]
+/// Only lifted local lambdas receive an environment parameter.
+pub struct Func {
+    pub name: FuncId,
+    pub source: Var,
+    pub env: Option&lt;Var&gt;,
+    pub params: Vec&lt;Var&gt;,
+    pub body: Body,
+    pub captures: Vec&lt;Var&gt;,
+}
+<span class="boring">}</span></code></pre>
+<p><code>closure::convert</code> 收集 lambda 定义，计算自由变量，并分析各个 lambda 的用法。捕获列表按唯一名称排序，这样每次转储的内容和槽位索引都能保持一致。顶层函数的表项没有环境形参。提升后的局部函数则有，哪怕环境是空的也一样。局部函数要用到的捕获值，由函数开头的 <code>EnvField</code> 绑定从环境中读出。</p>
+<p>只有当实参数量与语法元数相符，而且调用表达式的头部是全局函数或不逃逸的局部 lambda 时，我们才把这次调用归为目标已知的调用。光有函数类型还不够。实际做判断的代码很短，我们可以直接看看：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn known(&amp;self, a: &amp;Atom, n: usize) -&gt; Option&lt;(FuncId, Option&lt;Atom&gt;)&gt; {
+    let (Atom::Var(v) | Atom::Global(v)) = a else {
+        return None;
+    };
+    let info = self.infos.get(v)?;
+    (n == info.lambda.params.len() &amp;&amp; (info.global || !info.escapes))
+        .then(|| (info.id, (!info.global).then(|| a.clone())))
+}
+<span class="boring">}</span></code></pre>
+<p>逃逸分析会区分两类用法：一种是把函数用作调用目标，且实参齐备；另一种是把函数返回、存起来或作为实参传递。即使调用的局部函数已知，调用时仍要把它的闭包作为环境操作数传进去。其余调用使用 <code>CallUnknown</code>。如果调用位于尾位置，就选用相应的尾调用形式。因此，即使源码里明明写着一个我们熟悉的函数名，部分应用仍然要走 apply 这条路。</p>
+<p>从绑定右侧允许出现的形式中，可以直接看出在哪里分配空间、在哪里读取数据：</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">pub use crate::anf::{Atom, Var};
+</span><span class="boring">use crate::{
+</span><span class="boring">    ast::Op,
+</span><span class="boring">    core::{self, AltCon},
+</span><span class="boring">    data::ConId,
+</span><span class="boring">    source::Span,
+</span><span class="boring">};
+</span><span class="boring">use std::rc::Rc;
+</span><span class="boring">#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+</span><span class="boring">/// An index into this program's lifted function table.
+</span><span class="boring">pub struct FuncId(pub u32);
+</span><span class="boring">pub type Body = Rc&lt;Flat&gt;;
+</span><span class="boring">#[derive(Clone, Debug)]
+</span><span class="boring">/// Only lifted local lambdas receive an environment parameter.
+</span><span class="boring">pub struct Func {
+</span><span class="boring">    pub name: FuncId,
+</span><span class="boring">    pub source: Var,
+</span><span class="boring">    pub env: Option&lt;Var&gt;,
+</span><span class="boring">    pub params: Vec&lt;Var&gt;,
+</span><span class="boring">    pub body: Body,
+</span><span class="boring">    pub captures: Vec&lt;Var&gt;,
+</span><span class="boring">}
+</span><span class="boring">#[derive(Clone, Debug)]
+</span><span class="boring">/// Function globals are installed before ordered strict value initializers run.
+</span><span class="boring">pub struct GlobalInit {
+</span><span class="boring">    pub name: Var,
+</span><span class="boring">    pub function: Option&lt;FuncId&gt;,
+</span><span class="boring">    pub body: Body,
+</span><span class="boring">}
+</span><span class="boring">#[derive(Clone, Debug)]
+</span><span class="boring">pub struct Program {
+</span><span class="boring">    pub funcs: Vec&lt;Func&gt;,
+</span><span class="boring">    pub globals: Vec&lt;GlobalInit&gt;,
+</span><span class="boring">    pub metadata: core::Program,
+</span><span class="boring">}
+</span><span class="boring">#[derive(Clone, Debug)]
+</span><span class="boring">/// Control transfers are explicit and joins remain local to each function.
+</span><span class="boring">pub enum Flat {
+</span><span class="boring">    Let(Var, Rhs, Body),
+</span><span class="boring">    Case(Atom, Vec&lt;(AltCon, Vec&lt;Var&gt;, Body)&gt;),
+</span><span class="boring">    Join(Var, Vec&lt;Var&gt;, Body, Body),
+</span><span class="boring">    Jump(Var, Vec&lt;Atom&gt;),
+</span><span class="boring">    Ret(Atom),
+</span><span class="boring">    TailCallKnown(FuncId, Option&lt;Atom&gt;, Vec&lt;Atom&gt;),
+</span><span class="boring">    TailCallUnknown(Atom, Vec&lt;Atom&gt;),
+</span><span class="boring">    Fail(Span),
+</span><span class="boring">}
+</span><span class="boring">impl std::fmt::Display for FuncId {
+</span><span class="boring">    fn fmt(&amp;self, f: &amp;mut std::fmt::Formatter&lt;'_&gt;) -&gt; std::fmt::Result {
+</span><span class="boring">        write!(f, "f{}", self.0)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">fn list&lt;T: std::fmt::Display&gt;(xs: &amp;[T]) -&gt; String {
+</span><span class="boring">    xs.iter()
+</span><span class="boring">        .map(ToString::to_string)
+</span><span class="boring">        .collect::&lt;Vec&lt;_&gt;&gt;()
+</span><span class="boring">        .join(", ")
+</span><span class="boring">}
+</span><span class="boring">impl std::fmt::Display for Rhs {
+</span><span class="boring">    fn fmt(&amp;self, f: &amp;mut std::fmt::Formatter&lt;'_&gt;) -&gt; std::fmt::Result {
+</span><span class="boring">        match self {
+</span><span class="boring">            Self::Atom(a) =&gt; write!(f, "{a}"),
+</span><span class="boring">            Self::CallKnown(id, env, args) =&gt; write!(
+</span><span class="boring">                f,
+</span><span class="boring">                "call {id}[{}]({})",
+</span><span class="boring">                env.as_ref().map(ToString::to_string).unwrap_or_default(),
+</span><span class="boring">                list(args)
+</span><span class="boring">            ),
+</span><span class="boring">            Self::CallUnknown(a, args) =&gt; {
+</span><span class="boring">                write!(f, "apply {a}({})", list(args))
+</span><span class="boring">            }
+</span><span class="boring">            Self::AllocCon(c, args) =&gt; {
+</span><span class="boring">                write!(f, "{}({})", c.name, list(args))
+</span><span class="boring">            }
+</span><span class="boring">            Self::AllocClosure(id, args) =&gt; {
+</span><span class="boring">                write!(f, "closure {id}[{}]", list(args))
+</span><span class="boring">            }
+</span><span class="boring">            Self::EnvField(v, i) =&gt; write!(f, "env {v}[{i}]"),
+</span><span class="boring">            Self::Field(a, i) =&gt; write!(f, "field {a}[{i}]"),
+</span><span class="boring">            Self::Prim(p, args, _) =&gt; {
+</span><span class="boring">                write!(f, "{}({})", p.text(), list(args))
+</span><span class="boring">            }
+</span><span class="boring">            Self::PatchClosure(a, i, v) =&gt; {
+</span><span class="boring">                write!(f, "patch {a}[{i}] = {v}")
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">impl std::fmt::Display for Flat {
+</span><span class="boring">    fn fmt(&amp;self, f: &amp;mut std::fmt::Formatter&lt;'_&gt;) -&gt; std::fmt::Result {
+</span><span class="boring">        match self {
+</span><span class="boring">            Self::Let(v, r, b) =&gt; write!(f, "let {v} = {r};\n{b}"),
+</span><span class="boring">            Self::Join(j, ps, b, r) =&gt; {
+</span><span class="boring">                write!(f, "join {j}({}) = {{ {b} }};\n{r}", list(ps))
+</span><span class="boring">            }
+</span><span class="boring">            Self::Jump(j, args) =&gt; write!(f, "jump {j}({})", list(args)),
+</span><span class="boring">            Self::Ret(a) =&gt; write!(f, "return {a}"),
+</span><span class="boring">            Self::TailCallKnown(id, env, args) =&gt; write!(
+</span><span class="boring">                f,
+</span><span class="boring">                "tail {id}[{}]({})",
+</span><span class="boring">                env.as_ref().map(ToString::to_string).unwrap_or_default(),
+</span><span class="boring">                list(args)
+</span><span class="boring">            ),
+</span><span class="boring">            Self::TailCallUnknown(a, args) =&gt; {
+</span><span class="boring">                write!(f, "tail-apply {a}({})", list(args))
+</span><span class="boring">            }
+</span><span class="boring">            Self::Fail(s) =&gt; write!(f, "fail {s:?}"),
+</span><span class="boring">            Self::Case(a, alts) =&gt; {
+</span><span class="boring">                writeln!(f, "case {a} {{")?;
+</span><span class="boring">                for (c, ps, b) in alts {
+</span><span class="boring">                    let head = match c {
+</span><span class="boring">                        AltCon::Con(c) =&gt; c.name.clone(),
+</span><span class="boring">                        AltCon::Lit(l) =&gt; l.to_string(),
+</span><span class="boring">                        AltCon::Default =&gt; "_".into(),
+</span><span class="boring">                    };
+</span><span class="boring">                    writeln!(f, "{head}({}) -&gt; {{ {b} }}", list(ps))?;
+</span><span class="boring">                }
+</span><span class="boring">                write!(f, "}}")
+</span><span class="boring">            }
+</span><span class="boring">        }
+</span><span class="boring">    }
+</span><span class="boring">}
+</span>#[derive(Clone, Debug)]
+/// PatchClosure is a compiler-only operation used after all letrec allocations.
+pub enum Rhs {
+    Atom(Atom),
+    CallKnown(FuncId, Option&lt;Atom&gt;, Vec&lt;Atom&gt;),
+    CallUnknown(Atom, Vec&lt;Atom&gt;),
+    AllocCon(ConId, Vec&lt;Atom&gt;),
+    AllocClosure(FuncId, Vec&lt;Atom&gt;),
+    EnvField(Var, u32),
+    Field(Atom, u32),
+    Prim(Op, Vec&lt;Atom&gt;, Span),
+    PatchClosure(Atom, u32, Atom),
+}
+<span class="boring">}</span></code></pre>
+<p>转换 <code>LetRec</code> 时，编译器先生成全部 <code>AllocClosure</code>，然后才生成 <code>PatchClosure</code>。在 IR 里，捕获槽最初装的是用来占位的整数字面量。回填之后，各个槽里才是实际捕获的值。回填操作返回单元值，我们用一个临时 binder 绑定这个值，之后不再用它。所有回填操作都排在转换后的主体之前，因此源程序里的表达式不可能调用一个只初始化了一部分的闭包。</p>
+<p>Flat 一致性检查会单独检查每个提升后的函数。遇到下列任何一种情况，检查都不会通过：函数中还有隐式自由变量，函数标识未知，目标已知的调用所传的实参数量与函数元数不符，缺少或多出环境操作数，读取环境时索引越界，或跳往 join point 的操作无效。捕获变量的 binder 标识可以在不同函数中重复出现，因为每个函数从环境中读出值时，都会在自己的作用域里重新绑定这个名字。</p>
+<p>Flat 虚拟机有一个按索引访问的存储区，专门存放闭包记录。闭包值就是这个存储区中的一个索引。环境槽里存放的是普通的解释器值，也可以是其他闭包的索引。这样，递归闭包之间就可以形成环，又不会给引用计数带来循环引用的问题。PAP 存放一个函数值和已经传入的实参。这个存储区在程序的整个执行期间一直存在。我们用它模拟对象之间的关系，暂时还不模拟空间回收。</p>
+<p>虚拟机在一个循环里执行程序，在执行代码、调用已知目标、apply 和返回这几种状态之间切换。调用已知目标时，虚拟机会核对实参数量是否与函数表项中的元数相符，以及传入的环境是否符合表项的要求。apply 把 PAP 中已有的实参和新传入的实参按顺序合成一个实参序列，处理实参不足和恰好齐备的调用，并把多余的实参保存在显式的 continuation 里。跳往 join point 仍然是函数内部受词法作用域约束的控制转移。原语的操作数会经过一层数据适配，但在求值过程中，Flat 绝不会把 Flat 函数体交给 Core 或 ANF 解释器执行。正因为三个引擎各自独立实现了控制流，它们得出相同结果才有意义。</p>
+<h2 id="running-it"><a class="header" href="#running-it">运行示例</a></h2>
+<pre><code class="language-text">$ cd crates/ch19_closure
+$ cargo run -q -- run tests/programs/closure/capture-return.fun --lint
+[21,22,23]
+$ cargo run -q -- dump --pass=types tests/programs/closure/capture-return.fun
+main : IO ()
+</code></pre>
+<p>用 <code>--pass=flat</code> 转储这个文件，找出 <code>make</code> 的部分应用。这个全局函数的表项没有环境形参。apply 把传给它的字典和整数保存在一个 PAP 里。相比之下，<code>escape-recursive.fun</code> 返回的是一个捕获了外层值的局部递归闭包，而 <code>known-local.fun</code> 直接调用局部函数。<code>pap-chain.fun</code> 分几次传入实参。<code>over-application.fun</code> 则给一个返回值本身也是函数的函数传入实参。<code>tests/anf.rs</code> 里的 Flat 快照很小，因为选取代码时只保留了可达的部分，略去了无关的 Prelude 函数。</p>
+<p>试试这几种写法：分几次传入实参；返回一个局部函数；让两个局部函数互相调用，并让它们都捕获外层的同一个值。这些写法在源码里看起来都很自然，考验的却是闭包机制的不同部分。Core、ANF 和 Flat 得出的结果应该一致。Flat 虚拟机还会检查，在用尾递归对一长串数求和时，待执行的 continuation 数量是否始终有界。</p>
+<h2 id="exercises"><a class="header" href="#exercises">练习</a></h2>
+<ol>
+<li><strong>入门</strong> 在开篇示例的 Flat 转储中找到 <code>flag</code> 的捕获槽。把它和 <code>capture-return.fun</code> 中的 PAP 比较一下。</li>
+<li><strong>进阶</strong> 找一个只在实参齐备时才会被调用、别无其他用法的局部函数，修改程序，把这个函数作为值返回。解释改动后编译器会怎样给调用分类。</li>
+<li><strong>进阶</strong> 跟踪一个 PAP 又收到一个实参的过程，接着跟踪一次过饱和调用，其中第一步调用返回的是闭包。</li>
+<li><strong>挑战</strong> 写几个相互递归的局部函数，让它们都捕获外层的同一个整数。画出回填完成后各个环境之间的关系图。</li>
+<li><strong>挑战</strong> 为不逃逸的函数实现一个 lambda 提升原型。在确保差分测试结果仍然一致的前提下，比较提升前后的分配次数。</li>
+</ol>
+<h2 id="further-reading"><a class="header" href="#further-reading">延伸阅读</a></h2>
+<ul>
+<li><strong>Making a Fast Curry</strong> (<a href="bibliography.html#marlow2004">Marlow and Peyton Jones 2004</a>)。这篇论文介绍了我们采用的 eval/apply 调用约定。按照这一约定，调用目标未知时，由调用方比较实参数量和函数的元数。</li>
+<li><strong>Compiling with Continuations</strong> (<a href="bibliography.html#appel1992">Appel 1992</a>)，第 10 章。这一章介绍了闭包转换的背景。闭包转换把嵌套函数变成一段没有自由变量的代码，配上一条存放捕获变量的记录。</li>
+<li><strong>The ZINC Experiment</strong> (<a href="bibliography.html#leroy1990">Leroy 1990</a>)，第 3 章。想进一步了解与我们做法相反的调用约定，可以读读这一章：调用方把实参压入栈中，由被调用的函数检查自己收到了多少个实参。</li>
+</ul>
+<footer>
+<a href="https://sdiehl.github.io/write-you-a-haskell/">Write You a Haskell</a> ·
+Stephen Diehl 著 · 简体中文版。译自
+<a href="https://github.com/sdiehl/write-you-a-haskell/tree/51b8b27d8869f4e9ffe2638eadd2527576faa3e1">英文版 51b8b27</a>，
+翻译了正文、图表和附录，调整了中文排版。正文与原图及其译文遵循
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，
+代码遵循 <a href="https://github.com/sdiehl/write-you-a-haskell/blob/51b8b27/LICENSE">MIT 许可</a>。
+</footer>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="ch18-anf.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="ch20-runtime.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="ch18-anf.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="ch20-runtime.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-c22b7243.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="theme/fun-highlight-67fddf5e.js"></script>
+        <script src="theme/zh-CN-b6cdac29.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

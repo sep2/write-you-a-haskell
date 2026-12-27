@@ -1,0 +1,407 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>引言 - Write You a Haskell · 简体中文版</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-0392ca55.css">
+        <link rel="stylesheet" href="css/chrome-fc474251.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/book-17310be9.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-a8c8901a.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-42e68f52.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Write You a Haskell · 简体中文版</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/sep2/write-you-a-haskell/tree/zh-CN" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="chapter-1-introduction"><a class="header" href="#chapter-1-introduction">第 1 章　引言</a></h1>
+<h2 id="motivation"><a class="header" href="#motivation">写作缘起</a></h2>
+<p>2014 年，我开始写这本书，原因很简单：我一直找不到自己需要的那本入门书。我找来不少讲函数式语言编译器的资料，有的内容艰深，让人无从入手；有的面向学术界，读者并不是在业界开发软件的人。我希望有人能带着我读懂一个真正能用的编译器，每遇到一个新概念，就讲讲它是怎么回事。</p>
+<p>我一点点补上了自己欠缺的知识，可别人何必也花这么长时间呢？想看到什么改变，就从自己做起。抱着这个念头，我决定亲手写出那本一直在找的入门书。我写这本书，就是想给后来的人放下一架梯子。</p>
+<p>我们要动手实现 Fun，一门采用严格求值、支持类型推断的函数式语言。它有代数数据类型、名义记录类型和 type class。写 Fun 本身也是件乐事！我们会用 Rust 实现这门语言，最后用 LLVM 生成本机代码。中途我们还会写几个解释器。这样，没等写出代码生成器，我们就能运行程序，每做一步转换也都能检查一下结果。Fun 的语法和类型规则以 Haskell 语言报告为起点 (<a href="bibliography.html#haskell2010">Simon Marlow 2010</a>)。</p>
+<p>如果每一步转换的输入和输出都是一门小语言，编译器就容易理解多了。前几章里，我们分别研究语法分析、求值和类型推断。从第 7 章起，每个 crate 都保存着同一个编译器在相应阶段的完整版本。读每一章时，不妨对照上一章的代码，看看改了什么。想回头看看更简单的实现，随时可以运行早先的版本。</p>
+<h2 id="tool-setup"><a class="header" href="#tool-setup">配置工具</a></h2>
+<p>请在搭载 Apple 芯片的 Mac 上使用 macOS，或在 x86-64、AArch64 平台上使用 Linux。构建各章的代码需要 Rust 和 Cargo，运行仓库里预先写好的命令需要 <code>just</code>，构建运行时需要 C 编译器和 Boehm GC，编译成本机代码和使用 JIT 则需要 LLVM 22。制作本书另有一套工具链，用 <code>just bootstrap</code> 安装。</p>
+<h3 id="macos"><a class="header" href="#macos">macOS</a></h3>
+<p>安装 Apple 的命令行开发工具。如果还没有 <code>brew</code>，请按照 <a href="https://brew.sh/">Homebrew 安装说明</a>安装。然后安装所需的系统软件包：</p>
+<pre><code class="language-sh">xcode-select --install
+brew install git python just llvm@22 bdw-gc pkg-config
+export LLVM_SYS_221_PREFIX="$(brew --prefix llvm@22)"
+export GC_LIB_DIR="$(brew --prefix bdw-gc)/lib"
+</code></pre>
+<p>等命令行工具安装完毕再开始构建。如果希望以后打开终端时也能用到这两个环境变量，就把上面两条设置环境变量的命令写进 shell 配置文件。这里特意指定了 <code>llvm@22</code>。如果安装 LLVM 软件包时不指定版本，选到的 ABI 可能与我们的 Rust 绑定所用的 ABI 不同。</p>
+<h3 id="ubuntu"><a class="header" href="#ubuntu">Ubuntu</a></h3>
+<p>下面的命令适用于 Ubuntu 26.04 LTS，这是撰写本版时最新的长期支持版。这些命令也适用于我们支持的 Ubuntu 24.04 CI 环境。先安装通用工具，再用 <a href="https://apt.llvm.org/">LLVM 官方软件包安装程序</a>明确指定安装第 22 版：</p>
+<pre><code class="language-sh">sudo apt update
+sudo apt install -y build-essential git curl wget ca-certificates \
+  gnupg lsb-release software-properties-common python3 pkg-config \
+  libgc-dev libssl-dev just
+curl -fsSLo /tmp/wyah-llvm.sh https://apt.llvm.org/llvm.sh
+sudo bash /tmp/wyah-llvm.sh 22
+sudo apt install -y llvm-22-dev libpolly-22-dev
+export LLVM_SYS_221_PREFIX=/usr/lib/llvm-22
+</code></pre>
+<p>为了方便日后构建，请把上面设置 LLVM 安装路径前缀的那条命令写进 shell 配置文件。发行版默认提供的 Rust 软件包不一定与本书指定的编译器版本一致，所以下一步我们用 rustup 安装 Rust。</p>
+<h3 id="rust-and-the-repository"><a class="header" href="#rust-and-the-repository">Rust 与源码仓库</a></h3>
+<p>请参照 <a href="https://rust-lang.org/tools/install/">Rust 官方安装指南</a>。用下面这些命令就能安装 Rust、克隆仓库并进入仓库目录：</p>
+<pre><code class="language-sh">curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+. "$HOME/.cargo/env"
+git clone https://github.com/sdiehl/write-you-a-haskell.git
+cd write-you-a-haskell
+rustup show
+rustc --version
+cargo --version
+</code></pre>
+<p>在这份工作副本中，<code>rust-toolchain.toml</code> 指定使用 Rust 1.99.0，并配上 Clippy 和 rustfmt。需要时，rustup 会自动安装指定的工具链。<a href="https://rust-lang.github.io/rustup/overrides.html#the-toolchain-file">rustup 手册</a>介绍了按目录指定工具链的工作原理。<code>just</code> 是用来运行命令的，并不是又一套构建系统。除了上面介绍的系统软件包，它的<a href="https://just.systems/man/en/packages.html">安装指南</a>还列出了其他安装方式。</p>
+<p>现在，先构建一个代码量不大的章节示例，再构建整个工作区：</p>
+<pre><code class="language-sh">cargo run -p ch02_calc -- repl
+just build
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+</code></pre>
+<p>要生成 HTML 和 PDF，请在本地安装本书指定版本的工具：</p>
+<pre><code class="language-sh">just bootstrap
+just book
+just pdf
+</code></pre>
+<p>初始化时，mdBook 及其预处理器、Pandoc 和 Typst 都会安装到 <code>.tools</code> 下。<code>just</code> 运行仓库里预先写好的命令时，会把 <code>.tools/bin</code> 加到 <code>PATH</code> 里。字体已经随仓库提供。打开 <code>book/build/html/index.html</code> 或 <code>build/write-you-a-haskell.pdf</code> 就可以阅读了。已发布的 HTML 版在 <a href="https://sdiehl.github.io/write-you-a-haskell/">https://sdiehl.github.io/write-you-a-haskell/</a>，PDF 版也在同一目录下：<a href="https://sdiehl.github.io/write-you-a-haskell/write-you-a-haskell.pdf">https://sdiehl.github.io/write-you-a-haskell/write-you-a-haskell.pdf</a>。仓库在 GitHub 上的最新发布版也附有这份 PDF。运行 <code>cargo test --workspace</code> 即可执行编译器的全部测试，其中包括针对深度递归和内存分配的回归测试。</p>
+<h3 id="nix-alternative"><a class="header" href="#nix-alternative">也可以用 Nix</a></h3>
+<p><a href="https://nixos.org/download/">安装 Nix</a> 后，就可以用仓库中的 flake 配置开发环境了。无论是在搭载 Apple 芯片的 Mac 上使用 macOS，还是在上述两种架构上使用 Linux，flake 都能提供指定版本的 Rust 工具链、LLVM 22、Boehm GC、C 编译器和开发工具：</p>
+<pre><code class="language-sh">nix --extra-experimental-features 'nix-command flakes' develop
+just build
+just bootstrap
+just pdf
+</code></pre>
+<p>锁文件固定了构建软件包所用的输入。Nix 开发环境会设置 LLVM 和 GC 的路径，因此可以省去上面针对各平台安装软件包的步骤。初始化时，仍会把本书指定版本的各项工具安装到 <code>.tools</code> 里。</p>
+<h2 id="why-rust"><a class="header" href="#why-rust">为什么选 Rust？</a></h2>
+<p>2010 年代中期，我刚开始写这本书时，觉得用 Haskell 来讲编译器很合适。它有代数数据类型和模式匹配，语法又简洁，用它写出的转换读起来几乎就像相应的数学定义。可即便在当时，要从这些定义一路写到一个能生成本机代码的完整编译器，也得依赖一些缺少维护的库。以我的经验来看，这些年维护方面的问题越来越严重了。</p>
+<p>我依然很喜欢 Haskell 的表层语言。不过，从实用的角度看，我已不再认为它适合用来实现本书的编译器。写编译器，除了要能优雅地变换语法树，还得有持续维护的库绑定、诊断功能、测试工具、打包工具，以及行为可预测的运行时。再加上 Haskell 隐式采用惰性求值，光看我写下的代码，就更难判断程序会怎样分配内存、怎样求值了。编译器要可靠地处理大规模输入，这些代价就不容忽视。</p>
+<p>这一版我选了 Rust，因为它的生态系统丰富得多，而且一直有人投入精力开发和改进生产环境所需的工具。我们可以用枚举和模式匹配来表示和处理各种中间语言，用显式的所有权来管理它们占用的存储空间，还能直接使用 LLVM 和本机运行时。有了 Cargo，把各章的编译器版本放在一起构建和测试也很方便。我希望读者能把时间花在学习编译原理和技术上，也希望读者读完最后一章后，还能接着用这套工具链。</p>
+<p>就这个项目而言，既要让实现代码富有表现力，又要兼顾工程上的实际需要，Rust 在两者之间取得了最好的平衡。说不定哪天还会有个 OCaml 版。眼下，Haskell 依然是一门值得研究的语言，而要动手写编译器，我想用的是 Rust。</p>
+<h2 id="why-not-laziness"><a class="header" href="#why-not-laziness">为什么不采用惰性求值？</a></h2>
+<p>我们不必让每一项普通计算都能推迟执行，也能保留 Haskell 最值得我们学习的东西。代数数据类型、模式匹配、主类型、纯粹性和 type class，都值得保留。Fun 把它们和 call-by-value 结合在一起。调用函数之前，先求出实参的值；构造数据之前，先求出构造器各字段的值；对于普通绑定，先对所绑定的表达式求值，再对绑定的主体求值。这样一来，读者就能直接看出计算何时发生、哪里需要存储空间。</p>
+<p>在我看来，设计一门新语言时，把隐式惰性求值作为默认策略并不划算。从源码上看，某个绑定似乎早就用完了，挂起的表达式却可能还保留着自己的求值环境。等到强制求值时，实际执行计算的地方可能离引发计算的地方很远，出错的地方也可能离错误的根源很远。共享可以避免重复计算，但也得有一套相应的内存分配和更新机制。严格性分析在许多情况下能让程序重新高效地执行，可我们费这么大工夫才还原出来的成本模型，本来一开始就可以明明白白地写出来。第 5 章会用可以运行的代码来探讨这番取舍。</p>
+<p>延迟计算依然有用。要让程序员只在需要时选用延迟计算，我更愿意以 <strong>call-by-push-value</strong>（CBPV）为基础。CBPV 把值与计算分开。计算可以产生一个值，值也可以容纳一个挂起的计算。显式的 thunk 和 force 操作标出了两者的分界。call-by-value 和 call-by-name 都可以用这些更基本的操作来表达 (<a href="bibliography.html#levy2001">Levy 2001</a>)。这样，程序员或编译器就可以指明哪些地方该推迟计算，而不必处处默认如此。</p>
+<p>CBPV 本身并不会记住挂起的计算在求值后得到的结果。要实现 call-by-need，还得让各处共享同一个挂起的计算，并在求值后更新它，记住结果。对同一个普通 thunk 强制求值两次，里面的计算可能执行两次。正是因为能把推迟计算和记住结果区分开来，我才更愿意以 CBPV 为基础来研究惰性求值。Fun 本身仍是一门采用 call-by-value 的严格求值语言，既没有实现 CBPV，也不支持惰性值。至于怎样显式地表达延迟计算，那是以后设计另一门语言时可以探索的方向，超出了本书编译器的范围。</p>
+<h2 id="chapter-roadmap"><a class="header" href="#chapter-roadmap">章节导览</a></h2>
+<p>下面几张表列出了全书的内容。点击章名即可打开相应章节。第 2 至第 6 章各自实现一门独立的语言。第 7 至第 24 章依次给出 Fun 在各个阶段的完整版本。表中每一行写的是你在这一章要动手实现什么，而不是要先学会什么。</p>
+<h3 id="part-i-foundations"><a class="header" href="#part-i-foundations">第一部分：基础</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: right">章号</th><th>主题</th><th>你将动手实现的内容</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: right">1</td><td><a href="ch01-introduction.html">引言</a></td><td>工作区、测试运行器、各章所用的工具，以及本书 HTML 和 PDF 版的构建流程。</td></tr>
+<tr><td style="text-align: right">2</td><td><a href="ch02-parsing.html">语法分析</a></td><td>用 logos 和 LALRPOP 实现的算术语言、供对照的 Pratt 语法分析器、诊断功能和 REPL。</td></tr>
+<tr><td style="text-align: right">3</td><td><a href="ch03-lambda.html">λ 演算</a></td><td>代换、de Bruijn 索引、正则序归约和严格求值的闭包。</td></tr>
+<tr><td style="text-align: right">4</td><td><a href="ch04-stlc.html">简单类型 λ 演算</a></td><td>带类型标注的函数，以及在求值前运行的类型检查器。</td></tr>
+<tr><td style="text-align: right">5</td><td><a href="ch05-evaluation.html">求值</a></td><td>递归函数、只占用常量栈空间的 CEK 机，以及供对照的 call-by-name 实现。</td></tr>
+<tr><td style="text-align: right">6</td><td><a href="ch06-hindley-milner.html">Hindley–Milner 类型推断</a></td><td>分别用 Algorithm W 和基于层级的并查集实现多态 let 的类型推断。</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="part-ii-frontend"><a class="header" href="#part-ii-frontend">第二部分：前端</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: right">章号</th><th>主题</th><th>你将动手实现的内容</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: right">7</td><td><a href="ch07-fun.html">Fun 的设计</a></td><td>第一版 Fun 编译器，包括源码区间、诊断功能、编译阶段会话、Core 和命令行界面。</td></tr>
+<tr><td style="text-align: right">8</td><td><a href="ch08-layout.html">布局规则与语法分析器的扩展</a></td><td>以缩进划分代码块的布局规则、保留注释的格式化工具、类型签名、运算符的优先级和结合性，以及 operator section。</td></tr>
+<tr><td style="text-align: right">9</td><td><a href="ch09-renamer.html">Renamer</a></td><td>唯一名称、词法作用域、按依赖关系分组和相互递归。</td></tr>
+<tr><td style="text-align: right">10</td><td><a href="ch10-typed-core.html">带类型的 Core 与 Core Lint</a></td><td>以 System F 为目标的 elaboration，以及用来发现编译器自身错误的独立 Core 一致性检查。</td></tr>
+<tr><td style="text-align: right">11</td><td><a href="ch11-datatypes.html">数据类型与模式匹配</a></td><td>代数数据类型、列表与元组、嵌套模式、函数定义等式和守卫。</td></tr>
+<tr><td style="text-align: right">12</td><td><a href="ch12-records.html">记录</a></td><td>名义记录类型的构造、更新和模式匹配，以及对点号字段投影的解析。</td></tr>
+<tr><td style="text-align: right">13</td><td><a href="ch13-kinds.html">kind 与类型构造器</a></td><td>具有高阶 kind 的类型构造器、kind 推断和类型同义词检查。</td></tr>
+<tr><td style="text-align: right">14</td><td><a href="ch14-type-classes.html">type class</a></td><td>约束、实例、超类、默认机制、字典传递和 Double。</td></tr>
+<tr><td style="text-align: right">15</td><td><a href="ch15-io.html">Monad、do 记法与 IO</a></td><td>参数具有高阶 kind 的控制流 type class、do 记法、不透明的 IO 和带有副作用的程序。</td></tr>
+<tr><td style="text-align: right">16</td><td><a href="ch16-pattern-compilation.html">模式匹配的编译</a></td><td>决策树和 join point，以及模式匹配不穷尽或存在冗余时的警告。</td></tr>
+<tr><td style="text-align: right">17</td><td><a href="ch17-prelude.html">Prelude 与自动派生</a></td><td>完整的 Prelude 源码，以及自动生成的 Eq、Ord 和 Show 实例。</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="part-iii-backend"><a class="header" href="#part-iii-backend">第三部分：后端</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: right">章号</th><th>主题</th><th>你将动手实现的内容</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: right">18</td><td><a href="ch18-anf.html">ANF 与 join point</a></td><td>类型擦除、ANF、小型化简器，以及用迭代方式执行程序的参考解释器。</td></tr>
+<tr><td style="text-align: right">19</td><td><a href="ch19-closures.html">闭包转换</a></td><td>显式环境、函数提升、部分应用，以及 Flat IR 的参考解释器。</td></tr>
+<tr><td style="text-align: right">20</td><td><a href="ch20-runtime.html">数据表示与运行时</a></td><td>带标签的机器字、堆布局、eval/apply、共用的原语，以及采用 Boehm GC 的运行时。</td></tr>
+<tr><td style="text-align: right">21</td><td><a href="ch21-llvm.html">LLVM 代码生成</a></td><td>生成本机目标文件、链接、尾调用，以及与各个解释器比对结果的测试。</td></tr>
+<tr><td style="text-align: right">22</td><td><a href="ch22-jit.html">JIT 与 REPL</a></td><td>用 LLVM 执行程序，以及能保留会话状态、查看类型、kind 和各编译阶段结果的 REPL。</td></tr>
+<tr><td style="text-align: right">23</td><td><a href="ch23-optimization.html">优化</a></td><td>保留原有计算、找出可达的全局定义，以及用本机数值类型表示中间结果。</td></tr>
+<tr><td style="text-align: right">24</td><td><a href="ch24-garbage-collection.html">精确式垃圾回收器（选读）</a></td><td>跟踪活跃的根、维护影子栈（shadow stack），以及实现经过压力测试的复制式垃圾回收器。</td></tr>
+<tr><td style="text-align: right">25</td><td><a href="ch25-future-work.html">未来的工作</a></td><td>介绍如何进一步支持惰性求值、模块和更丰富的类型，以及如何扩展优化和调试功能。</td></tr>
+</tbody>
+</table>
+</div>
+<p>附录汇集了文法、类型规则、中间表示、运行时 ABI 和诊断信息索引。书末列有参考文献。</p>
+<h2 id="how-we-will-build-it"><a class="header" href="#how-we-will-build-it">我们打算怎么写这个编译器</a></h2>
+<p>我们从一个计算器写起。它足够小，我们可以跟着一个表达式，从键入的文本一路看到最后算出的答案。接下来，我们会实现几门小语言，分别探索函数、求值和类型。每门语言都有一份完整的 Rust 实现，你可以运行，也可以动手改。你不必先弄懂整个编译器，就能拿其中一部分做实验。</p>
+<p>到了第 7 章，这些想法就在 Fun 里汇合了。从这一章往后，每一章都以上一章的编译器为起点，给它添一样东西。记录扩展了语言本身，type class 让不同类型可以共用一组操作，再往后，我们会教编译器生成本机代码。每一章都有自己的 crate，读到某个版本时，你可以把早先的版本也打开，放在旁边对照着看。</p>
+<p>除了读现成的代码，也要看看它是怎么一步步改过来的。每一章都会列出新增和修改过的源文件，重要的排在前面。把两个版本放在一起比较，你就能看出，要支持一项功能，编译器究竟得做些什么。也许得添一种语法节点、一条类型规则，还得把新语法转换成一些更简单的操作。书中的代码直接引自这些源文件，所以你读到的实现就是你运行的那一份。测试也会一章章沿用下来，帮我们检查新添的功能有没有把原本好好的功能弄坏。</p>
+<p>等遇到需要理论来解决的问题时，我们再来讲理论。我们会先试一个小例子，看看它引出了什么问题，再引入恰好够用的记号，把答案说准确。你可以先跟着代码和例子走一遍，看过一条规则怎么用，再回头读这条规则。本书不要求你事先学过类型论。要是你熟悉 Rust 的枚举、模式匹配、借用和 Cargo，读起实现来会更轻松些。</p>
+<h2 id="theory"><a class="header" href="#theory">原理</a></h2>
+<p>一个程序要经过编译器好几次改写，计算机才能运行它。难就难在，程序的写法变了，做的事却得保持不变。如果你的程序打印 <code>42</code>，我们生成的机器码也应该打印 <code>42</code>。如果程序先问你的名字，再向你问好，编译后这两件事也必须按这个顺序发生。</p>
+<p>我们会一步一步实现这些转换。先弄清楚源码里的各个部分是怎么组合起来的。比如在 <code>1 + 2 * 3</code> 里，乘法表达式是加法的右操作数。接着检查各项操作是否说得通，这样，像把一个数和一个函数相加这样的错误，在程序运行之前就能发现。后面几章会把程序转换成更简单的形式，好让我们更容易生成机器码。</p>
+<p>怎么知道一步转换做对了没有？有个实用的办法：给每种形式各写一个小解释器，让它们分别运行同一批例子。如果得出的答案不同，我们就找到了编译器里的一个错误。答案相同并不能证明所有可能的程序都能正确运行，不过这样一来，我们就有了一个切实可行的办法，可以边写边检查。我们还会逐渐学会借助类型和求值规则来推理，研究范围也就不再局限于我们能动手测试的那些例子了 (<a href="bibliography.html#pierce2002">Pierce 2002</a>)。</p>
+<p><img src="img/pipeline.svg" alt="我们计划实现的编译流程"></p>
+<h2 id="implementation"><a class="header" href="#implementation">实现</a></h2>
+<p>源码仓库是本书的一部分。每一章都有一个 crate，你可以运行它，拆开来看，再动手改。要是想知道某一步转换究竟做了什么，就让编译器把这一步的输出打印出来，和输入比一比。养成这个习惯，比盯着实现代码等着自己开窍，能学到的东西多得多。</p>
+<p>随着编译器的功能越来越多，我们也希望原来的例子还能照常运行。<code>testkit</code> 会运行一些小程序，检查它们的输出、错误和退出状态。到了后面的章节，它还会让几个不同的执行引擎运行同一个程序。要是两个引擎给出的结果不一致，我们就有了一个具体的问题可以追查。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>/// The chapter supplies its binary and available engines; the runner owns policy.
+pub struct Config&lt;'a&gt; {
+    pub binary: &amp;'a Path,
+    pub programs: &amp;'a Path,
+    pub engines: &amp;'a [Engine],
+    pub timeout: Duration,
+}
+<span class="boring">}</span></code></pre>
+<p>复制一章的代码、检查从前几章沿用下来的例子，这些重复的工作都交给 <code>xtask</code>。书中的 Rust 代码直接引自各章的源文件。你可以在相应的 crate 里找到书中引用的函数，拿正在读的这段代码做实验。HTML 和 PDF 用的是同一套章节源文件。</p>
+<h2 id="running-it"><a class="header" href="#running-it">运行与构建</a></h2>
+<p>用 <code>just bootstrap</code> 安装本书指定版本的工具，然后运行：</p>
+<pre><code class="language-text">$ cargo test --workspace
+$ just book
+$ just pdf
+</code></pre>
+<p>HTML 版在 <code>book/build/html/</code> 目录下，PDF 版是 <code>build/write-you-a-haskell.pdf</code>。从第 2 章起，我们会用编译器的 <code>--dump</code> 命令查看各编译阶段的输出。第 1 章还没有可供查看输出的编译阶段。</p>
+<h2 id="further-reading"><a class="header" href="#further-reading">延伸阅读</a></h2>
+<ul>
+<li><strong>Haskell 2010 Language Report</strong> (<a href="bibliography.html#haskell2010">Simon Marlow 2010</a>)。这份报告定义了 Haskell 语言。Fun 的语法和类型规则就取自 Haskell，不过 Haskell 采用惰性求值，Fun 采用严格求值。</li>
+<li><strong>Types and Programming Languages</strong> (<a href="bibliography.html#pierce2002">Pierce 2002</a>)，第 3 章和第 8 章。这两章介绍了操作语义和类型规则的基础知识。本书描述每一门语言时都会用到这套记号。</li>
+<li><strong>How OCaml Type Checker Works</strong> (<a href="bibliography.html#kiselyov2013">Kiselyov 2013</a>)。这篇文章介绍了我们在第 6 章实现的类型推断算法的背景。这个算法把类型泛化看作一种依赖关系跟踪。</li>
+<li><strong><a href="https://takenobu-hs.github.io/downloads/haskell_ghc_reading_guide.pdf">GHC Reading Guide</a></strong>（<a href="https://github.com/takenobu-hs/haskell-ghc-reading-guide">源文件</a>）。如果你想进一步了解 GHC 本身，不妨读读这份指南。它为你画出了一幅 GHC 源码目录树和编译流程的地图。</li>
+</ul>
+<footer>
+<a href="https://sdiehl.github.io/write-you-a-haskell/">Write You a Haskell</a> ·
+Stephen Diehl 著 · 简体中文版。译自
+<a href="https://github.com/sdiehl/write-you-a-haskell/tree/51b8b27d8869f4e9ffe2638eadd2527576faa3e1">英文版 51b8b27</a>，
+翻译了正文、图表和附录，调整了中文排版。正文与原图及其译文遵循
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，
+代码遵循 <a href="https://github.com/sdiehl/write-you-a-haskell/blob/51b8b27/LICENSE">MIT 许可</a>。
+</footer>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+
+                            <a rel="next prefetch" href="ch02-parsing.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+
+                    <a rel="next prefetch" href="ch02-parsing.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-c22b7243.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="theme/fun-highlight-67fddf5e.js"></script>
+        <script src="theme/zh-CN-b6cdac29.js"></script>
+
+
+
+    </div>
+    </body>
+</html>
