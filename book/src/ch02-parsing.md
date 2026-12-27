@@ -1,6 +1,6 @@
-# Chapter 2: Parsing
+# 第 2 章　语法分析 {#chapter-2-parsing}
 
-> **New files**
+> **新增文件**
 >
 > - `src/lexer.rs`
 > - `src/pratt.rs`
@@ -11,178 +11,97 @@
 > - `src/lib.rs`
 > - `src/main.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
-> None.
+> 无。
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-We read `1 + 2 * 3` and know that the multiplication comes first. The computer
-gets a string of characters. Before it can calculate anything, we have to teach
-it how those characters fit together. That's the parser's job.
+我们一看 `1 + 2 * 3`，就知道要先算乘法。计算机拿到的却只是一串字符。要让它算出结果，得先教它这些字符该怎么组合。这就是语法分析器的工作。
 
-We'll start with a calculator, small enough to follow all the way from source
-text to an answer. We'll build its parser twice. LALRPOP lets us write down a
-grammar and generates the parsing machinery for us. A Pratt parser puts the
-operator-handling logic in a short Rust function. Seeing both is a useful way
-to discover what a parser generator is doing on our behalf.
+我们先来写个计算器。它足够小，从读入源码到算出答案，每一步我们都能跟着走一遍。我们要用两种方法来写它的语法分析器。用 LALRPOP，我们只管写下文法，语法分析的代码由它来生成。换用 Pratt 语法分析器，一个简短的 Rust 函数就能处理运算符。两种写法都看过，就容易弄清语法分析器生成器究竟替我们做了些什么。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-A program is one expression. It has decimal integer literals, names, `+`, `-`,
-`*`, `/`, unary minus, parentheses, and a non-recursive `let`.
+一个程序就是一个表达式。表达式里可以有十进制整数字面量、名字、`+`、`-`、`*`、`/`、一元负号、括号和非递归的 `let` 绑定。
 
 ```fun
 let x = 7 in (let y = x + 1 in y * y) - x
 ```
 
-The binding is visible in its body, not its right-hand side. A nested binding
-shadows an outer name. Multiplication and division bind above addition and
-subtraction. All four operators associate left. Unary minus binds above them.
-The `/` operator truncates integer division toward zero in this mini-language.
-Full Fun will reserve `/` for fractional arithmetic and spell this operation
-`quot`.
+绑定只在自己的主体中生效，在等号右边的表达式中不生效。内层绑定会遮蔽外层的同名绑定。乘除法的优先级高于加减法，四个运算符都左结合。一元负号的优先级比它们都高。在这门小语言里，`/` 做整数除法，结果向零截断。到了完整版的 Fun，我们会把 `/` 留给分数运算，这里的整数除法则写作 `quot`。
 
-## Theory
+## 原理 {#theory}
 
-There are two plausible trees for `1 + 2 * 3`. One adds first and returns 9.
-The other multiplies first and returns 7. We want the second, so our grammar
-needs to express that choice. We'll separate sums, products, and atoms into
-different rules. A sum can contain a whole product as an operand. Parentheses
-let us start again from the full expression grammar when we want another
-grouping.
+`1 + 2 * 3` 可以解析成两棵树，看起来都说得通。按第一棵树的分组方式，先算加法，得到 9；按第二棵树的分组方式，先算乘法，得到 7。我们要的是第二棵，所以得在文法里把这个选择表达出来。我们会把和式、积式和原子表达式分开，各写一条规则。和式可以把整个积式作为一个操作数。想换一种分组方式时，加上括号就行了。括号里的内容又可以按完整的表达式文法来解析。
 
-### Choosing a parsing strategy
+### 选择语法分析策略 {#choosing-a-parsing-strategy}
 
-There isn't one parsing technique that wins at everything. Some approaches
-make the whole grammar easy to inspect. Others make it easy to write a little
-parser directly in the host language. Before choosing, it helps to separate
-three things we often bundle together. The grammar says what syntax we accept,
-the algorithm recognizes it, and the API determines how we write the parser.
+没有哪种语法分析技术能在各方面都胜出。有些方法让我们很容易看清整套文法，另一些则方便我们直接用宿主语言写个小巧的语法分析器。做选择之前，不妨先分清我们常常混为一谈的三件事：文法规定我们接受什么样的语法，算法负责识别这种语法，API 则决定我们怎么写语法分析器。
 
-| Approach           | Main idea                                                                                | Tradeoff for this book                                                                       |
+| 方法 | 基本思路 | 对本书而言，有何得失 |
 | ------------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| LR(1) / LALR(1)    | A generated state machine shifts tokens and reduces grammar productions.                 | A declarative whole-language grammar, with conflicts reported during generation.             |
-| Pratt              | An expression parser uses binding powers to decide which operator owns the next operand. | Small, readable operator parsing. Declarations and blocks still need their own grammar.      |
-| Packrat            | Memoize parsing results by rule and input position.                                      | Predictable recognition time for a fixed suitable grammar, at the cost of a memo table.      |
-| Parser combinators | Compose small parsers using ordinary functions.                                          | Convenient abstraction. Backtracking, memoization, and error behavior depend on the library. |
+| LR(1) / LALR(1) | 由生成的状态机移入 token，按文法产生式归约。 | 可以用声明式文法描述整门语言，生成语法分析器时就会报告冲突。 |
+| Pratt | 表达式分析器根据结合力决定下一个操作数归哪个运算符。 | 分析运算符的代码简短易读。声明和块仍需另写文法。 |
+| Packrat | 按文法规则和输入位置缓存分析结果。 | 对于固定且适用的文法，识别时间可预测，代价是要维护一张缓存表。 |
+| 语法分析器组合子 | 用普通函数把小型语法分析器组合起来。 | 方便抽象。如何回溯、缓存结果和处理错误，取决于所用的库。 |
 
-**LR(1)** scans left to right and constructs a rightmost derivation in reverse.
-Its state summarizes the prefix already read. One lookahead token helps decide
-whether to shift another token or reduce a completed production. The “1” does
-not limit expressions to one token. The parser's stack retains arbitrarily deep
-syntactic context. Left recursion, such as a sum containing a smaller sum, fits
-this bottom-up process naturally.
+**LR(1)** 从左向右扫描输入，逆向构造最右推导。语法分析器用当前状态概括已经读过的输入前缀，再向前看一个 token，据此判断是再移入一个 token，还是按一条已经匹配完毕的产生式归约。“1”可不是说表达式只能有一个 token。语法分析器的栈能保留任意深度的语法上下文。和式的左操作数本身又可以是一个和式，这样的左递归正适合用这种自底向上的方式处理。
 
-**LALR(1)** merges LR(1) states with the same underlying LR(0) items, combining
-their lookahead sets. This reduces table size but can introduce conflicts absent
-from the unmerged grammar. Despite its name, our generator uses LR(1) by default.
-LALR(1) is an option. See the [LALRPOP documentation](https://github.com/lalrpop/lalrpop#lalrpop).
-A conflict is useful feedback. The grammar needs attention before we can trust
-its generated parser.
+**LALR(1)** 把底层 LR(0) 项集相同的 LR(1) 状态合并起来，同时合并各自的向前看符号集。这样能缩小分析表，却也可能引入合并前没有的冲突。别看我们用的生成器叫 LALRPOP，它默认用的其实是 LR(1)，LALR(1) 是可选项。详见 [LALRPOP 文档](https://github.com/lalrpop/lalrpop#lalrpop)。报告冲突是件好事。它提醒我们，得先仔细看看文法哪里出了问题，才能放心使用生成的语法分析器。
 
-**Pratt parsing** makes the operator decision local. After reading `1 + 2`, the
-parser compares the following `*` with the binding power of `+`. Multiplication
-belongs inside the right operand, so `1 + 2 * 3` becomes `1 + (2 * 3)`. For
-`8 - 3 - 1`, the right-operand threshold excludes an equal-strength subtraction,
-giving `(8 - 3) - 1`. Prefix and infix uses of `-` can have different handlers.
-This is an excellent fit for expressions, but does not by itself specify the
-structure of a class declaration or a layout block.
+**Pratt 语法分析**只需看局部就能决定运算符该怎么组合。读完 `1 + 2`，语法分析器会比较接下来的 `*` 和 `+` 的结合力。乘法应当归入加法的右操作数，所以 `1 + 2 * 3` 就成了 `1 + (2 * 3)`。对于 `8 - 3 - 1`，两个减号的结合力相同，第二个减号达不到解析第一个减号的右操作数时设定的结合力下限，所以不会把第二次减法算进右操作数，最终得到 `(8 - 3) - 1`。`-` 用作前缀和中缀运算符时，可以分别交给不同的函数处理。这种方法很适合分析表达式，但光靠它还规定不了 type class 声明或按布局规则划分的块有什么样的结构。
 
-**Packrat parsing** avoids repeated work during backtracking by remembering a
-rule's success or failure at each position. It is commonly associated with
-parsing expression grammars (PEGs), whose alternatives use ordered choice. The
-first successful alternative wins. Reordering alternatives can therefore change
-the language. For a fixed grammar with bounded work per memoized entry, this
-gives linear recognition time and generally linear memo storage. Ordinary
-left-recursive rules need rewriting or a specialized extension. Ford's
-[packrat and PEG overview](https://bford.info/packrat/) develops these choices.
+**Packrat 语法分析**会记住每条规则在各个输入位置上是成功还是失败，免得回溯时重复做同样的工作。它常与解析表达式文法（PEG）一起使用。PEG 按顺序尝试各个备选项，第一个成功的就算数。因此，调换备选项的顺序就可能改变这门语言。对于固定的文法，如果计算每个缓存条目所需的工作量都有常数上界，那么识别所需的时间就与输入长度成线性关系，缓存所占的空间通常也是如此。普通的左递归规则需要改写，或者得用专门的扩展来处理。Ford 的 [Packrat 与 PEG 概述](https://bford.info/packrat/)详细讨论了这些取舍。
 
-**Parser combinators** are a way to write parsers, not one recognition algorithm.
-A sequencing combinator runs one parser after another. A choice combinator tries
-alternatives according to its library's rules. A combinator library may commit,
-backtrack, or memoize. Its pleasant surface does not automatically give linear
-time, good recovery, or support for left recursion. Those remain design choices.
+**语法分析器组合子**是一种编写语法分析器的方法，并不特指某一种识别算法。顺序组合子让语法分析器依次运行，选择组合子则按所在库的规则尝试各个备选项。组合子库可以在选定一个分支后就不再尝试其他分支，也可以回溯，还可以缓存分析结果。写起来顺手，并不意味着分析只需线性时间、出错后能顺利恢复，或是支持左递归。这些仍然取决于具体的设计选择。
 
-### Why LALRPOP and a comparison Pratt parser?
+### 为什么用 LALRPOP，还要写个 Pratt 语法分析器作对照？ {#why-lalrpop-and-a-comparison-pratt-parser}
 
-LALRPOP gives us one inspectable grammar for the language as a whole, typed Rust
-actions for constructing the AST, and explicit recovery productions. Pratt gives
-us a compact second account of the calculator's precedence rules. Implementing
-both here makes the grouping decisions concrete and gives us an independent
-comparison. The later compiler keeps LALRPOP. It does not run both parsers.
+用 LALRPOP，我们可以把整门语言的文法写在一处，方便查看；可以用带类型的 Rust 动作构造 AST，还可以显式写出错误恢复产生式。用 Pratt，只需很少的代码就能写出计算器的优先级规则。在这里把两种语法分析器都实现一遍，既能看清操作数和运算符究竟是怎么分组的，又有了一份独立的实现可供对照。后续章节的编译器会保留 LALRPOP，不会把两个语法分析器都运行一遍。
 
-Haskell-style syntax also needs work around the grammar. In Chapter 8, logos
-recognizes tokens, marginalia retains comments and whitespace for formatting,
-and offsides translates indentation into block delimiters. The latter two
-libraries supply the trivia and Haskell-style layout support this frontend
-needs. LALRPOP then consumes that prepared token stream. Layout remains visible
-as a separate, testable transformation instead of being scattered through parser
-actions. This calculator has neither layout nor comment preservation yet.
+要支持 Haskell 风格的语法，光写文法还不够。第 8 章里，logos 负责识别 token，marginalia 保留注释和空白以供排版，offsides 则把缩进转换成块的定界符。后两个库让前端既能保留注释、空白这类附带信息，又能支持 Haskell 风格的布局规则。LALRPOP 接下来读入的就是这样处理过的 token 流。这样一来，我们仍能清楚地看到布局规则是在哪一步处理的，也能单独测试这一步，不必把处理逻辑分散到语法分析器的各个动作里。眼下这个计算器还没有布局规则，也不保留注释。
 
-User-declared fixities introduce a separate issue. A generated parser cannot
-have a different precedence table for each source file. Chapter 8 parses flat
-operator chains and resolves their grouping afterward. Neither a Pratt loop nor
-a parser generator removes the need to decide when those declarations become
-known.
+用户可以自行声明运算符的优先级和结合性，这又带来了一个问题。生成的语法分析器不可能给每个源文件都配一张不同的优先级表。第 8 章会先把一连串运算符和操作数解析成一条不分层次的链，之后再确定怎么分组。无论用 Pratt 循环还是语法分析器生成器，我们都得决定编译器到哪一步才能获知这些声明。
 
-### Syntax and typing
+### 语法与类型 {#syntax-and-typing}
 
-A typing judgment already describes this small language. If two operands have
-type `Int`, their sum has type `Int`:
+这门小语言虽然简单，我们已经可以用类型判断来描述它了。如果两个操作数的类型都是 `Int`，那么它们的和也具有类型 `Int`：
 
 $$
 \frac{\Gamma \vdash e_1 : \mathsf{Int} \quad \Gamma \vdash e_2 : \mathsf{Int}}
 {\Gamma \vdash e_1 + e_2 : \mathsf{Int}}\;\text{(Add)}
 $$
 
-We don't need an inferencer yet, since integers are our only values.
-It does check lexical scope before evaluating. Pierce develops the distinction
-between syntax, typing, and evaluation [@pierce2002]. The Haskell Report is useful
-for comparison, although Fun's later fixity rules are deliberately absent here
-[@haskell2010].
+目前所有的值都是整数，所以我们还用不着类型推断器。不过，计算器在求值之前确实会检查词法作用域。Pierce 详细阐述了语法、类型判断和求值三者的区别 [@pierce2002]。Fun 要到后面的章节才会引入一套运算符优先级和结合性规则。这里我们有意略去了那套规则，不过仍不妨拿 Haskell 语言报告来作个对照 [@haskell2010]。
 
-## Implementation
+## 实现 {#implementation}
 
-`lexer.rs` uses logos to recognize tokens and retain byte spans. Keywords win over
-identifiers of the same length. An invalid character or an out-of-range literal
-produces `E0001`. `ast.rs` stores a span on each expression, making both parsers
-comparable without losing source information.
+`lexer.rs` 用 logos 识别 token，并为每个 token 保留以字节为单位的源码区间。关键字和标识符能匹配的长度相同时，关键字优先。遇到无效字符或超出取值范围的字面量，词法分析器就会报 `E0001`。`ast.rs` 为每个表达式都保存了源码区间，这样既能比较两个语法分析器的结果，又不会丢失源码位置信息。
 
 ```rust
 {{#include ../../crates/ch02_calc/src/ast.rs:ast}}
 ```
 
-The generated parser implements precedence with nonterminals. The complete
-grammar also handles bindings, parentheses, unary minus, and a recovery production.
+生成的语法分析器用非终结符区分优先级。完整的文法还处理绑定、括号和一元负号，并包含一条错误恢复产生式。
 
 ```text
 {{#include ../../crates/ch02_calc/src/parser.lalrpop:precedence}}
 ```
 
-An `!` production inserts an error node and stores the recovery diagnostic. The
-driver returns errors even when recovery produces a tree. The evaluator never
-receives recovery nodes. `diagnostic.rs` prints a stable error-code line and
-location, then lets ariadne render the source excerpt with byte indexing.
+`!` 产生式会插入一个错误节点，并保存错误恢复时的诊断信息。即使恢复后构造出了一棵树，驱动程序仍会返回错误。错误恢复时插入的节点绝不会传给求值器。`diagnostic.rs` 先按固定格式打印包含错误码的那一行和出错位置，再让 ariadne 按字节索引显示相应的源码片段。
 
 ```rust
 {{#include ../../crates/ch02_calc/src/lib.rs:parse}}
 ```
 
-The Pratt parser's loop consumes operators whose binding power is high enough.
-Parsing the right operand at `power + 1` makes the operator left-associative.
-Prefix parsing handles names, literals, parentheses, and negation. A separate
-entry handles `let`.
+Pratt 语法分析器在循环里依次读入结合力足够高的运算符。解析右操作数时，把结合力下限设为 `power + 1`，就能让当前运算符左结合。前缀分析负责处理名字、字面量、括号和取负运算。`let` 则有单独的分析入口。
 
 ```rust
 {{#include ../../crates/ch02_calc/src/pratt.rs:pratt}}
 ```
 
-`eval.rs` uses a stack of bindings, searched from the end, to model lexical scope.
-It evaluates a binary operator's left operand before its right operand and
-restores the environment even if a binding body fails. Arithmetic uses wrapping
-63-bit values from the start, avoiding dependence on Rust's debug overflow checks.
-The normalization function is included as a Rust item:
+`eval.rs` 用一个绑定栈来模拟词法作用域，查找名字时从栈顶往下找。对二元表达式求值时，先求左操作数的值，再求右操作数的值。即使对绑定的主体求值时出了错，求值器也会恢复原来的环境。我们从一开始就用 63 位整数做算术运算，溢出时回绕，这样就不必依赖 Rust 在调试模式下的溢出检查。下面以 Rust 项的形式引入归一化函数：
 
 ```rust
 #![function!("../../crates/ch02_calc/src/eval.rs", normalize)]
@@ -192,12 +111,9 @@ The normalization function is included as a Rust item:
 {{#include ../../crates/ch02_calc/src/eval.rs:evaluate}}
 ```
 
-`main.rs` connects these pieces to commands and a REPL. Try both parsers on
-the same expression and inspect their trees. The tests do this too, including
-generated expressions with different groupings. Comparing the trees catches
-mistakes that a coincidentally correct numerical answer could hide.
+`main.rs` 把这些部分组合起来，供命令行和 REPL 使用。不妨用两个语法分析器分别解析同一个表达式，看看各自得到的树。测试也会这么做，测试用例里还有自动生成的、分组方式各异的表达式。有时分组错了，算出来的数值却碰巧是对的。比较两棵树就能发现这样的错误。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch02_calc
@@ -214,23 +130,17 @@ calc> let x = 6 in x * 7
 calc> :quit
 ```
 
-`check` verifies syntax and names without executing arithmetic. Thus `1 / 0`
-passes `check` but `run` reports `fun: divide by zero` and exits with status 1.
-Use `dump --pass=tokens` to inspect lexer spans.
+`check` 只检查语法和名字，不做算术运算。因此，`1 / 0` 能通过 `check`，但 `run` 会报告 `fun: divide by zero`，并以状态码 1 退出。用 `dump --pass=tokens` 可以查看词法分析器记录的源码区间。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Easy.** Predict both the value and the parse dump of `20 - 3 * 4 - 1`, then run it.
-2. **Easy.** Compare the spans of `1` and `(1)`. Explain why their values agree.
-3. **Medium.** Change the Pratt parser's right binding power to `power`. Find the smallest subtraction expression that exposes the associativity change.
-4. **Medium.** Write a malformed expression that reports two independent syntax errors. Explain where recovery can resume.
-5. **Hard.** Extend the generator to insert redundant parentheses and verify that evaluation remains unchanged.
+1. **入门** 先预测 `20 - 3 * 4 - 1` 的值和语法分析树的打印结果，再运行它。
+2. **入门** 比较 `1` 和 `(1)` 的源码区间。解释为什么两个表达式的值相同。
+3. **进阶** 把 Pratt 语法分析器的右结合力改为 `power`。找出能体现结合性变化的最小减法表达式。
+4. **进阶** 写一个有语法错误的表达式，让语法分析器报告两个彼此独立的语法错误。解释出错后可以从哪里恢复分析。
+5. **挑战** 扩展表达式生成器，让它插入多余的括号，并验证求值结果不变。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Types and Programming Languages** [@pierce2002], chapter 3. This chapter
-  provides background on separating syntax from evaluation, which it
-  demonstrates on a small language of arithmetic and boolean expressions.
-- **Haskell 2010 Language Report** [@haskell2010], chapters 3 and 10. These
-  chapters define the full expression grammar that Fun grows toward, which
-  leaves operator precedence to a separate resolution step.
+- **Types and Programming Languages** [@pierce2002]，第 3 章。这一章以一门由算术表达式和布尔表达式构成的小语言为例，介绍了如何把语法和求值分开。
+- **Haskell 2010 Language Report** [@haskell2010]，第 3 章和第 10 章。这两章定义了完整的表达式文法，Fun 也会逐步向这套文法靠拢。运算符优先级留到单独的一步再处理。

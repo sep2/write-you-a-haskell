@@ -1,11 +1,11 @@
-# Chapter 10: Typed Core and Core Lint
+# 第 10 章　带类型的 Core 与 Core Lint {#chapter-10-typed-core-and-core-lint}
 
-> **New files**
+> **新增文件**
 >
 > - `src/core_lint.rs`
 > - `src/core_type.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/core.rs`
 > - `src/elaborate.rs`
@@ -16,23 +16,15 @@
 > - `src/rename.rs`
 > - `src/renamed.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-The type checker has accepted our program. Excellent. Now the compiler gets
-to rewrite it, which gives us plenty of opportunities to introduce mistakes of
-our own. We might pass the wrong argument, forget a type instantiation, or reuse
-a variable identity. The source program being correct doesn't help if we
-translate it incorrectly.
+程序通过了类型检查。好！接下来轮到编译器改写程序了。这下，我们自己犯错的机会可就多了。我们可能传错实参，漏掉一次类型实例化，或者重复使用某个变量的标识。要是我们把程序转换错了，源程序写得再对也没用。
 
-We'll give Core explicit types and write a second checker for it. This checker
-has an easier job than inference. All the answers are already in the tree, so
-it only needs to verify that they fit together. When a transformation goes
-wrong, we can catch it close to where it happened. A compiler that checks its
-own homework is a rather useful thing to have.
+我们要在 Core 里显式写出类型，再为 Core 写一个检查器。这个检查器的工作比类型推断轻松些。答案都已经写在树里了，它只需核对这些答案是否彼此吻合。这样一来，哪一步转换出了错，我们就能在那一步附近发现问题。编译器能自己检查自己的作业，还真挺有用。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-We can still write polymorphic functions without spelling out their type arguments.
+我们仍然可以写多态函数，使用时也不必写出类型实参。
 
 ```fun
 id x = x
@@ -42,23 +34,13 @@ number = id 42
 main = id True
 ```
 
-In Core, the definition of `id` abstracts over a type variable. Its two uses apply
-it first to `Int` and then to `Bool`. Those applications are real IR nodes rather
-than comments on an untyped expression. The evaluator ignores their types, so this
-program still prints `True`.
+在 Core 里，`id` 的定义对一个类型变量做了抽象。源程序中两处用到它的地方，第一处把它应用于 `Int`，第二处则应用于 `Bool`。这两次类型应用在 IR 里都有实实在在的节点，并非无类型表达式上的注释。求值器会忽略这些类型，所以程序打印的仍然是 `True`。
 
-## Theory
+## 原理 {#theory}
 
-The source expression `id 42` hides a small decision. We're using identity at
-`Int`. System F gives us a way to write that decision into the program. A
-_type abstraction_ introduces a type parameter, and a _type application_ chooses
-a type for it. Girard and Reynolds developed this explicit treatment of
-polymorphism [@girard1972; @reynolds1974].
+源表达式 `id 42` 里藏着一个小小的选择：这次我们用的是恒等函数在 `Int` 上的实例。System F 让我们有办法把这个选择写进程序里。*类型抽象*引入一个类型形参，*类型应用*则为这个形参选定一个类型。Girard 和 Reynolds 提出了这种显式处理多态的办法 [@girard1972; @reynolds1974]。
 
-Think of the two new forms alongside ordinary lambdas and calls. An ordinary
-lambda waits for a value. A type abstraction abstracts over a type. This analogy
-helps us read the rules, although the type arguments will disappear before
-runtime.
+不妨把这两种新形式和普通的 lambda 表达式、函数调用放在一起看。普通的 lambda 表达式等着接收一个值，类型抽象则等着接收一个类型。虽然类型实参在运行前就会消失，这个类比还是能帮助我们读懂下面的规则。
 
 $$
 \frac{\Gamma, \alpha \vdash e : \tau \quad \alpha \notin \mathsf{ftv}(\Gamma)}{\Gamma \vdash \Lambda\alpha.e : \forall\alpha.\tau}\;\text{(Type abstraction)}
@@ -68,83 +50,63 @@ $$
 \frac{\Gamma \vdash e : \forall\alpha.\tau \quad \Gamma \vdash \sigma : *}{\Gamma \vdash e[\sigma] : \tau[\sigma/\alpha]}\;\text{(Type application)}
 $$
 
-Every type binder has kind `*` in this chapter. Higher-kinded constructors will
-extend the kind judgment later. Ordinary application still requires an arrow type.
-A universally quantified function must first receive its type arguments.
+本章中，每个类型 binder 引入的类型变量都有相同的 kind，也就是 `*`。以后引入具有高阶 kind 的类型构造器时，我们会扩充 kind 判断规则。普通应用仍然要求函数具有箭头类型。如果函数的类型最外层是全称量词，就得先把类型实参传给它。
 
-Core supports full System F. Fun still exposes only HM polymorphism. Hand-built
-Core terms test that distinction without extending source syntax [@pierce2002].
+Core 支持完整的 System F，而 Fun 提供给程序员的仍然只有 HM 多态。我们用手工构造的 Core 项来检验这一区别，不必扩充源语言的语法 [@pierce2002]。
 
-## Implementation
+## 实现 {#implementation}
 
-### The Core Datatypes
+### Core 的数据类型 {#the-core-datatypes}
 
-We can write the same language as a small grammar before looking at the Rust.
-Read each vertical bar as “or”. An expression $e$ is one of the forms below,
-and the right-hand column tells us what that form does.
+先不急着看 Rust 代码，我们可以用一小段文法来描述同一门语言。每条竖线都读作“或”。表达式 $e$ 可以是下面任意一种形式，最右边一列说明了每种形式的用途。
 
 $$
 \begin{aligned}
-e & = x & \quad & \text{local variable} \\
-  & \mid g & \quad & \text{global reference} \\
-  & \mid \ell & \quad & \text{literal} \\
-  & \mid e_1\;e_2 & \quad & \text{application} \\
-  & \mid \lambda x : \tau.\;e & \quad & \text{term abstraction} \\
-  & \mid \Lambda\alpha.\;e & \quad & \text{type abstraction} \\
-  & \mid e[\tau] & \quad & \text{type application} \\
-  & \mid \text{let}\;b\;\text{in}\;e & \quad & \text{binding group} \\
-  & \mid \text{if}\;e_1\;\text{then}\;e_2\;\text{else}\;e_3 & \quad & \text{conditional} \\
-  & \mid p[\overline{\tau}](\overline{e}) & \quad & \text{primitive operation}
+e & = x & \quad & \text{局部变量} \\
+  & \mid g & \quad & \text{全局引用} \\
+  & \mid \ell & \quad & \text{字面量} \\
+  & \mid e_1\;e_2 & \quad & \text{应用} \\
+  & \mid \lambda x : \tau.\;e & \quad & \text{项抽象} \\
+  & \mid \Lambda\alpha.\;e & \quad & \text{类型抽象} \\
+  & \mid e[\tau] & \quad & \text{类型应用} \\
+  & \mid \text{let}\;b\;\text{in}\;e & \quad & \text{绑定组} \\
+  & \mid \text{if}\;e_1\;\text{then}\;e_2\;\text{else}\;e_3 & \quad & \text{条件表达式} \\
+  & \mid p[\overline{\tau}](\overline{e}) & \quad & \text{原语操作}
 \end{aligned}
 $$
 
-Here $x$ and $g$ name local and global values, $\ell$ is a literal, and $p$ is
-a primitive. An overbar means a sequence, so $\overline{e}$ stands for the
-primitive's operands in evaluation order. We leave source spans out of the
-notation, though the Rust representation keeps them for diagnostics.
+这里，$x$ 和 $g$ 分别是局部值和全局值的名字，$\ell$ 是字面量，$p$ 是原语。上横线表示序列，所以 $\overline{e}$ 表示按求值顺序排列的原语操作数。为了书写简便，这里略去了源码区间，不过用 Rust 表示这些表达式时，我们仍然保留了源码区间，以便报告诊断信息。
 
-The types and binding groups have their own grammar.
+类型和绑定组也有各自的文法。
 
 $$
 \begin{aligned}
-\tau & = \text{Int}\mid\text{Bool}\mid\text{Char}\mid\text{String} & \quad & \text{base types} \\
-     & \mid \alpha & \quad & \text{type variable} \\
-     & \mid \tau_1 \to \tau_2 & \quad & \text{function type} \\
-     & \mid \forall\alpha.\;\tau & \quad & \text{universal type} \\
-b & = x : \tau = e & \quad & \text{nonrecursive binding} \\
-  & \mid \text{rec}\;\{\overline{x : \tau = e}\} & \quad & \text{recursive group}
+\tau & = \text{Int}\mid\text{Bool}\mid\text{Char}\mid\text{String} & \quad & \text{基本类型} \\
+     & \mid \alpha & \quad & \text{类型变量} \\
+     & \mid \tau_1 \to \tau_2 & \quad & \text{函数类型} \\
+     & \mid \forall\alpha.\;\tau & \quad & \text{全称类型} \\
+b & = x : \tau = e & \quad & \text{非递归绑定} \\
+  & \mid \text{rec}\;\{\overline{x : \tau = e}\} & \quad & \text{递归绑定组}
 \end{aligned}
 $$
 
-A recursive group's names are in scope throughout its right-hand sides. Lint
-also checks that those right-hand sides describe functions, possibly wrapped
-in type abstractions. In a nonrecursive binding, the new name is available only
-in the body of the `let`.
+递归组中每个名字的作用域都涵盖组内所有绑定的右侧表达式。Core Lint 还会检查这些右侧表达式是否定义了函数，函数外面可以包着类型抽象。对于非递归绑定，只有在 `let` 的主体中才能用到新引入的名字。
 
-Notice the two different lambdas. In $\Lambda\alpha.\;\lambda x : \alpha.\;x$,
-the capital $\Lambda$ chooses no value at all. It introduces the type parameter
-used by the ordinary $\lambda$. Applying this identity to a type and then a
-value gives $(\Lambda\alpha.\;\lambda x : \alpha.\;x)[\mathsf{Int}]\;42$.
-That's the explicit version of the source-level `id 42` we started with.
+留意这里两种不同的 lambda。在 $\Lambda\alpha.\;\lambda x : \alpha.\;x$ 中，大写的 $\Lambda$ 并不选取任何值。它引入一个类型形参，供普通的 $\lambda$ 使用。把这个恒等函数先应用于一个类型，再应用于一个值，就得到 $(\Lambda\alpha.\;\lambda x : \alpha.\;x)[\mathsf{Int}]\;42$。这就是开头那个源表达式 `id 42` 的显式写法。
 
-A Core expression is a Rust enum. Each variable and term binder carries an
-`Id` with its type, so lint can check the tree without rerunning inference.
+我们用 Rust 的枚举来表示 Core 表达式。每个变量和每个项 binder 都带有一个 `Id`，里面记着各自的类型，因此 Core Lint 无须重新做类型推断就能检查整棵树。
 
 ```rust
 #![struct!("../../crates/ch10_core/src/core.rs", Id)]
 ```
 
-The expression constructors distinguish term-level functions (`Lam`, `App`)
-from type-level abstraction and instantiation (`TyLam`, `TyApp`). `Let` keeps
-the recursive components produced by the renamer. `Prim` carries explicit type
-arguments, evaluated operands, and a source span for failures.
+表达式的构造器区分了项层面的函数抽象和应用（`Lam`、`App`）与类型层面的抽象和实例化（`TyLam`、`TyApp`）。`Let` 保留了 Renamer 划分出的递归分量。`Prim` 带有显式类型实参、求值后的操作数，以及出错时用来定位的源码区间。
 
 ```rust
 #![enum!("../../crates/ch10_core/src/core.rs", Expr)]
 ```
 
-Binding groups hold typed names and right-hand sides. A program is an ordered
-list of these groups together with the entry point:
+绑定组里存放着带类型的名字和对应的右侧表达式。一个程序由一系列按顺序排列的绑定组和一个入口点组成：
 
 ```rust
 #![struct!("../../crates/ch10_core/src/core.rs", Bind)]
@@ -152,82 +114,53 @@ list of these groups together with the entry point:
 #![struct!("../../crates/ch10_core/src/core.rs", Program)]
 ```
 
-This chapter still has `If`. Datatype constructors and pattern matches arrive
-in Chapter 11, and flat cases and join points arrive in Chapter 16. The smaller
-enum here lets us establish typed elaboration and lint before adding those forms.
+这一章我们仍然用 `If`。第 11 章会引入数据类型构造器和模式匹配，第 16 章再引入扁平的 case 表达式和 join point。趁着枚举的变体还不多，我们可以先实现 elaboration，生成带类型的 Core，再实现相应的一致性检查。
 
-### Recording inference results
+### 记录类型推断的结果 {#recording-inference-results}
 
-Renamed expressions now have stable node numbers. The checker records the fresh
-type arguments used at each variable occurrence, the scheme of each binding, and
-the monotype of each lambda parameter. Before returning, it zonks all these types,
-so elaboration never needs access to the mutable metavariable store.
+经过 Renamer 处理的表达式现在都有了稳定的节点编号。类型检查器会记下每处变量引用所用的新鲜类型实参、每个绑定的 type scheme，以及每个 lambda 形参的单型。返回前，检查器会遍历所有这些类型，把其中已有解的元变量替换成相应的解（zonk）。这样，elaboration 就完全不必访问存放元变量的可变存储区。
 
-A variable occurrence inferred inside a recursive group initially sees a provisional
-monotype. Once the component is generalized, elaboration instantiates its recursive
-Core references at the corresponding generalized variables. Ordinary occurrences
-use the fresh arguments recorded during inference.
+推断递归组中各个绑定的类型时，如果遇到对同组绑定的引用，起初查到的是一个暂定的单型。等整个分量完成泛化，elaboration 就会用相应的泛化变量来实例化 Core 中对该分量的递归引用。普通的变量引用则使用推断时记下的新鲜类型实参。
 
-### Elaborating polymorphism
+### 在 elaboration 中显式写出多态 {#elaborating-polymorphism}
 
-Each generalized metavariable receives a fresh Core type identity. Binder types
-wrap the converted monotype in `Forall`. Right-hand sides wrap their terms in the
-matching `TyLam`s. Local schemes can still mention type variables bound by an
-outer function's abstraction.
+每个经过泛化的元变量都会分到一个新的 Core 类型变量标识。构造 binder 的类型时，我们在转换后的单型外面包上 `Forall`。构造绑定的右侧表达式时，则在项外面包上相应的 `TyLam`。外层函数的类型抽象所绑定的类型变量，仍然可以出现在局部绑定的 type scheme 中。
 
 ```rust
 {{#include ../../crates/ch10_core/src/elaborate.rs:generalize-core}}
 ```
 
-Occurrences gain `TyApp`s, and lambda parameters carry their converted types.
-Core distinguishes global references from local variables. Its binder annotations
-are checked against the declared environment, so attaching a plausible-looking
-type to an otherwise wrong occurrence cannot evade lint.
+变量引用外面会加上 `TyApp`，lambda 形参也带上了转换后的类型。Core 区分全局引用和局部变量。Core Lint 会对照环境中的声明核对 binder 的类型标注，所以即使给一处本来就有错的变量引用标上一个看似合理的类型，也骗不过它。
 
-An internal variable absent from every enclosing scheme needs a closed witness.
-`(\f -> 42) (\x -> x)` is an example. We use `Int` for these erased annotations.
-This does not default source expressions or resolve ambiguous class constraints.
+如果一个内部类型变量没有出现在任何外层绑定的 type scheme 中，就需要为它选一个闭类型作见证。`(\f -> 42) (\x -> x)` 就是一个例子。对于这些最终会被擦除的类型标注，我们用 `Int`。这样做并没有给源表达式指定默认类型，也没有消解有歧义的 type class 约束。
 
-### Independent lint
+### 独立的一致性检查 {#independent-lint}
 
-The checker maintains term and type scopes, plus sets of binder identities already
-used. It checks arrow applications, primitive saturation, conditional branches,
-recursive function groups, and binder annotations. These are the explicit type
-abstraction and application rules:
+检查器分别维护项和类型的作用域，还用集合记录已经用过的 binder 标识。它会检查普通应用是否符合箭头类型的要求、原语的实参是否齐备，还会检查条件表达式的分支、递归函数组以及 binder 的类型标注。下面是显式类型抽象和类型应用的检查规则：
 
 ```rust
 {{#include ../../crates/ch10_core/src/core_lint.rs:type-rules}}
 ```
 
-Type application substitutes into the quantified body. Substitution must avoid
-capturing a free type variable in the argument, even for Core terms constructed
-outside our elaborator. The implementation freshens a conflicting binder:
+类型应用需要在全称量词的主体中做代换。代换时必须避免捕获类型实参中的自由类型变量，即使 Core 项不是由我们的 elaboration 代码生成的，也得如此。实现中一旦遇到冲突，就给相应的 binder 换一个全新的标识：
 
 ```rust
 {{#include ../../crates/ch10_core/src/core_type.rs:type-substitution}}
 ```
 
-Type equality is alpha equivalence, so two `forall` types may use different fresh
-identities and still denote the same type. In contrast, a free type variable must
-refer to the same enclosing binder.
+我们按 α 等价判断两个类型是否相等，所以两个 `forall` 类型即使给绑定的类型变量用了不同的标识，也可能表示同一个类型。相比之下，自由类型变量要想相等，就必须指向外层的同一个 binder。
 
 ```rust
 {{#include ../../crates/ch10_core/src/core_lint.rs:core-lint}}
 ```
 
-> **Aside.** A compiler bug that drops `TyApp` from an application of polymorphic
-> identity produces `Core application of non-function type forall t0. t0 -> t0`.
-> The source program may be valid. The generated Core is not. The malformed-Core
-> tests check this failure directly, without rerunning source inference.
+> **旁注** 如果编译器出了错，在应用多态恒等函数时漏掉了 `TyApp`，就会得到这条报错：`Core application of non-function type forall t0. t0 -> t0`。源程序可能完全合法，生成的 Core 却不合法。针对不合法 Core 的测试会直接检查能否检出这个错误，无须重新对源程序做类型推断。
 
-### Erasure and strict execution
+### 类型擦除与严格求值 {#erasure-and-strict-execution}
 
-`TyLam` and `TyApp` do not allocate runtime objects. The interpreter steps through
-them without substituting runtime values. This is erasure, rather than a separate
-runtime evaluation strategy for System F.
+`TyLam` 和 `TyApp` 都不会分配运行时对象。解释器遇到这两种节点时会直接往下走，不对运行时的值做代换。这就是类型擦除，并不是为 System F 另设了一套运行时求值策略。
 
-In particular, a type abstraction does not delay a strict initializer. The unused
-polymorphic binding below still fails before `main` is selected:
+尤其要注意，类型抽象不会推迟对初始化表达式的严格求值。下面这个多态绑定虽然没人用，但还没选定 `main` 作为入口点，它的初始化就会失败：
 
 ```fun
 unused = (\x -> \y -> y) (div 1 0)
@@ -235,9 +168,9 @@ unused = (\x -> \y -> y) (div 1 0)
 main = 42
 ```
 
-Chapter 18 introduces an explicit erased IR. Corpus runs already enable `--lint`.
+第 18 章会引入一种 IR，显式表示类型擦除后的程序。而运行测试集中的程序时，我们现在就已经启用了 `--lint`。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch10_core
@@ -249,31 +182,17 @@ nonrec { main#1 : Int = (app (type-app @id#0 Int) 42); }
 $ cargo test -p ch10_core --test system_f
 ```
 
-For a useful experiment, remove a type application from a small Core term
-and run lint. The source checker has no role in this test. We're deliberately
-feeding the second checker a mistake that only the compiler could have made.
-It should reject the term before evaluation.
+有个实验值得一试：从一个小小的 Core 项里删掉一次类型应用，再运行 Core Lint。源语言的类型检查器完全不参与这项测试。我们故意犯一个只有编译器才可能犯的错误，看看第二个检查器能不能发现。它应该在求值前就拒绝这个项。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Introductory.** identify every type abstraction and type application in the
-   Core dump for `id id 42`.
-2. **Intermediate.** Explain why a captured outer type variable remains free in a
-   local binding's scheme but is bound in the complete Core program.
-3. **Intermediate.** Construct a malformed Core primitive call with the right
-   number of arguments but the wrong operand type.
-4. **Advanced.** Demonstrate a capture bug in type substitution if freshening is
-   removed, then explain why alpha equivalence alone does not repair it.
+1. **入门** 在 `id id 42` 的 Core 转储中找出每一处类型抽象和类型应用。
+2. **进阶** 局部绑定捕获了一个外层类型变量。为什么这个变量在该绑定的 type scheme 中仍是自由的，在完整的 Core 程序中却有对应的 binder？
+3. **进阶** 构造一个不合法的 Core 原语调用，要求实参数量正确，但操作数类型有误。
+4. **挑战** 举例说明，如果不再为冲突的 binder 换用新标识，类型代换会怎样误捕获变量。再解释为什么单靠 α 等价无法纠正这个错误。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Interprétation fonctionnelle et élimination des coupures de l'arithmétique
-  d'ordre supérieur** [@girard1972]. This thesis devised the formulation and
-  theory of System F, the calculus behind our Core, which makes abstraction over
-  types an explicit part of a term.
-- **Towards a Theory of Type Structure** [@reynolds1974]. This paper
-  independently devised the same calculus from the programming side, which it
-  calls the polymorphic lambda calculus.
-- **Types and Programming Languages** [@pierce2002], chapter 23. This chapter
-  provides background on System F, which includes the typing rules for type
-  abstraction and type application that Core Lint checks.
+- **Interprétation fonctionnelle et élimination des coupures de l'arithmétique d'ordre supérieur** [@girard1972]。这篇学位论文提出了 System F 的形式化定义，建立了相应的理论。我们的 Core 就以这套演算为基础。在这套演算中，对类型的抽象显式地写在项里。
+- **Towards a Theory of Type Structure** [@reynolds1974]。这篇论文从程序设计的角度出发，独立提出了同一套演算，称之为多态 lambda 演算。
+- **Types and Programming Languages** [@pierce2002]，第 23 章。这一章介绍了 System F 的背景知识，其中就有 Core Lint 用来检查类型抽象和类型应用的类型规则。

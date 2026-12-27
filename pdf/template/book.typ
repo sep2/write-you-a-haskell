@@ -16,7 +16,7 @@
 }
 #let book(body) = {
   set document(
-    title: "Write You a Haskell",
+    title: "Write You a Haskell · 简体中文版",
     author: "Stephen Diehl",
   )
   set page(
@@ -39,7 +39,7 @@
           and not parts.contains(p - 1)
           and not blank-verso(p)
       ) {
-        set text(font: "Libertinus Sans", size: 8pt, fill: luma(90))
+        set text(font: ("Libertinus Sans", "Noto Sans CJK SC"), size: 8pt, fill: luma(90))
         if calc.odd(p) { align(right, section-title.get()) } else {
           align(left, chapter-title.get())
         }
@@ -62,15 +62,17 @@
     },
   )
   set text(
-    font: "Libertinus Serif",
+    font: ("Libertinus Serif", "Noto Serif CJK SC"),
     size: 10.5pt,
-    lang: "en",
+    lang: "zh",
+    region: "CN",
+    cjk-latin-spacing: none,
     hyphenate: true,
     costs: (hyphenation: 60%),
   )
   set par(justify: true, leading: 0.68em, first-line-indent: 1.2em)
-  show math.equation: set text(font: "Libertinus Math")
-  show heading: set text(font: "Libertinus Sans", hyphenate: false)
+  show math.equation: set text(font: ("Libertinus Math", "Noto Serif CJK SC"))
+  show heading: set text(font: ("Libertinus Sans", "Noto Sans CJK SC"), hyphenate: false)
   show heading: set par(justify: false, first-line-indent: 0pt)
   show heading.where(level: 1): h => {
     pagebreak(to: "odd", weak: true)
@@ -85,7 +87,7 @@
       )
       linebreak()
     }
-    text(font: "Libertinus Sans", size: 27pt, weight: "bold", h.body)
+    text(font: ("Libertinus Sans", "Noto Sans CJK SC"), size: 27pt, weight: "bold", h.body)
     v(10pt)
     line(length: 100%, stroke: 0.7pt + luma(140))
     v(18pt)
@@ -93,16 +95,16 @@
   show heading.where(level: 2): h => {
     section-title.update(h.body)
     block(above: 1.4em, below: .6em, text(
-      font: "Libertinus Sans",
+      font: ("Libertinus Sans", "Noto Sans CJK SC"),
       size: 14pt,
       weight: "bold",
       h.body,
     ))
   }
   set raw(syntaxes: ("../fun.sublime-syntax",))
-  show raw: set text(font: "JetBrains Mono", size: 8.6pt, hyphenate: false)
+  show raw: set text(font: "JetBrains Mono", size: 8.6pt, hyphenate: false, ligatures: false)
   show raw.where(block: true): code => {
-    // Keep excerpts that fit on one page intact; longer listings may split.
+    // The text area fits 43 code lines at this size, including the inset.
     let rows = code
       .text
       .split("\n")
@@ -113,7 +115,7 @@
       inset: 10pt,
       radius: 3pt,
       width: 100%,
-      breakable: rows > 48,
+      breakable: rows > 42,
       code,
     )
   }
@@ -127,21 +129,21 @@
   width: 100%,
   inset: (left: 12pt, top: 6pt, bottom: 6pt),
   stroke: (left: 1pt + luma(140)),
-)[#text(font: "Libertinus Sans", smallcaps(kind)) #body]
+)[#text(font: ("Libertinus Sans", "Noto Sans CJK SC"), smallcaps(kind)) #body]
 #let part(body) = {
   pagebreak(to: "odd", weak: true)
   chapter-title.update("")
   metadata("part-page")
   v(2in)
-  align(center, text(font: "Libertinus Sans", size: 29pt, body))
+  align(center, text(font: ("Libertinus Sans", "Noto Sans CJK SC"), size: 29pt, body))
   pagebreak(to: "odd")
 }
 #let chapter(n, title, id) = {
   counter(heading).update((n - 1,))
-  [#heading(level: 1, numbering: "1", supplement: [Chapter], title)#label(id)]
+  [#heading(level: 1, numbering: "1", supplement: [章], title)#label(id)]
 }
 
 #let appendix(n, title, id) = {
   counter(heading).update((n - 1,))
-  [#heading(level: 1, numbering: "A", supplement: [Appendix], title)#label(id)]
+  [#heading(level: 1, numbering: "A", supplement: [附录], title)#label(id)]
 }

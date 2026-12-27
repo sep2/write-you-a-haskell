@@ -1,12 +1,12 @@
-# Chapter 23: Optimization
+# 第 23 章　优化 {#chapter-23-optimization}
 
-> **New files**
+> **新增文件**
 >
 > - `src/rep.rs`
 > - `src/reach.rs`
 > - `src/dump.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/erase.rs`
 > - `src/llvm/values.rs`
@@ -28,168 +28,103 @@
 > - `src/lib.rs`
 > - `rt/src/lib.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-Getting the right answer is a good start for an optimizer. We'd also like it
-to avoid doing the same calculation twice or allocating a fresh box between
-every pair of arithmetic instructions. A faster-looking expression can turn
-out to be a rather expensive way to get the same result.
+对优化器来说，能算出正确答案是个好开头。我们还希望它别把同样的计算做两遍，也别每做完一步算术运算，就为中间结果分配内存来装箱。有些表达式看起来算得更快，可要算出同样的结果，代价却可能高得很。
 
-We'll make a few focused improvements and inspect what they actually change.
-Traces and machine steps help us catch duplicated or reordered work. A dependency
-graph tells us which globals we still need. Type information tells codegen when
-it can use native arithmetic instead of repeatedly boxing intermediate values.
+我们来做几项有针对性的改进，看看它们究竟改变了什么。借助跟踪输出和抽象机的执行步数，我们可以发现哪些计算重复了，哪些计算的先后顺序变了。依赖图能告诉我们还需要哪些全局定义。类型信息则能告诉代码生成器，什么时候可以直接用机器的算术指令，不必反复给中间结果装箱。
 
-These are small optimizations, but they expose the questions a larger optimizer
-must answer too. What do we know about this expression? What does the rewrite
-save? And what happens to evaluation order?
+这几项优化都不大，却也引出了规模更大的优化器必须回答的问题。关于这个表达式，我们知道些什么？这次改写省了什么？求值顺序又会怎样变化？
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-The only new source function is `trace :: String -> a -> a`. It writes its first
-argument and a newline to stderr, then returns its second argument unchanged.
-Arguments remain strict. An error while evaluating the second argument happens
-before the trace is printed. `trace` is a diagnostic facility, not an alternative
-to IO for ordinary program effects.
+源语言里只新增了一个函数 `trace :: String -> a -> a`。它把第一个实参和一个换行符写到标准错误输出，然后原样返回第二个实参。实参仍然严格求值。求第二个实参的值时如果出了错，错误会发生在跟踪消息打印出来之前。`trace` 是用来诊断问题的，平常写程序需要产生副作用时，别拿它代替 IO。
 
 ```fun
 {{#include ../../crates/ch23_optimize/tests/programs/optimize/trace-arguments.fun}}
 ```
 
-This prints `left` followed by `right` on stderr, and `42` on stdout. Moving a
-call across the other argument would now be visible. The runtime flushes stdout
-before writing a trace, preserving the ordering of preceding output.
+这段程序先向标准错误输出打印 `left`，再打印 `right`，并向标准输出打印 `42`。现在，要是把某个实参里的调用提前或推后，改变了两个实参的求值顺序，我们就能看出来了。运行时在写跟踪消息之前会先刷新标准输出，保证先前的输出仍排在跟踪消息前面。
 
-## Theory
+## 原理 {#theory}
 
-### Preserve Work
+### 别让程序多做计算 {#preserve-work}
 
-In a strict language, `let x = f y in x + x` evaluates `f y` once. Substituting
-`f y` for both occurrences of `x` would evaluate it twice. That changes cost and
-may repeat a trace. A failing expression is observable too. An unused division
-by zero cannot simply disappear.
+在严格求值的语言里，`let x = f y in x + x` 只对 `f y` 求值一次。要是把两处 `x` 都换成 `f y`，就得求值两次了。这样一来，计算的代价变了，同一条跟踪消息也可能打印两遍。表达式求值失败也是我们能观察到的。哪怕没人用除法的结果，也不能就这么删掉除以零的运算。
 
-Our simplifier can substitute atoms because reading an atom does no work. It can
-remove an unused total computation. It can move an immediately applied lambda
-body into its sole call site, preserving the already evaluated arguments. It
-cannot use that rule for a lambda called twice. These restrictions make the
-small transformation understandable without a global cost analysis [@appel1992].
+简化器可以代换原子，因为读取原子不需要做任何计算。如果一项计算保证能正常结束，结果又用不上，简化器就可以删掉它。如果一个 lambda 定义后随即就被应用，而且只有这一个调用点，简化器可以把 lambda 的函数体移到调用点，沿用已经求出值的实参。要是这个 lambda 被调用了两次，就不能用这条规则。有了这些限制，不必分析整个程序的计算成本，我们也能弄清楚这项小小的变换会带来什么影响 [@appel1992]。
 
-We can ask the ANF machine to count its steps with simplification switched
-on and off. The results, errors, and traces must agree, and the simplified
-program must take no more steps. This gives us a useful way to catch a rewrite
-that accidentally duplicates work. It doesn't prove a wall-clock speedup, but
-it tests a claim we can actually measure without depending on a particular CPU.
+我们可以开启和关闭简化各运行一次程序，让 ANF 抽象机分别统计执行步数。两次运行的结果、错误和跟踪输出必须一致，简化后程序的执行步数也不能增加。用这个办法，很容易发现哪次改写无意中重复了计算。虽说这不能证明程序实际运行起来更快了，但我们要检验的是执行步数有没有增加，而步数既可以度量，又不依赖于某一款 CPU。
 
-### Keep Reachable Globals
+### 保留可达的全局定义 {#keep-reachable-globals}
 
-A global reference gives us an edge in a dependency graph. Starting from `main`,
-a worklist follows those edges and retains a predecessor for each newly reached
-global. This resembles Chapter 9's dependency analysis, but answers a different
-question. Which definitions can this execution need?
+对全局定义的引用对应着依赖图中的一条边。我们从 `main` 出发，用工作表沿着这些边遍历，每到达一个新的全局定义，就为它记下一个前驱。这和第 9 章的依赖分析很像，回答的却是另一个问题：这次执行可能用到哪些定义？
 
-Strict initialization adds roots. An unused initializer may print a trace, fail,
-or diverge before `main`. We retain any initializer whose harmlessness the local
-classifier cannot establish. Calls and control-flow initializers remain roots.
-Allocating a closure does not execute its body, so an unused function can be
-removed. Allocation failure is outside the source cost model.
+由于初始化表达式采用严格求值，依赖图里还得多加几个根。即使没人用初始化的结果，初始化表达式也可能在 `main` 执行之前就打印跟踪消息、求值失败，或者一直算下去。凡是局部分类器无法判定为无害的初始化表达式，我们都保留。用作初始化表达式的调用和控制流表达式仍然算作根。分配闭包不会执行函数体，所以用不到的函数可以删掉。源语言的成本模型不考虑内存分配失败的情况。
 
-The surviving globals stay in their original dependency order. In the REPL, all
-visible bindings are roots because later input may refer to any of them. The
-witness dump gives one discovery edge for each retained binding, making pruning
-decisions inspectable.
+保留下来的全局定义仍按原来的依赖顺序排列。在 REPL 里，所有可见的绑定都是根，因为后续输入可能引用其中的任何一个。转储见证后，我们就能看到，遍历依赖图时是沿着哪条边找到每个保留下来的绑定的。这样就能逐一查看裁剪时做了哪些取舍。
 
-### Keep Type Evidence, Choose Storage Locally
+### 保留类型证据，局部决定存储方式 {#keep-type-evidence-choose-storage-locally}
 
-An erased expression no longer carries a System F type, but the compiler can
-retain a small fact established by that type:
+类型擦除之后，表达式就不再带有 System F 类型了。不过，编译器还可以从类型中提取一点信息保留下来：
 
 ```rust
 #![enum!("../../crates/ch23_optimize/src/rep.rs", Rep)]
 ```
 
-`Int` and `Double` establish numeric types. `Word` covers everything else,
-including type variables. This is evidence, not a storage layout. An `Int`
-returned by a call still arrives as a tagged word. Code generation decides when
-to decode it into a register. Calls, returns, fields, captures, globals, and join
-parameters retain the uniform ABI from Chapter 20 [@leroy1990].
+`Int` 和 `Double` 表明值具有相应的数值类型。其余情况都归入 `Word`，包括类型变量。这是类型证据，不是存储布局。即使一次调用返回的是 `Int` 值，传回来时也仍是一个带标记的机器字。什么时候把它解码到寄存器里，由代码生成器决定。调用、返回、字段、捕获的值、全局绑定和 join point 的形参仍沿用第 20 章的统一 ABI [@leroy1990]。
 
-Integer register operations need one extra step. An LLVM `i64` has 64 bits,
-while Fun's signed integer has 63. Adding $2^{61}$ to itself must produce
-$-2^{62}$. Without normalization, a following comparison would see a positive
-number, and division by two would produce the wrong sign. After arithmetic we
-shift left once, then arithmetically right once. This sign-extends bit 62 and
-restores Fun's range before any later use. Adding $2^{62}$ to itself instead
-wraps to zero, not a negative number.
+在寄存器里做整数运算还得多走一步。LLVM 的 `i64` 有 64 位，Fun 的有符号整数却只有 63 位。把 $2^{61}$ 和它自身相加，结果必须是 $-2^{62}$。如果不做规格化，接下来的比较指令看到的就会是个正数，除以二所得的结果也会连正负号都错了。做完算术运算，我们先把结果左移一位，再算术右移一位。这样就把第 62 位的符号位扩展到了高位。等到下一步用这个结果时，它就已经回到了 Fun 的整数范围内。要是换成把 $2^{62}$ 和它自身相加，结果就会回绕到零，而不是变成负数。
 
-Double arithmetic can keep intermediate results in floating-point registers.
-Passing the result to another function still requires a box because our calling
-convention passes words. So a primitive Double accumulation loop still boxes
-its accumulator once per iteration at the tail call. The improvement is that
-it doesn't box every arithmetic intermediate along the way.
+做 Double 运算时，中间结果可以一直留在浮点寄存器里。不过，要把结果传给另一个函数，仍得先装箱，因为我们的调用约定传递的是机器字。所以，即便累加 Double 值的循环直接用的是原语，每轮迭代执行尾调用时，仍得给累加器的值装一次箱。改进之处在于，不必再给循环中每一步算术运算的中间结果都装箱了。
 
-We'll check that distinction by counting allocations. Overloaded source
-operators can still make dictionary calls, so they may not produce this direct
-primitive loop. Specializing those dictionaries is a separate opportunity.
+我们会统计内存分配次数，看看区别是不是就在这里。源程序里的重载运算符仍可能通过字典调用函数，所以未必会生成这种直接使用原语的循环。把这些字典特化，又是另一项可以做的优化了。
 
-## Implementation
+## 实现 {#implementation}
 
-The shared runtime owns trace behavior. Both interpreters and the native ABI
-use it, so even an arbitrary closure can be the returned value:
+共享运行时统一负责跟踪功能的行为。两个解释器和本机代码的 ABI 都用这份实现，因此即使返回值是任意一个闭包也没问题：
 
 ```rust
 #![function!("../../crates/ch23_optimize/rt/src/primitives.rs", trace)]
 ```
 
-The simplifier states what its rewrites are allowed to do beside the code.
+简化器的代码旁边就写明了改写时可以做什么、不能做什么。
 
 ```rust
 {{#include ../../crates/ch23_optimize/src/anf_simplify.rs:rewrite-contract}}
 ```
 
-`reach::analyze` performs a stable graph traversal. Its roots include observable
-initializers, and the first edge to a global becomes its witness:
+`reach::analyze` 按稳定的顺序遍历依赖图。根包括那些行为可观察的初始化表达式。首次到达某个全局定义时所沿的边，就是保留这个定义的见证：
 
 ```rust
 #![function!("../../crates/ch23_optimize/src/reach.rs", analyze)]
 ```
 
-Erasure classifies types while they are still available:
+擦除类型时，我们趁类型信息还在，先给类型分个类：
 
 ```rust
 #![function!("../../crates/ch23_optimize/src/erase.rs", representation)]
 ```
 
-An explicit postorder worklist records binder and expression-result evidence.
-ANF copies it to fresh temporaries, including the result of each application in
-an oversaturated call. Closure conversion preserves it. Missing or contradictory
-numeric evidence is an internal lint error. The interpreters ignore this table.
-IR dumps show numeric annotations so the reader can inspect the facts themselves.
+我们用一个显式工作表做后序遍历，记下各个 binder 和表达式结果的类型证据。转换成 ANF 时，我们把证据复制给新引入的临时变量。即便是过饱和调用，每一步应用的结果也都有相应的证据。闭包转换会保留这些证据。数值类型的证据缺失或相互矛盾，都属于编译器内部的一致性检查错误。解释器不理会这张表。转储 IR 时会显示数值类型标注，你可以亲自看看编译器掌握了哪些信息。
 
-Within LLVM emission, a separate enum describes current storage:
+生成 LLVM 代码时，我们另用一个枚举来描述值当前的存储方式：
 
 ```rust
 #![enum!("../../crates/ch23_optimize/src/llvm/values.rs", Loc)]
 ```
 
-`atom_word` handles ABI uses. Integer and Double primitive operands request native
-storage instead. A tagged input is decoded once for that use, while a result
-already in a native register can flow directly into the next primitive. Integer
-arithmetic calls the normalization helper before storing its native result:
+凡是 ABI 要求使用机器字的地方，都由 `atom_word` 处理。整数和 Double 原语则要求操作数采用机器原生的存储形式。输入值如果带有标记，每次用作操作数时只需解码一次；结果如果已经以原生形式存放在寄存器里，就可以直接交给下一个原语。做完整数算术运算后，还要先调用辅助函数做规格化，再以原生形式保存结果：
 
 ```rust
 {{#include ../../crates/ch23_optimize/src/llvm/primitives.rs:normalize-int}}
 ```
 
-To isolate this codegen change, we construct Flat loops that use primitives
-directly and count runtime calls in the optimized LLVM. The integer loop needs
-none. The Double loop needs one atomic allocation for the value crossing its
-call boundary. We separately compare overloaded source programs with the
-interpreter. That keeps us honest about which improvement we've implemented.
+为了单独考察代码生成器的这项改动，我们构造了几个直接使用原语的 Flat 循环，再数一数优化后的 LLVM 代码里有几处调用了运行时。整数循环一处也不需要。Double 循环需要一次不含指针的内存分配，给跨越调用边界的值装箱。至于使用了重载运算符的源程序，我们另做比较，看看它们的运行结果是否和解释器一致。这样，我们就不会把还没做的优化也算在自己头上了。
 
-## Running It
+## 运行示例 {#running-it}
 
-From the repository root:
+从仓库根目录开始，运行：
 
 ```text
 $ cd crates/ch23_optimize
@@ -204,38 +139,23 @@ steps: 171
 $ cargo run -q -- dump --pass=reach tests/programs/optimize/trace-sharing.fun
 ```
 
-The last command lists the retained definitions and their witnesses, ending with
-the number kept and dropped. Use `dump --pass=anf` or `dump --pass=flat` to inspect
-numeric binder annotations. To examine the actual optimized source loop:
+最后一条命令列出保留的定义及其见证，末尾还会列出保留和删去的定义各有多少个。用 `dump --pass=anf` 或 `dump --pass=flat` 可以查看 binder 上的数值类型标注。要看看源程序里的循环经过优化后究竟是什么样子，运行：
 
 ```text
 $ cargo run -q -- dump --pass=llvm-opt tests/programs/optimize/double-loop.fun
 ```
 
-Follow the dictionary calls as well as the local floating-point instructions.
-Comparing only the number of instructions in the source function can hide work
-inside its callees. `cargo test --test optimization` runs the work oracle and
-trace corpus. `cargo test --test native` includes the allocation-count contract.
+除了看函数内部的浮点指令，也要顺着字典调用往下看。要是只比较源程序中这个函数自身的指令数，就可能漏掉它调用的其他函数所做的计算。`cargo test --test optimization` 会运行参考实现来比对计算量，还会运行一组跟踪测试。`cargo test --test native` 则会检查内存分配次数是否符合约定。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Warm-up.** Predict the trace order when the second argument to `trace` is
-   another traced expression. Confirm it on all engines.
-2. **Intermediate.** Extend the reachability dump to show the complete path from
-   a root rather than one predecessor.
-3. **Intermediate.** Add `Bool` evidence and keep comparison results untagged until
-   they cross a word boundary.
-4. **Advanced.** Carry native integers through join parameters. State the new
-   storage invariant and extend lint before changing code generation.
-5. **Advanced.** Extend the work oracle with a counter for dead stores. Construct
-   a rewrite that preserves transition counts but performs an unnecessary store.
+1. **入门** 如果传给 `trace` 的第二个实参本身也是个带跟踪输出的表达式，跟踪消息会按什么顺序打印？先猜一猜，再用所有执行引擎验证。
+2. **进阶** 扩展可达性分析的转储功能，让它显示从根出发的完整路径，而不只列出一个前驱。
+3. **进阶** 加入 `Bool` 类型证据，让比较结果一直保持不带标记的形式，直到需要用机器字表示它们时再加上标记。
+4. **挑战** 让 join point 的形参能传递原生形式的整数。先写明新的存储不变量，扩展一致性检查，再改代码生成器。
+5. **挑战** 给用来比对计算量的参考实现加一个计数器，统计有多少次存储操作写入的值从未被读取。构造一次改写，让抽象机的状态转移次数保持不变，却多做一次不必要的存储操作。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Compiling with Continuations** [@appel1992], chapters 6 and 7. These
-  chapters provide background on simplifying a functional intermediate language,
-  which includes when expanding a function at its call site preserves work and
-  code size.
-- **The ZINC Experiment** [@leroy1990], chapter 4. This chapter provides
-  background on uniform value representation, which is what our representation
-  facts let the compiler avoid inside a function.
+- **Compiling with Continuations** [@appel1992]，第 6、7 章。这两章介绍怎样简化函数式中间语言，也讨论了在什么情况下把函数展开到调用点，能让计算量和代码体积都保持不变。
+- **The ZINC Experiment** [@leroy1990]，第 4 章。这一章介绍如何用统一的形式表示值。有了我们保留下来的表示信息，编译器就不必在函数内部也一律用这种形式表示值了。

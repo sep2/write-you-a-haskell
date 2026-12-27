@@ -1,10 +1,10 @@
-# Chapter 15: Monads, Do Notation and IO
+# 第 15 章　Monad、do 记法与 IO {#chapter-15-monads-do-notation-and-io}
 
-> **New files**
+> **新增文件**
 >
 > - `src/io_lower.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/desugar.rs`
 > - `src/eval.rs`
@@ -22,65 +22,41 @@
 > - `src/rename.rs`
 > - `src/session.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-So far, our programs have had a rather limited relationship with the outside
-world. The driver evaluates `main`, prints the answer, and goes home. Let's
-write programs that can ask a question, read a response, and decide what to do
-next.
+到目前为止，我们的程序跟外界打交道的机会实在不多。驱动程序对 `main` 求值，打印出结果，就收工了。现在，我们来写些能提出问题、读入回答，再决定下一步做什么的程序。
 
-We want to keep ordinary expressions pure, so evaluating an IO value won't
-perform its effects. We'll represent an action as a value and run it at an
-explicit boundary. That distinction lets us build and combine actions using
-the functions we already know.
+我们希望普通表达式保持纯粹，所以求出一个 IO 值时，程序并不会执行这个值所描述的副作用。我们用值来表示动作，等程序执行到明确指定的边界时，才运行这个动作。把构造动作和运行动作分开，我们就能用已经熟悉的函数来构造和组合动作。
 
-The type classes from Chapter 14 give us a way to describe these combinations.
-`Functor`, `Applicative`, and `Monad` work with IO, but they also describe useful
-operations on `Maybe`, `Either`, and lists. We'll start with what the operations
-do and expand the syntax by hand. There's plenty to understand here without
-adding mystique to the vocabulary.
+有了第 14 章介绍的 type class，我们就有办法描述这些组合方式了。`Functor`、`Applicative` 和 `Monad` 不仅适用于 IO，也描述了 `Maybe`、`Either` 和列表上的一些实用操作。我们先看看这些操作各自做什么，再动手把语法展开。这里要弄懂的东西已经够多了，犯不着再给这些术语添上几分神秘色彩。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-A complete program now has `main :: IO ()`, whether that signature is written or
-inferred. The smallest example calls the new Prelude printer:
+现在，完整程序的入口点必须具有 `main :: IO ()` 这个类型，无论类型签名是显式写出的，还是由编译器推断出来的。最简单的例子只需调用 Prelude 里新增的打印函数：
 
 ```fun
 {{#include ../../crates/ch15_io/tests/programs/io/hello.fun}}
 ```
 
-`do` notation also works for ordinary data. Here the two binds extract values
-from `Just`, and `pure` constructs the result in the same `Maybe` instance:
+`do` 记法也适用于普通数据。下面两次绑定分别从 `Just` 中取出值，随后 `pure` 用同一个 `Maybe` 实例构造结果：
 
 ```fun
 {{#include ../../crates/ch15_io/tests/programs/io/maybe.fun}}
 ```
 
-A block must end with an expression. A statement `x <- action` binds `x` only in
-the remaining statements. A statement `let` introduces local declarations
-without an `in`. Patterns may be nested, including tuples, lists, as-patterns,
-and nominal record patterns. A failed refutable pattern calls `error` with its
-source location. Fun has no `MonadFail`, so failure is a runtime error even when
-the surrounding monad is `Maybe`.
+块的最后一条语句必须是表达式。语句 `x <- action` 绑定的 `x` 只在余下的语句中有效。`let` 语句引入局部声明，不用写 `in`。模式可以嵌套，元组模式、列表模式、as 模式和名义记录模式都不例外。如果一个可能匹配失败的模式确实没能匹配上，程序就会调用 `error`，并传入该模式在源码中的位置。Fun 没有 `MonadFail`，所以即使外围的 Monad 是 `Maybe`，匹配失败也会引发运行时错误。
 
-`putStr`, `putStrLn`, `getLine`, `print`, and `exitWith` provide the program's
-external interface. `mapM`, `mapM_`, `sequence_`, `when`, and `unless` express
-common sequencing patterns. A missing or wrongly typed entry point reports
-`E0250`. A body that violates its explicit signature can instead fail during
-signature checking with `E0203`.
+程序通过 `putStr`、`putStrLn`、`getLine`、`print` 和 `exitWith` 与外界打交道。用 `mapM`、`mapM_`、`sequence_`、`when` 和 `unless`，可以按几种常见的方式把动作依次接起来。入口点缺失或类型不对，编译器会报 `E0250`。不过，如果定义体不符合显式给出的类型签名，编译器也可能在检查签名时就报 `E0203`。
 
-## Theory
+## 原理 {#theory}
 
-Suppose an action produces an `a`, and the rest of our program knows how to
-use that `a` to make the next action. Bind connects the two. Its second argument
-is a function because the next action may depend on the first result. Read
-this type slowly from left to right [@jones1993].
+假设一个动作产生一个类型为 `a` 的值，而程序余下的部分知道怎么用这个 `a` 类型的值构造下一个动作。把两者接起来的就是绑定操作。它的第二个实参是个函数，因为下一个动作可能取决于第一个动作的结果。我们从左到右，慢慢读一遍这个类型 [@jones1993]。
 
 $$
 \mathsf{Monad}\ m \Rightarrow m\ \alpha \to (\alpha \to m\ \beta) \to m\ \beta
 $$
 
-Let's expand a small program before worrying about its representation.
+我们先来展开一个小程序，暂且不考虑怎么表示它。
 
 ```fun
 main = do
@@ -88,108 +64,61 @@ main = do
   putStrLn name
 ```
 
-The sequencing becomes `getLine >>= (\name -> putStrLn name)`. The lambda
-is essential. We cannot construct the second action using `name` until the
-first action supplies it. Building this combined action reads nothing and
-prints nothing. When the driver runs it, we read a line, pass the result to
-the lambda, and run the action it returns.
+把这两个动作依次接起来，就得到了 `getLine >>= (\name -> putStrLn name)`。这里的 lambda 必不可少。得等第一个动作给出 `name`，我们才能用它构造第二个动作。构造这个组合动作时，程序既不读取也不打印任何东西。等驱动程序运行它时，我们才读入一行，把结果传给 lambda，再运行 lambda 返回的动作。
 
-For comparison, `let unused = putStrLn "hello" in pure ()` constructs a
-printing action and discards it. Running the resulting action prints nothing.
-We still evaluate pure arguments strictly when constructing an action.
+对比一下，`let unused = putStrLn "hello" in pure ()` 构造了一个打印动作，随即又把它丢掉了。运行最终得到的动作，什么也不会打印。不过，构造动作时，我们仍然会对纯实参严格求值。
 
-For IO, the source checker treats `IO` as an abstract nominal constructor. Core
-represents an action as a function from unit to its result:
+源码类型检查器把 `IO` 视为一个抽象的名义类型构造器。在 Core 里，动作则表示为一个函数，接受单元值，返回动作的结果：
 
 $$
 \mathsf{IO}\ \alpha \quad\Rightarrow\quad () \to \alpha
 $$
 
-The unit argument gives us somewhere to put the delay. Constructing the
-function doesn't run its body. `returnIO` builds a function that returns its
-saved value, while `bindIO` builds one that runs the first action and passes
-the result to the next. The effectful primitives sit inside those bodies.
+有了单元值这个实参，我们就有办法把计算推迟到以后了。创建一个函数时，并不会执行它的函数体。`returnIO` 构造的函数会返回先前保存的值，而 `bindIO` 构造的函数会运行第一个动作，再把结果传给下一步。那些带副作用的原语都在这些函数体里。
 
-Only the trusted Prelude and compiler can use this representation. Source
-programs see abstract `IO a` values, so they can't apply an action to `()`
-and run it wherever they please. That boundary is what lets ordinary Fun
-expressions remain pure.
+只有受信任的 Prelude 和编译器能使用这种表示。源码程序看到的是抽象的 `IO a` 值，因而不能随心所欲地把动作应用于 `()`，想在哪儿运行就在哪儿运行。正是有了这道界限，Fun 的普通表达式才能保持纯粹。
 
-Strictness still applies. Constructing `putStrLn "hello"` evaluates its string
-argument and returns an action. It does not print. Constructing an action with
-`error "bad"` as an eagerly demanded argument can fail before the action runs.
-Sequencing controls effects, not evaluation of arbitrary pure arguments. The
-Haskell report describes the analogous do translations [@haskell2010], but its
-lazy evaluation must not be imported into Fun's operational account.
+严格求值的规则依然适用。构造 `putStrLn "hello"` 时，程序会先对字符串实参求值，再返回一个动作，并不会打印什么。如果构造动作时有个实参必须立即求值，而这个实参恰好是 `error "bad"`，那么还没等动作运行，构造过程就可能失败。把动作依次接起来，控制的是副作用的执行顺序，并不决定任意纯实参何时求值。Haskell 语言报告描述了类似的 do 记法转换规则 [@haskell2010]，但在解释 Fun 程序如何执行时，可不能把 Haskell 的惰性求值也搬过来。
 
-The monad laws describe intended instance behavior. The compiler checks types,
-not those equations. In particular, equations involving nontermination need
-care in a strict language. Dictionary passing remains the mechanism from
-[Chapter 14](ch14-type-classes.md). No new class dispatch appears in the evaluator.
+Monad 定律描述的是我们期望各个实例具备的行为。编译器只检查类型，不检查这些等式是否成立。尤其是在严格求值语言里，如果等式涉及可能永不终止的计算，就要格外小心。这里用的仍是[第 14 章](ch14-type-classes.md)的字典传递机制。求值器里没有新增任何 type class 分派机制。
 
-## Implementation
+## 实现 {#implementation}
 
-The parser calls `desugar::do_block` before lexical renaming. Processing the
-statements backwards makes the remaining block the continuation of each bind.
-A variable pattern becomes a lambda directly. A refutable pattern introduces a
-case with a failure alternative. Its temporary name cannot be written as a
-source identifier.
+在 Renamer 按词法作用域解析名称之前，语法分析器会调用 `desugar::do_block`。从后往前处理语句，就能让每次绑定之后的其余语句成为这次绑定的 continuation。变量模式直接转换成 lambda。遇到可失败模式，则引入一个 case 表达式，其中有一个分支专门处理匹配失败的情形。这一步生成的临时名称都不是源码中的合法标识符。
 
 ```rust
 #![function!("../../crates/ch15_io/src/desugar.rs", do_block)]
 ```
 
-This placement differs from a separate post-renaming desugaring pass. The generated
-bindings go through the same scope checker as handwritten ones. The helper
-`do_pattern` validates the pattern-shaped syntax on the left of `<-`. The
-span-bearing `DoFail` node is later translated into an ordinary error call with
-its file, line, and column. No do node reaches Core.
+我们在这里展开 do 记法，而不是等 Renamer 处理完名称，再用一个独立的编译阶段去掉这层语法糖。这样一来，自动生成的绑定和手写的绑定就由同一个作用域检查器检查。辅助函数 `do_pattern` 负责检查 `<-` 左边的写法是否符合模式的语法。`DoFail` 节点记录了源码区间，稍后会转换成对普通报错函数的调用，传入的消息里包含文件名、行号和列号。到了 Core 里，就一个 do 节点也不剩了。
 
-Only the Prelude's trusted `FileId` lets the checker relate its IO implementation
-to unit-taking functions. User-visible schemes remain nominal. After
-elaboration, `io_lower::lower` traverses all Core types before lint, including binder
-types, type applications, constructor fields, match result types, and dictionary
-types. Replacing only `IO a` at the outermost level would miss higher-kinded
-uses such as a `Monad IO` dictionary. The traversal also replaces the unapplied
-constructor `IO` with the partially applied function constructor `(->) ()`.
+类型检查器只有根据 `FileId` 确认正在检查的是受信任的 Prelude，才允许其中的 IO 实现把动作表示为接受单元值的函数。用户看到的 type scheme 仍然用名义类型表示 IO。elaboration 结束后、一致性检查开始前，`io_lower::lower` 会遍历 Core 里的所有类型，包括 binder 的类型、类型应用中的类型、构造器字段的类型、模式匹配结果的类型和字典的类型。如果只替换最外层的 `IO a`，就会漏掉 `Monad IO` 字典这类用到高阶 kind 的地方。因此，遍历时还会把尚未应用于任何实参的构造器 `IO` 替换成部分应用的函数类型构造器 `(->) ()`。
 
-The runner first installs function closures and evaluates strict top-level
-values in dependency order, then applies the entry point to unit:
+运行器先把各个函数的闭包放入环境，再按依赖顺序求出那些需要严格求值的顶层绑定的值，最后把入口点应用于单元值：
 
 ```rust
 #![function!("../../crates/ch15_io/src/eval.rs", run_io)]
 ```
 
-An unused top-level action is still a value initialized at startup. Its body is
-not entered, as this regression demonstrates:
+顶层动作也是值，所以即使程序用不到某个顶层动作，启动时也会初始化它。不过，程序不会执行这个动作的函数体。下面这个回归测试就说明了这一点：
 
 ```fun
 {{#include ../../crates/ch15_io/tests/programs/io/deferred.fun}}
 ```
 
-The evaluator distinguishes a language error from a requested process exit.
-This distinction prevents `exitWith 7` from being printed as an error message:
+求值器会区分两种情况：一种是语言本身报错，另一种是程序请求退出进程。这样，`exitWith 7` 就不会被当成错误消息打印出来：
 
 ```rust
 #![enum!("../../crates/ch15_io/src/eval.rs", Failure)]
 ```
 
-The driver flushes stdout at completion and before runtime diagnostics. Input
-primitives flush before reading, so a prompt reaches the user before the program
-blocks. The test runner accepts `.in` files and sends identical input to each
-engine. A pipe-handshake regression checks flushing independently of terminal
-buffering.
+程序结束时，以及输出运行时诊断信息之前，驱动程序都会刷新标准输出缓冲区。输入原语也会在读取之前刷新标准输出缓冲区，这样用户在程序阻塞之前就能看到提示。测试运行器接受 `.in` 文件，给每个执行引擎送去完全相同的输入。有个回归测试通过管道与程序握手，不依赖终端的缓冲机制就能检查程序是否及时刷新了缓冲区。
 
-Existing programs need a small adjustment here. The driver no longer prints
-`main` for us, so we put the printing in the program itself. If a value has no
-`Show` instance, we'll need to supply one or choose something printable from it.
-The old value printer remains available through `--print-value` for inspecting
-compiler fragments.
+原有的程序得稍作调整。驱动程序不再替我们打印 `main` 的值，所以得把打印操作写进程序里。如果某个值的类型没有 `Show` 实例，我们就得自己提供一个，或者从这个值里挑出能打印的部分。要查看编译器处理的程序片段，仍然可以通过 `--print-value` 使用原来的值打印器。
 
-## Running It
+## 运行示例 {#running-it}
 
-From the repository root, enter the chapter crate. These commands print an
-explicit action's output and its inferred entry-point type:
+从仓库根目录进入本章的 crate 目录。运行下面的命令，就能看到程序中显式写出的动作产生了什么输出，以及编译器为入口点推断出了什么类型：
 
 ```text
 $ cd crates/ch15_io
@@ -201,29 +130,17 @@ $ cargo run -q -- run tests/programs/io/deferred.fun --lint
 ok
 ```
 
-Use `--pass=core` to find the dictionary arguments and the lambda taking unit.
-It's worth comparing an unused print action with one that is actually sequenced
-by `main`. Both are values, but only the latter's body runs. The Core interpreter
-is still our execution engine in this chapter.
+用 `--pass=core` 找出字典实参和接受单元值的 lambda。不妨比较一下两个打印动作：一个构造出来却没用上，另一个则是 `main` 要依次执行的动作之一。两者都是值，但只有后者的函数体会执行。本章的执行引擎仍是 Core 解释器。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Warm-up.** Replace the second `Just` in the example with a suitably annotated
-   `Nothing`. Explain why its continuation is not called.
-2. **Warm-up.** Compare constructing an unused print action with constructing one
-   whose string argument calls `error`.
-3. **Intermediate.** Trace the generated scopes for a do block containing a
-   `let`, a tuple bind, and a shadowing bind.
-4. **Intermediate.** Inspect a `Monad IO` dictionary in Core and identify every
-   type affected by IO lowering.
-5. **Advanced.** Extend the pipe-handshake test to issue two prompts and verify
-   the order without relying on a terminal's line buffering.
+1. **入门** 把例子里第二个 `Just` 换成带有适当类型标注的 `Nothing`。解释为什么这一步的 continuation 不会被调用。
+2. **入门** 比较两种情况下构造打印动作的过程：一种是构造出来的动作不会用到，另一种是对动作的字符串实参求值时会调用 `error`。
+3. **进阶** 找一个 do 块，其中既有 `let` 声明和元组绑定，也有新绑定遮蔽同名变量的情形。逐步追踪展开这个块时生成的各个作用域。
+4. **进阶** 查看 Core 里的一个 `Monad IO` 字典，找出把 IO 转换成底层表示时受影响的每一个类型。
+5. **挑战** 扩展管道握手测试，让程序先后发出两次提示，并在不依赖终端行缓冲的情况下验证先后顺序。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Haskell 2010 Language Report** [@haskell2010], section 3.14 and chapter 7.
-  These parts define the `do` translation and `IO` interface that Fun adopts,
-  which sequence abstract actions with the monad operators.
-- **A System of Constructor Classes** [@jones1993]. This paper devised the
-  formulation and theory of constructor classes, which are what allow `Monad` to
-  be an ordinary class in the language.
+- **Haskell 2010 Language Report** [@haskell2010]，第 3.14 节和第 7 章。这两部分定义了 Fun 所采用的 `do` 记法转换规则和 `IO` 接口。借助 Monad 运算符，我们就能把抽象动作依次接起来。
+- **A System of Constructor Classes** [@jones1993]。这篇论文提出了构造器类的形式化表述和理论。正是有了构造器类，`Monad` 才能成为语言中一个普通的 type class。

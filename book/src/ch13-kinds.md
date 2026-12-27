@@ -1,10 +1,10 @@
-# Chapter 13: Kinds and Type Constructors
+# 第 13 章　kind 与类型构造器 {#chapter-13-kinds-and-type-constructors}
 
-> **New files**
+> **新增文件**
 >
 > - `src/kinds.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/types.rs`
 > - `src/typecheck.rs`
@@ -20,23 +20,15 @@
 > - `src/parse.rs`
 > - `src/rename.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-`Int` describes a value. `Maybe Int` does too. But `Maybe` on its own is waiting
-for another type before it can describe a value. We already handle this by
-counting a datatype's arguments. What happens when one of those arguments is
-itself something like `Maybe`?
+`Int` 描述的是值，`Maybe Int` 也是。可单独一个 `Maybe` 还得再接收一个类型，才能描述值。我们已经知道怎么处理这种情况了：数一数数据类型有几个参数就行。可要是其中一个参数本身也像 `Maybe` 一样呢？
 
-Consider a field with type `f a`. Here `f` must accept a type, while `a` fills
-that argument. We need a way to describe their different jobs. These descriptions
-are called _kinds_. They look reassuringly familiar, using arrows and `*` instead
-of the richer collection of ordinary types.
+来看一个类型为 `f a` 的字段。这里，`f` 必须能接收一个类型，而 `a` 就是传给它的那个类型。我们得有个办法来描述两者各自扮演的角色。这样的描述就叫作 *kind*。一看 kind 的写法，我们就能松口气了：还是熟悉的箭头和 `*`，不像普通类型那样花样繁多。
 
-Much of the machinery we need is already familiar too. We'll infer kinds by
-solving equations, just as we inferred types. It's a nice example of a compiler
-idea earning its keep a second time.
+要用的办法，我们大半也都熟悉。先前我们怎么解方程推断类型，现在就怎么解方程推断 kind。这就是个好例子：写编译器时想出的好点子，换个地方又派上了用场。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
 ```fun
 data Wrap f a = Wrap (f a)
@@ -47,8 +39,7 @@ unwrap (Wrap x) = x
 main = unwrap (Wrap (Just 42))
 ```
 
-`Wrap` has kind `(* -> *) -> * -> *`. Let's work out where those arrows
-come from before looking at the inference code.
+`Wrap` 的 kind 是 `(* -> *) -> * -> *`。先别急着看推断代码，我们来推一推这些箭头都是哪儿来的。
 
 ```fun
 type Pair a = (a,a)
@@ -61,88 +52,50 @@ addPair (x,y) = x + y
 main = addPair (20,22)
 ```
 
-A synonym introduces no constructor or runtime representation. It must be fully
-applied, even where a partially applied datatype would have the right kind.
-Cycles are rejected, including unused cycles. `E0301` reports a kind mismatch,
-`E0302` a partial synonym, and `E0303` a synonym cycle. The type constructors
-`[]`, `(,)`, `(,,)`, and `(->)` may appear unapplied where their kinds permit.
+类型同义词既不引入构造器，也不引入新的运行时表示。使用类型同义词时，必须给足所有实参，哪怕在同一位置换成部分应用的数据类型构造器，kind 也能对得上。同义词定义中不允许有循环，哪怕涉及循环的同义词根本没用到也不行。`E0301` 表示 kind 不匹配，`E0302` 表示类型同义词的实参没给足，`E0303` 表示同义词定义有循环。只要所在位置允许相应的 kind，类型构造器 `[]`、`(,)`、`(,,)` 和 `(->)` 就可以不带实参单独出现。
 
-## Theory
+## 原理 {#theory}
 
-Read `Maybe :: * -> *` much like a function type. It accepts one type of
-values and produces another. Applying it to `Int :: *` gives `Maybe Int :: *`.
-The kind application rule writes down that same step.
+`Maybe :: * -> *` 的读法跟函数类型差不多。它接收一个描述值的类型，产生另一个描述值的类型。把它应用于 `Int :: *`，就得到 `Maybe Int :: *`。下面这条应用规则说明了这一步是怎么推断 kind 的。
 
 $$
 \frac{\Gamma \vdash f : \kappa \to \sigma \quad \Gamma \vdash a : \kappa}
 {\Gamma \vdash f\ a : \sigma}\;\text{(Application)}
 $$
 
-### Follow One Field
+### 从一个字段推起 {#follow-one-field}
 
-In `data Wrap f a = Wrap (f a)`, the field `f a` must describe a value, so
-its kind is `*`. Give `a` an unknown kind `k`. Application then requires
-`f` to have kind `k -> *`. That's all the field tells us. Once the declaration
-group is checked, we default the still unknown `k` to `*`.
+在 `data Wrap f a = Wrap (f a)` 中，字段的类型 `f a` 必须能描述值，所以它的 kind 是 `*`。先给 `a` 一个未知的 kind `k`。根据应用规则，`f` 的 kind 就必须是 `k -> *`。从这个字段只能推断出这么多。等整组声明都检查完了，`k` 仍然没有确定下来，我们就把它默认设为 `*`。
 
-Now read the declaration's parameters from left to right. `Wrap` accepts an
-`f` of kind `* -> *`, then an `a` of kind `*`, and produces a value type.
-We get `(* -> *) -> * -> *`. `Wrap Maybe Int` fits each slot. `Wrap Int Int`
-fails at the first one because `Int` cannot accept a type argument.
+现在从左到右读一遍声明中的参数。`Wrap` 先接收一个 kind 为 `* -> *` 的 `f`，再接收一个 kind 为 `*` 的 `a`，最后产生一个描述值的类型。这样就得到了 `(* -> *) -> * -> *`。`Wrap Maybe Int` 的两个实参都恰好符合要求。`Wrap Int Int` 则在第一个实参上就出了错，因为 `Int` 不能接收类型实参。
 
-The familiar unifier does most of this work. Its arrows now connect kinds
-instead of types. For recursive declarations we first give every head a
-provisional kind, check the whole dependency group, and only then default
-what remains unknown. Defaulting earlier could commit us before another
-field supplies its constraints.
+这些工作大多由我们熟悉的合一器来做。只是现在箭头连接的不再是类型，而是 kind。遇到递归声明时，我们先给每个声明头暂定一个 kind，检查完有依赖关系的整组声明，再给仍未确定的 kind 取默认值。要是过早取了默认值，等另一个字段给出约束时，我们可能已经做出了决定。
 
-Function arguments and results must each have kind `*`. A constructor field must
-also have kind `*`. A value cannot inhabit the unapplied type constructor
-`Maybe`. The distinction between kinds and types follows the presentation of
-higher-order type operators in Pierce [@pierce2002]. Fun infers kinds but does
-not add type-level lambdas or explicit kind annotations.
+函数的每个参数类型和返回类型的 kind 都必须是 `*`。构造器各字段的类型也必须有 kind `*`。还没应用于实参的类型构造器 `Maybe` 本身不能充当任何值的类型。这里对 kind 和类型的区分，沿用了 Pierce [@pierce2002] 介绍高阶类型运算符时的讲法。Fun 会推断 kind，但不引入类型层面的 lambda 表达式，也不引入显式的 kind 标注。
 
-Synonym substitution follows the Haskell report's fully applied convention
-[@haskell2010]. Expanding arguments before entering a synonym permits
-`Id (Id Int)` without mistaking the repeated name for a declaration cycle.
-A stack of definitions detects actual recursion during expansion.
+代换类型同义词时，我们遵循 Haskell 语言报告的约定，要求同义词必须完全应用 [@haskell2010]。展开同义词定义之前，先展开它的实参。这样，像 `Id (Id Int)` 这样的写法就能通过检查，我们不会因为同一个名字出现了两次，就误以为声明之间有循环。展开时，我们用一个栈记录正在展开的定义，借此检测真正的递归。
 
-## Implementation
+## 实现 {#implementation}
 
-Kinds classify type constructors in the same way that types classify terms.
-The implementation combines kind unification, an occurs check, and dependency
-ordering to infer those classifications.
+类型给项分类，kind 则以同样的方式给类型构造器分类。为了推断出各个类型构造器的 kind，我们在实现中把 kind 合一、occurs check 和依赖排序结合起来。
 
 ```rust
 {{#include ../../crates/ch13_kinds/src/kinds.rs:kind}}
 ```
 
-`Store::unify` follows solutions, compares arrow structure, and rejects a
-metavariable occurring inside its own proposed solution. `finish` defaults
-unsolved cells only after all fields in a declaration component were checked.
+`Store::unify` 沿着已有的解逐步查找，比较箭头结构。如果某个元变量的候选解里出现了这个元变量本身，就拒绝这个解。只有把同一个依赖分量内各个声明的字段都检查完，`finish` 才会给尚未求出解的存储单元填入默认值。
 
 ```rust
 {{#include ../../crates/ch13_kinds/src/kinds.rs:kind-unify}}
 ```
 
-The declaration pass first installs every head, then reuses Chapter 9's Tarjan
-implementation. Signatures infer implicit variable kinds against that closed
-table. The immutable datatype environment validates synonym use and converts
-the expanded syntax to inference types.
+处理声明时，我们先把所有声明头都登记到表里，再复用第 9 章实现的 Tarjan 算法。等表里的 kind 都确定下来，我们就可以据此推断类型签名隐式引入的各个变量的 kind。不可变的数据类型环境负责检查同义词的用法是否合法，并把展开后的语法转换成类型推断所用的类型表示。
 
-The type store now records a kind on each metavariable. Instantiating a scheme
-copies its quantified kinds as well as freshening its variables. Unification of
-`f a` with `Maybe Int` separates the final application from each side, solving
-`f = Maybe` and `a = Int` without requiring either to be a value type.
+类型存储现在为每个元变量都记录了一个 kind。实例化 type scheme 时，除了要用新变量替换其中量化的变量，还要一并复制这些变量的 kind。要把 `f a` 和 `Maybe Int` 合一，我们把两边最外层的那次应用分别拆开，解得 `f = Maybe` 和 `a = Int`。合一算法本身并不要求其中任何一个变量一定代表值的类型。
 
-Core keeps a kind table keyed by unique type binder identities. Lint independently
-checks applications, constructor arguments, and function operands against it.
-Internal type variables absent from every enclosing scheme receive a closed
-witness of the right kind. These compiler-only type constants have no values or
-source syntax and disappear at erasure. This extends the `Int` witness used in
-Chapter 10 to kinds for which `Int` is unsuitable.
+Core 维护着一张 kind 表，以每个类型 binder 的唯一标识为键。Core Lint 根据这张表独立检查应用、构造器实参和函数类型两端的类型。如果一个内部类型变量没有出现在外层的任何一个 type scheme 中，编译器就会为它选取一个 kind 合适的闭合类型作为见证。这些类型常量只在编译器内部使用，既没有对应的值，也没有对应的源码写法，到了类型擦除时就会消失。第 10 章里我们用 `Int` 作见证，现在把这个办法推广到了 `Int` 不适用的那些 kind 上。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch13_kinds
@@ -154,25 +107,16 @@ $ cargo run -q -- check tests/programs/kinds/synonym-self.fun
 E0303
 ```
 
-The last command rejects a cycle in the synonym definitions. Try a partially
-applied datatype constructor next, then a partially applied synonym. The former
-can be useful at a higher kind, while the latter is rejected by our synonym
-rules. Having the same apparent number of missing arguments doesn't make the
-two declarations interchangeable.
+最后一条命令拒绝了含有循环的同义词定义。接下来，试试部分应用的数据类型构造器，再试试部分应用的类型同义词。前者在需要高阶 kind 的地方能派上用场，后者却过不了同义词规则这一关。即使两者看起来还缺一样多的实参，也不意味着它们就能互换。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Warm-up.** Infer the kind of `data Compose f g a = Compose (f (g a))`.
-2. **Intermediate.** Explain why `data Bad f = Bad (f f)` fails the occurs check.
-3. **Intermediate.** Trace kind inference through mutually dependent declarations.
-4. **Advanced.** Find a term whose elaboration needs an internal witness of kind
-   `* -> *`, and inspect the corresponding Core application.
+1. **入门** 推断 `data Compose f g a = Compose (f (g a))` 中类型构造器的 kind。
+2. **进阶** 解释为什么 `data Bad f = Bad (f f)` 通不过 occurs check。
+3. **进阶** 选一组相互依赖的声明，逐步追踪编译器是怎么推断它们的 kind 的。
+4. **挑战** 找出一个项，使编译器在 elaboration 时需要用到 kind 为 `* -> *` 的内部见证，再查看 Core 中相应的应用。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Haskell 2010 Language Report** [@haskell2010], sections 4.2 and 4.6. These
-  sections define the synonym and kind inference rules we use, which require
-  synonyms to be fully applied and default any undetermined kind to `*`.
-- **Types and Programming Languages** [@pierce2002], chapters 29 and 30. These
-  chapters provide background on type operators and System F-omega, which add
-  functions at the type level where Fun has only constructors.
+- **Haskell 2010 Language Report** [@haskell2010]，第 4.2 节和第 4.6 节。这两节定义了我们采用的类型同义词规则和 kind 推断规则：同义词必须完全应用，凡是未能确定的 kind 都默认为 `*`。
+- **Types and Programming Languages** [@pierce2002]，第 29 章和第 30 章。这两章介绍了类型运算符和 System F-omega 的背景知识。它们在类型层面引入了函数，而 Fun 在这一层只有构造器。

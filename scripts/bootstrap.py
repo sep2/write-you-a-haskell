@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Install the pinned book toolchain locally, using Python's standard library."""
 from pathlib import Path
+import hashlib
 import os
 import platform
 import shutil
@@ -83,4 +84,38 @@ if not installed('typst', '0.15.1'):
     unpack(download('https://github.com/typst/typst/releases/download/v0.15.1/' + name, name), TOOLS)
     shutil.copy(TOOLS / ('typst-' + target) / 'typst', BIN / 'typst')
     (BIN / 'typst').chmod(0o755)
+def verified(url, name, digest):
+    path = download(url, name)
+    if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        path.unlink()
+        raise SystemExit(f'Checksum mismatch: {url}')
+    return path
+
+# Embed Chinese text using the same faces on every host. The OFL files live
+# alongside the fonts, but the 80 MB of OTF binaries stay out of Git.
+noto = 'https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/'
+for family, weight, digest in [
+    ('Sans', 'Regular', '2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b'),
+    ('Sans', 'Bold', 'b5f0d1a190a7f9b43c310a8850630af12553df32c4c050543f9059732d9b4c0a'),
+    ('Serif', 'Regular', '2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca'),
+    ('Serif', 'Bold', '8af07d4b6c2e82bcc72a30e066eaf295f11b9424f4aad2eaa9fe0e9c3b38fc73'),
+]:
+    name = f'Noto{family}CJKsc-{weight}.otf'
+    verified(noto + f'{family}/OTF/SimplifiedChinese/{name}', ROOT / 'pdf/fonts' / name, digest)
+
+# mdbook-katex renders math at build time. Supply its matching styles and
+# fonts locally as well, so that a downloaded HTML edition works offline.
+archive = verified('https://registry.npmjs.org/katex/-/katex-0.16.4.tgz', 'katex-0.16.4.tgz',
+                   '079333bb5ea5501b3636e40301f7af8b68663d7cd51d1b20eae02442b73c6973')
+katex = ROOT / 'book/src/katex'
+(katex / 'fonts').mkdir(parents=True, exist_ok=True)
+with tarfile.open(archive) as bundle:
+    for member in bundle:
+        if member.name in ('package/LICENSE', 'package/dist/katex.min.css'):
+            dest = katex / Path(member.name).name
+        elif member.isfile() and Path(member.name).parent == Path('package/dist/fonts'):
+            dest = katex / 'fonts' / Path(member.name).name
+        else:
+            continue
+        dest.write_bytes(bundle.extractfile(member).read())
 print('Book tools are installed in .tools/bin. Use just book or just pdf.')

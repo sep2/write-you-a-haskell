@@ -25,6 +25,10 @@
 [![Build Status](https://github.com/sdiehl/write-you-a-haskell/actions/workflows/ci.yml/badge.svg)](https://github.com/sdiehl/write-you-a-haskell/actions/workflows/ci.yml)
 [![MIT License](http://img.shields.io/badge/license-mit-blue.svg)](https://github.com/sdiehl/write-you-a-haskell/blob/main/LICENSE)
 
+**简体中文版** · [从第 1 章读起](book/src/ch01-introduction.md) · [全书目录](book/src/SUMMARY.md) · [构建方法、术语与译校记录](TRANSLATION_NOTES.md)
+
+本分支译自 Stephen Diehl 的英文原书。运行 `just bootstrap` 和 `just pdf` 即可生成中文版 HTML 和 PDF。以下在线链接指向英文原版。
+
 Read Online:
 
 * [**HTML**](https://sdiehl.github.io/write-you-a-haskell/)

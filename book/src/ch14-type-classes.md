@@ -1,13 +1,13 @@
-# Chapter 14: Type Classes
+# 第 14 章　type class {#chapter-14-type-classes}
 
-> **New files**
+> **新增文件**
 >
 > - `src/classes.rs`
 > - `src/evidence.rs`
 > - `src/elaborate/dictionaries.rs`
 > - `src/primitives.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/typecheck.rs`
 > - `src/elaborate.rs`
@@ -29,39 +29,25 @@
 > - `src/renamed.rs`
 > - `src/syn.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-How do we compare two lists? We compare their elements, which means we need
-to know how to compare those elements. We could pass an equality function into
-every list comparison. That works, but we'd soon spend a lot of our time
-passing around the same handful of operations.
+怎么判断两个列表是否相等？得逐个比较它们的元素。可我们又怎么知道两个元素是否相等呢？一个办法是，每次比较列表时，都传入一个判断元素是否相等的函数。这样做当然可以，不过很快你就会发现，自己花了不少工夫，传来传去的总是那么几个函数。
 
-Type classes let the compiler do that plumbing. We describe the operations in
-a class and provide implementations in instances. The compiler works out which
-implementation a call needs and passes it along.
+有了 type class，就可以让编译器代劳了。我们在 type class 里声明需要哪些操作，再在各个实例中给出实现。每次调用时，编译器会选出所需的实现，传给被调用的函数。
 
-The lovely part is that we don't need a mysterious new runtime feature. A
-class becomes a record of functions, usually called a _dictionary_. Once we've
-made those arguments explicit, our existing Core interpreter can run the result.
-In this chapter we'll follow that translation all the way through.
+妙就妙在，我们根本不用给运行时添什么神秘的新功能。编译器把每个 type class 转换成一条记录，里面存放着一组函数。这样的记录通常叫作*字典*。只要把这些字典作为实参显式传进去，现有的 Core 解释器就能运行转换后的程序。这一章，我们就来看看这个转换从头到尾是怎么做的。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-Let's define a class and give it an instance for integers.
+我们先定义一个 type class，再为整数定义一个实例。
 
 ```fun
 {{#include ../../crates/ch14_classes/tests/programs/classes/minimal.fun}}
 ```
 
-Class parameters may have higher kinds. A method `unwrap :: f a -> a` gives its
-class parameter `f` kind `* -> *`. The remaining variable `a` is independently
-polymorphic. Classes may have superclasses and default method bodies. Instance
-methods accept ordinary equations, guards, and local `where` bindings.
+type class 的参数也可以有高阶 kind。比如，从方法 `unwrap :: f a -> a` 可以推断出，这个 type class 的参数 `f` 的 kind 是 `* -> *`。另一个类型变量 `a` 则由这个方法单独量化。type class 可以有超类，也可以为方法提供默认实现。在实例中定义方法时，可以用普通的等式、守卫和局部 `where` 绑定。
 
-The Prelude now defines `Eq`, `Ord`, `Show`, `Num`, `Fractional`, `Semigroup`, and
-`Monoid`. Arithmetic and comparisons resolve to methods. Literals remain
-monomorphic. `1` has type `Int`, while `1.0` has type `Double`. Consequently
-`1 + 2.0` fails. `toDouble 1 + 2.0` succeeds. There is no defaulting.
+现在，Prelude 里定义了 `Eq`、`Ord`、`Show`、`Num`、`Fractional`、`Semigroup` 和 `Monoid`。算术运算和比较运算都会解析为方法。字面量仍然是单型的。`1` 的类型是 `Int`，而 `1.0` 的类型是 `Double`。所以，`1 + 2.0` 通不过类型检查，`toDouble 1 + 2.0` 则能通过。编译器不会替我们选定默认类型。
 
 ```fun
 same :: Ord a => a -> a -> Bool
@@ -70,132 +56,71 @@ same x y = x == y
 main = same [1,2] [1,2]
 ```
 
-`Ord` provides an `Eq` superclass, so the signature supplies enough evidence.
-An absent instance reports `E0210`. Malformed or overlapping instances and missing
-methods report `E0211`. A constraint whose variable is absent from the result
-type reports `E0230`. For example, `show Nothing` cannot choose the element's
-`Show` instance. An explicit `Maybe Int` annotation resolves that ambiguity.
+`Eq` 是 `Ord` 的超类，所以这个类型签名已经给出了足够的证据。找不到实例时，编译器会报 `E0210`。实例形式不合法、实例之间有重叠，或是缺少方法时，会报 `E0211`。如果约束中的变量没有出现在结果类型里，就会报 `E0230`。例如，单看 `show Nothing`，编译器无法确定该为元素选用哪个 `Show` 实例。显式标注类型 `Maybe Int` 就能消除歧义。
 
-`Double` adds floating arithmetic, comparisons, conversions, and mathematical
-functions. Primitive names remain private to the embedded Prelude. The source
-still has no IO, so `run` prints the value of `main`. `++` still appends strings
-in this chapter. List `++` belongs to the
-complete Prelude chapter. `<>` already supports both strings and lists.
+有了 `Double`，我们就能做浮点数的算术运算、比较和转换，还能使用数学函数。原语的名字仍然只有内嵌的 Prelude 能用。源语言还不支持 IO，所以 `run` 打印的是 `main` 的值。本章的 `++` 仍然用来拼接字符串。等到介绍完整的 Prelude 那一章，我们才会讲到列表的 `++`。不过，`<>` 已经既能拼接字符串，也能拼接列表了。
 
-## Theory
+## 原理 {#theory}
 
-The type `Eq a => a -> a -> Bool` says we can compare two values of `a` if
-someone supplies equality for `a`. The part before `=>` is the _context_. When
-we use a function with this type, inference creates a request for that equality
-operation. We call this a _wanted_ constraint.
+类型 `Eq a => a -> a -> Bool` 的意思是，只要有人提供了类型 `a` 的判等操作，我们就能比较两个类型为 `a` 的值。`=>` 前面的部分叫作*上下文*。每当我们用到这个类型的函数时，类型推断器就会提出一个请求：请提供相应的判等操作。这样的约束叫作 *wanted* 约束。
 
-### Pass Equality by Hand
+### 手动传递判等操作 {#pass-equality-by-hand}
 
-Let's temporarily write dictionary passing as ordinary functions. The names
-below are explanatory notation for the translated program.
+我们先用普通函数来写写看，看看字典是怎么传递的。下面这些名字只是为了方便说明转换后的程序。
 
 ```text
 same d x y = d.eq x y
 same intEq 3 3
 ```
 
-We have turned the `Eq a` requirement into the parameter `d`. At the integer
-call, the compiler supplies `intEq`. Nothing needs to discover the instance
-while this call runs.
+我们把 `Eq a` 这项要求变成了形参 `d`。用整数调用这个函数时，编译器会传入 `intEq`。等到这次调用实际执行时，就不用再去找实例了。
 
-Lists make the construction more interesting. A dictionary builder
-`listEq d` compares empty lists directly and uses `d.eq` on corresponding
-heads before comparing the tails. Comparing integer lists therefore needs
-`same (listEq intEq) xs ys`. The wanted `Eq [Int]` leads us to the list
-instance, whose prerequisite is `Eq Int`. Solving that prerequisite gives us
-the argument for the builder. Instance search has constructed a program!
+到了列表，构造字典就更有意思了。字典构造函数 `listEq d` 给出的比较方法是：只要有一个列表为空，就能直接判定两个列表是否相等；否则，先用 `d.eq` 比较两个列表的头元素，再比较表尾。所以，要比较两个整数列表，转换后的调用就是 `same (listEq intEq) xs ys`。从待求解的约束 `Eq [Int]` 出发，我们找到了列表实例，而这个实例又有一个前提：`Eq Int`。解出这个前提，就得到了要传给字典构造函数的实参。搜寻实例，竟然搜出了一段程序！
 
-We can now connect that small translation to the constraint solver.
+现在，我们可以把刚才这个小小的转换和约束求解器联系起来了。
 
-Some requests have immediate answers, such as the instance for `Int`. Others
-remain requests about a type variable. When we generalize a binding, those can
-become part of its scheme so callers supply the answer. Constraints involving
-an outer variable instead belong to the enclosing scope. Jones gives an
-executable account of these operations [@jones1999].
+有些请求立刻就有答案，比如为 `Int` 找实例。另一些请求涉及类型变量，暂时还没有答案。泛化绑定时，我们可以把这些约束纳入绑定的 type scheme，留给调用者来回答。如果约束涉及外层的变量，那它就归外层作用域管。Jones 用可执行的代码描述了这些操作 [@jones1999]。
 
-Finding an instance is only half the job. We also need something to pass at
-runtime. That is the _evidence_ for a constraint. An `Ord a` dictionary already
-contains its `Eq a` superclass dictionary. Given `Eq a`, the list instance can
-build a dictionary for `Eq [a]`. Following these steps constructs an ordinary
-expression, made from dictionary variables, field selections, and instance
-applications. There is no runtime search left to perform.
+找到实例，工作才做完一半。我们还得有个东西，能在运行时当作实参传过去。这就是约束的*证据*。`Ord a` 的字典里已经有了超类 `Eq a` 的字典。有了 `Eq a` 的字典，列表实例就能构造出 `Eq [a]` 的字典。这样一步步做下来，我们就构造出了一个普通表达式，里面有字典变量、字段选取和实例应用。到了运行时，就没什么要搜寻的了。
 
-Signatures are checked with rigid skolems and their context as givens. Signed
-bindings may be used polymorphically inside their own bodies. Following the
-Haskell report [@haskell2010], type-inference dependencies omit edges to signed
-bindings. Runtime dependencies retain those edges, since recursive functions still
-need a shared recursive environment. These are two different uses of the same
-source dependency graph.
+检查类型签名时，我们用刚性的 Skolem 常量，并把签名上下文中的约束当作已知条件。即使在绑定自身的定义体内，只要这个绑定有类型签名，我们也可以多态地使用它。按照 Haskell 语言报告 [@haskell2010] 的规定，分析类型推断的依赖关系时，我们略去指向带签名的绑定的边。分析运行时的依赖关系时则要保留这些边，因为递归函数仍然需要共享同一个递归环境。同一张源码依赖图，在这里有两种不同的用法。
 
-Generalization remains unrestricted. A constrained value such as `comparison =
-(==)` elaborates to a function taking a dictionary. Its body is evaluated when
-that dictionary is supplied, so source-level sharing is lost. Fun accepts this
-consequence of dictionary passing. Purity makes it sound.
+泛化仍然不受限制。像 `comparison =
+(==)` 这样带约束的值，经过 elaboration 就成了一个接受字典的函数。每次传入字典，函数体都会重新求值，原本在源码里能共享的求值结果也就不再共享了。Fun 接受字典传递带来的这个后果。语言的纯性保证了这样做在语义上是安全的。
 
-## Implementation
+## 实现 {#implementation}
 
-`classes.rs` implements superclass search, instance matching, and entailment.
-The main inferencer continues to use mutable, level-based metavariables. The small
-immutable map used to match an instance head is local to that lookup. It is not
-an alternative substitution-based type checker.
+`classes.rs` 实现了超类搜索、实例匹配和约束蕴涵判断。类型推断器的主体仍然使用带层级的可变元变量。匹配实例头时，我们会用到一张小小的不可变映射表，但它只在这一次查找中有效。我们并没有另写一套基于代换的类型检查器。
 
 ```rust
 {{#include ../../crates/ch14_classes/src/classes.rs:evidence}}
 ```
 
-A given stores its position in the lexical dictionary environment and a path
-through superclass fields. An instance proof stores the selected instance,
-its type arguments, and proofs of its prerequisites.
+如果证据来自已知约束，就要记录相应字典在当前词法作用域的字典环境中的位置，以及沿超类字段逐级查找的路径。如果证据来自实例，就要记录选中的实例、实例的类型实参，以及各项前提的证明。
 
 ```rust
 {{#include ../../crates/ch14_classes/src/classes.rs:entailment}}
 ```
 
-Class validation checks superclass cycles, method membership, extra method
-constraints, distinct variables in nominal instance heads, overlap, and
-superclass availability. Kind inference processes superclass dependencies before
-defaulting unconstrained class kinds. Instance contexts may mention only the
-head's variables. Solving therefore descends into structurally smaller types.
+验证 type class 时，我们要检查超类关系有没有环、方法是否属于相应的 type class、方法有没有额外的约束。还要检查名义实例头的各个实参是否都是互不相同的类型变量、实例之间有没有重叠，以及所需的超类约束能否满足。推断 kind 时，先处理 type class 对超类的依赖关系，再为仍未受到约束的 type class 参数选定默认的 kind。实例上下文只能提及实例头中的变量。因此，求解时每深入一步，所处理的类型在结构上就更小一些。
 
-Field constraints still run before class constraints at generalization. After
-zonking, `evidence.rs` records the class proofs at variable occurrences while
-their lexical givens are available. Elaboration consumes these checked proofs.
+泛化时，仍然先求解字段约束，再求解 type class 约束。做完 zonking 后，趁着还能查到各处词法作用域内的已知约束，`evidence.rs` 会在变量出现的位置记录相应的 type class 约束的证明。到了 elaboration 阶段，就可以直接使用这些检查过的证明了。
 
 ```rust
 {{#include ../../crates/ch14_classes/src/evidence.rs:evidence-variable}}
 ```
 
-`elaborate/dictionaries.rs` declares one nominal Core dictionary type per class.
-Its fields contain superclass dictionaries followed by methods. Method-local
-quantifiers become System F polymorphism inside the field type. This does not
-add rank-N signatures to the source language. Each instance becomes a global
-value, abstracted over its type variables and context dictionaries. Method
-selectors are ordinary matches on the dictionary constructor.
+`elaborate/dictionaries.rs` 在 Core 中为每个 type class 声明一个名义字典类型。字典的字段先存放超类字典，再存放方法。方法自身的量词体现在字段类型中，用的是 System F 的多态性。这并没有给源语言添上 rank-N 类型签名。每个实例都变成一个全局值，实例的类型变量和上下文所需的字典都抽象成了参数。方法选择器所做的，不过是对字典构造器做一次普通的模式匹配。
 
 ```rust
 {{#include ../../crates/ch14_classes/src/elaborate/dictionaries.rs:dictionary-type}}
 ```
 
-Defaults get named globals, and each missing implementation is checked from a
-copy of its default body specialized to the instance. This keeps strict
-dictionary construction from tying a recursive value knot. Dictionary-introduced
-dependencies are ordered before evaluation. Recursive non-function initialization
-is rejected. The evaluator installs function closures before evaluating values,
-and each unconstrained top-level value is still evaluated once.
+每个默认实现都会成为一个有名字的全局定义。实例中每缺少一个方法实现，编译器就复制一份相应的默认方法体，针对该实例特化后再做检查。这样一来，即使采用严格求值策略，构造字典时也不必让值递归地依赖自身了。求值之前，编译器会按引入字典后产生的依赖关系排好次序。非函数值如果需要递归初始化，编译器就会拒绝这个程序。求值器先把函数闭包放进环境，再对各个值求值。每个不带约束的顶层值仍然只求值一次。
 
-`primitives.rs` supplies fixed primitive signatures and implementations. Integer
-operations retain 63-bit wrapping. Floating display uses shortest round-trip
-digits with the specified positional range, signed exponents, and explicit
-special values. Tests cover negative zero, boundary magnitudes, Unicode strings,
-and failed conversions. The shared runtime chapter will move the non-trivial
-operations into `fun-rt`.
+`primitives.rs` 给出了各个原语的固定签名和实现。整数运算仍按 63 位回绕。显示浮点数时，我们选用能保证读回原值的最短有效数字序列。在规定的数量级范围内，用普通小数记法；用科学记数法时，指数一律带符号。特殊值也各有明确的写法。测试涵盖了负零、处在数量级分界处的数值、Unicode 字符串和转换失败的情形。到了介绍共享运行时的那一章，我们会把实现起来较复杂的操作移到 `fun-rt` 里。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch14_classes
@@ -207,36 +132,20 @@ $ cargo run -q -- check tests/programs/classes/mixed-literals.fun
 E0201
 ```
 
-The failing command also prints a labelled diagnostic. `--dump=core` exposes
-`$D` dictionary types, `$f` instance globals, and explicit dictionary applications.
-The small dictionary snapshots disable the Prelude to keep those examples
-readable. Ordinary builds compile the embedded Prelude before the user's scope.
-Shadowing a Prelude name cannot change the Prelude's own references.
+最后那条失败的命令还会打印一条带位置标注的诊断信息。用 `--dump=core` 可以看到字典类型 `$D`、实例对应的全局定义 `$f`，以及显式传入字典的函数应用。为了让几个小例子的字典快照容易读懂，生成这些快照时禁用了 Prelude。正常构建时，编译器先处理内嵌的 Prelude，再进入用户代码的作用域。即使用户遮蔽了 Prelude 里的某个名字，Prelude 内部对这个名字的引用也不会改变。
 
-Expression annotations also work without enclosing parentheses. There is one
-place to be careful. Inside a case guard, parenthesize an annotation so its type
-arrow can't be confused with the arrow leading to the alternative's body.
+给表达式标注类型，外面不加括号也可以。只有一个地方要当心：在 case 的守卫里，要把带类型标注的表达式括起来，免得类型里的箭头和引出分支主体的箭头混在一起。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Warm-up.** Inspect the dictionary arguments for equality on `[Maybe Int]`.
-2. **Intermediate.** Write an instance whose context is insufficient for its
-   superclass, then identify the missing proof.
-3. **Intermediate.** Explain why `show Nothing` is ambiguous but
-   `show (Nothing :: Maybe Int)` is not.
-4. **Advanced.** Compare the type-inference and runtime dependency components
-   of the polymorphic-recursion fixture.
-5. **Advanced.** Corrupt a superclass dictionary's Core type and add a lint
-   regression that does not invoke surface inference.
+1. **入门** 查看对 `[Maybe Int]` 判等时传入了哪些字典实参。
+2. **进阶** 写一个实例，让它的上下文不足以满足超类的要求，再指出缺了哪一项证明。
+3. **进阶** 解释为什么 `show Nothing` 有歧义，而 `show (Nothing :: Maybe Int)` 没有。
+4. **挑战** 对照多态递归的测试用例，分别按类型推断和运行时的依赖关系划分分量，看看两种划分有何不同。
+5. **挑战** 故意把某个超类字典的 Core 类型改错，再为一致性检查添加一个回归测试，测试中不要调用源语言的类型推断器。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Typing Haskell in Haskell** [@jones1999]. This paper defines the entailment
-  algorithm we use to solve class constraints, which it gives as part of a
-  complete Haskell type checker written in Haskell.
-- **A System of Constructor Classes** [@jones1993]. This paper devised the
-  formulation and theory of constructor classes, which let a class such as
-  `Functor` range over type constructors instead of types.
-- **Haskell 2010 Language Report** [@haskell2010], sections 4.3 and 4.5. These
-  sections define the class and instance rules that Fun adopts, which restrict
-  the form of instance heads and let signed bindings break dependency cycles.
+- **Typing Haskell in Haskell** [@jones1999]。我们用来求解 type class 约束的蕴涵算法就出自这篇论文。论文用 Haskell 写了一个完整的 Haskell 类型检查器，这个算法是其中的一部分。
+- **A System of Constructor Classes** [@jones1993]。这篇论文提出了构造器 type class 的形式化定义和理论。有了这样的 type class，`Functor` 等就可以把类型构造器而不是类型作为参数。
+- **Haskell 2010 Language Report** [@haskell2010]，第 4.3 节和第 4.5 节。Fun 采用的 type class 和实例规则就出自这两节。这些规则限制了实例头的形式，也允许用带签名的绑定打破依赖环。

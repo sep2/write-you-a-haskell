@@ -1,37 +1,28 @@
-# Chapter 19: Closure Conversion
+# 第 19 章　闭包转换 {#chapter-19-closure-conversion}
 
-> **New files**
+> **新增文件**
 >
 > - `src/closure.rs`
 > - `src/flat.rs`
 > - `src/flat_machine.rs`
 > - `src/flat_lint.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/lib.rs`
 > - `src/main.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-A function can outlive the call that created it. That is easy to write in Fun,
-but it leaves our back end with a question. Where do the variables from that
-old call live now?
+一次调用结束了，它创建的函数却可能还要继续用。在 Fun 里，这样的程序很容易写，可它给我们的后端留下了一个问题：当初那次调用里的变量，现在存在哪儿呢？
 
-Our interpreters answered by storing an environment with each function. We'll
-make the same idea explicit in the program we compile. Each lambda becomes a
-function in a program-wide table. Its closure carries the values that function
-needs from the surrounding scope.
+我们的解释器是这样解决的：给每个函数都存一份环境。现在，我们要把同样的做法显式写进编译后的程序里。每个 lambda 都变成一个函数，放进全程序共用的函数表里。函数要用到外围作用域里的哪些值，它的闭包就带上哪些值。
 
-We'll also work out how to call these functions. When we know the target, we
-can call it directly. When a function arrives as an argument or comes back from
-another call, we need to inspect its closure. Partial application adds one more
-interesting case. We'll model all of this in a Flat interpreter before we start
-laying out the objects in native memory.
+我们还得想清楚怎么调用这些函数。知道调用目标时，我们可以直接调用它。要是函数是作为实参传进来的，或是另一次调用返回的，我们就得查看它的闭包。部分应用又带来了一种有意思的情形。在着手安排这些对象在本机内存中的布局之前，我们先用 Flat 解释器模拟这一切。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-Let's return a local function that remembers a boolean.
+我们来返回一个局部函数，让它记住一个布尔值。
 
 ```fun
 make flag = let { pick x = if flag then x else False; } in pick
@@ -39,25 +30,15 @@ make flag = let { pick x = if flag then x else False; } in pick
 main = print (make True False)
 ```
 
-The local binding separates the lambdas, so `pick` needs an explicit captured
-environment. After `make True` returns, its call is over, but `pick` still
-needs that `True`. We cannot leave it in the finished call's storage.
-`--engine=flat` is now the default. Core and ANF remain selectable.
+这里的局部绑定把两个 lambda 隔开了，所以 `pick` 需要一个显式的环境来保存捕获的值。`make True` 一返回，这次调用就结束了，可 `pick` 还得用那个 `True`。我们不能把它留在那次调用原先占用的存储空间里。现在默认使用 `--engine=flat`，你仍然可以选择 Core 或 ANF。
 
-A closure environment is compiler-created storage. The source language gains
-no mutable field or reference operation. The only mutation introduced here
-initializes capture slots for a recursive group before user code can observe
-the closures.
+闭包环境是编译器创建的存储空间。源语言并没有因此多出可变字段或引用操作。这里引入的修改操作只有一种：在用户代码能看到同一递归绑定组中的各个闭包之前，初始化它们的捕获槽。
 
-## Theory
+## 原理 {#theory}
 
-Free-variable analysis identifies the values a lambda needs beyond its own
-parameters. Globals need no local capture slot because the program can address
-them directly. For each remaining free variable, conversion chooses a stable
-slot, stores the value when constructing the closure, and replaces lexical
-access with an environment load in the lifted function.
+除了自身的形参，lambda 还需要用到哪些值？自由变量分析会找出这些值。程序可以直接访问全局变量，不必在局部环境里为它们留出捕获槽。闭包转换会给其余每个自由变量分配一个固定的槽位。构造闭包时，我们把变量的值存进相应的槽位。提升后的函数原先按词法作用域访问这些变量的地方，现在都改为从环境中读取相应槽位的值。
 
-For our example, we can sketch the converted pieces in explanatory notation.
+拿刚才的例子来说，我们可以用下面的简写来说明转换后各部分的样子。
 
 ```text
 pick_code(env, x) =
@@ -67,152 +48,90 @@ pick_code(env, x) =
 make(flag) = closure(pick_code, [flag])
 ```
 
-Calling `make True` stores `True` in slot zero of a new environment. To call
-the returned function with `False`, we enter `pick_code` with that environment
-and the argument. Loading slot zero recovers `True`, so the result is `False`.
-A second call `make False` shares the same code but gets its own environment.
-That's why a code address alone cannot represent these functions.
+调用 `make True` 时，我们把 `True` 存进新环境的第 0 号槽。用 `False` 调用返回的函数时，我们就把那个环境和实参一起传给 `pick_code`。从第 0 号槽读出来的是 `True`，所以结果是 `False`。再调用一次 `make False`，用的还是同一份代码，却有了自己的一份环境。这就是为什么单凭代码地址还不足以表示这些函数。
 
-Closure conversion and lambda lifting are related but different choices.
-Closure conversion packages captured values into an environment. Lambda lifting
-can instead add them as explicit function parameters when call sites permit it
-[@appel1992]. This chapter keeps one environment mechanism for local functions,
-even non-escaping ones. Optional lambda lifting is deferred. A known local call
-can still bypass general apply while passing its environment explicitly.
+闭包转换和 lambda 提升是两种相关却不同的做法。闭包转换把捕获的值打包放进环境里。只要调用点允许，lambda 提升则可以把这些值改作函数的显式形参 [@appel1992]。本章对所有局部函数都采用同一种环境机制，即使函数不逃逸也不例外。至于可选的 lambda 提升，我们留待以后再做。调用局部函数时，如果目标已知，我们仍然可以绕过通用的 apply 机制，显式传入环境。
 
-The existing `capture-return.fun` example takes another route. Its adjacent
-lambdas merge during ANF conversion, and applying `make` to too few arguments
-retains its dictionary and integer argument in a PAP. We still preserve a
-value for later, but now it is a supplied argument rather than a free variable.
-Let's see how the calling protocol handles that case.
+已有的 `capture-return.fun` 示例走的是另一条路。其中相邻的 lambda 在转换成 ANF 时合并了。传给 `make` 的实参不够时，已经传入的字典和整数就保存在一个 PAP 里。我们仍然把值留到以后再用，不过这回保存的是已经传入的实参，而不是自由变量。来看看调用协议怎么处理这种情形。
 
-A source function can be called a little at a time. Our lifted machine function
-expects a fixed number of arguments. How do we reconcile those two views?
+调用源程序里的函数时，我们可以分几次给它传入实参。可提升后的机器函数要求实参数量固定。怎么才能让两者相容呢？
 
-If the function's syntactic arity is `n` and we have fewer arguments, we save
-them in a _partial application_, or PAP. If we have exactly `n`, we enter the
-function. If we have more, we call it with `n` and apply the leftover arguments
-to the function it returns. That's the eval/apply protocol in miniature
-[@marlow2004]. A single calling mechanism now handles all three cases.
+假设函数的语法元数是 `n`。如果手头的实参不够，我们就把它们保存在一个*部分应用*（简称 PAP）里。如果正好有 `n` 个实参，就进入函数。如果实参更多，就先用 `n` 个实参调用它，再用剩下的实参调用它返回的函数。这就是 eval/apply 协议的缩影 [@marlow2004]。现在，一套调用机制就能处理这三种情形了。
 
-Mutual recursion gives us a chicken-and-egg problem. If `even` captures `odd`
-and `odd` captures `even`, which closure can we build first? We'll allocate both
-with placeholder capture slots, then fill the slots once both addresses exist.
-No source code can call them until this initialization is finished. Requiring
-recursive bindings to be functions makes this possible without trying to
-evaluate an unfinished recursive value.
+相互递归给我们出了道先有鸡还是先有蛋的难题。要是 `even` 捕获了 `odd`，`odd` 又捕获了 `even`，我们能先构造哪个闭包呢？我们先给两个闭包都分配好空间，在捕获槽里放上占位值，等两个地址都有了，再把槽填好。初始化完成之前，源程序里的代码无从调用这两个闭包。正因为我们只允许递归绑定函数，才能这么做，而不必试着对一个还没构造完的递归值求值。
 
-## Implementation
+## 实现 {#implementation}
 
-### The Flat Grammar
+### Flat 的文法 {#the-flat-grammar}
 
-Flat keeps ANF's explicit control flow, but functions now live in a separate
-function table. There is no lambda form inside an executable body. Instead,
-we allocate a closure that names a lifted function and stores its captures.
+Flat 保留了 ANF 显式写出的控制流，不过现在函数都放在一张单独的函数表里。可执行代码中不再出现 lambda 表达式。原先写 lambda 的地方，现在改为分配一个闭包，指明提升后的函数，并存下它捕获的值。
 
 $$
 \begin{aligned}
-e & = \text{let}\;x = r\;\text{in}\;e & \quad & \text{strict binding} \\
-  & \mid \text{case}\;a\;\text{of}\;\{\overline{q\;\overline{x}\to e}\} & \quad & \text{branch on an atom} \\
-  & \mid \text{join}\;j(\overline{x}) = e_1\;\text{in}\;e_2 & \quad & \text{local continuation} \\
-  & \mid \text{jump}\;j(\overline{a}) & \quad & \text{jump to a join} \\
-  & \mid \text{return}\;a & \quad & \text{return a value} \\
-  & \mid \text{tail}\;f[\rho](\overline{a}) & \quad & \text{known tail call} \\
-  & \mid \text{tailapply}\;a(\overline{a}) & \quad & \text{unknown tail call} \\
-  & \mid \text{fail}_{s} & \quad & \text{pattern failure at span }s
+e & = \text{let}\;x = r\;\text{in}\;e & \quad & \text{严格求值的绑定} \\
+  & \mid \text{case}\;a\;\text{of}\;\{\overline{q\;\overline{x}\to e}\} & \quad & \text{根据原子选择分支} \\
+  & \mid \text{join}\;j(\overline{x}) = e_1\;\text{in}\;e_2 & \quad & \text{局部 continuation} \\
+  & \mid \text{jump}\;j(\overline{a}) & \quad & \text{跳转到 join point} \\
+  & \mid \text{return}\;a & \quad & \text{返回一个值} \\
+  & \mid \text{tail}\;f[\rho](\overline{a}) & \quad & \text{目标已知的尾调用} \\
+  & \mid \text{tailapply}\;a(\overline{a}) & \quad & \text{目标未知的尾调用} \\
+  & \mid \text{fail}_{s} & \quad & \text{匹配失败，源码区间为 }s
 \end{aligned}
 $$
 
-We keep the ANF notation for atoms $a$, join names $j$, alternative tags $q$,
-and sequences marked with an overbar. The name $f$ identifies a lifted function.
-Its optional environment operand $\rho$ is either an atom or absent. A known
-call names its code directly. An unknown call must inspect a closure or PAP to
-find out what to do.
+我们沿用 ANF 的记法：$a$ 表示原子，$j$ 表示 join point 的名字，$q$ 表示分支标签，上横线表示序列。名字 $f$ 标识一个提升后的函数。环境操作数 $\rho$ 如果给出，就必须是一个原子，也可以省略。调用目标已知时，调用指令直接指明要执行的代码。目标未知时，就得查看闭包或 PAP，才能知道下一步该怎么做。
 
 $$
 \begin{aligned}
-a & = x \mid g \mid \ell & \quad & \text{local, global, or literal} \\
-\rho & = a \mid \text{none} & \quad & \text{optional environment} \\
-r & = a & \quad & \text{atom} \\
-  & \mid \text{call}\;f[\rho](\overline{a}) & \quad & \text{known call} \\
-  & \mid \text{apply}\;a(\overline{a}) & \quad & \text{unknown call} \\
-  & \mid \text{con}\;K(\overline{a}) & \quad & \text{allocate a constructor} \\
-  & \mid \text{closure}\;f[\overline{a}] & \quad & \text{allocate a closure} \\
-  & \mid \text{env}\;x[i] & \quad & \text{read a capture} \\
-  & \mid \text{field}\;a[i] & \quad & \text{read a constructor field} \\
-  & \mid p(\overline{a}) & \quad & \text{primitive operation} \\
-  & \mid \text{patch}\;a[i] = a' & \quad & \text{fill a closure capture}
+a & = x \mid g \mid \ell & \quad & \text{局部变量、全局引用或字面量} \\
+\rho & = a \mid \text{none} & \quad & \text{可选的环境} \\
+r & = a & \quad & \text{原子} \\
+  & \mid \text{call}\;f[\rho](\overline{a}) & \quad & \text{目标已知的调用} \\
+  & \mid \text{apply}\;a(\overline{a}) & \quad & \text{目标未知的调用} \\
+  & \mid \text{con}\;K(\overline{a}) & \quad & \text{为构造器分配空间} \\
+  & \mid \text{closure}\;f[\overline{a}] & \quad & \text{为闭包分配空间} \\
+  & \mid \text{env}\;x[i] & \quad & \text{读取捕获的值} \\
+  & \mid \text{field}\;a[i] & \quad & \text{读取构造器字段} \\
+  & \mid p(\overline{a}) & \quad & \text{原语操作} \\
+  & \mid \text{patch}\;a[i] = a' & \quad & \text{填入闭包捕获的值}
 \end{aligned}
 $$
 
-Here $K$ is a constructor, $p$ a primitive, and $i$ a slot index. Primitive
-source spans are omitted. `patch` is an internal operation used while tying
-recursive closures together, not mutable state available to a Fun program.
-The `LetRec` from ANF has disappeared into allocations followed by these patches.
+这里，$K$ 是构造器，$p$ 是原语，$i$ 是槽位索引。原语的源码区间省略了。`patch` 是把递归闭包连接起来时用的内部操作，并不意味着 Fun 程序也能使用可变状态。ANF 里的 `LetRec` 已经不见了，取而代之的是先分配空间，再回填槽位。
 
-### Lifted Functions and Calls
+### 提升后的函数与调用 {#lifted-functions-and-calls}
 
-Flat IR removes lambda expressions from executable bodies. Each lifted function
-records its parameters, optional environment parameter, body, and ordered capture
-list:
+Flat IR 的可执行代码中不再有 lambda 表达式。对于每个提升后的函数，Flat 都记录了它的形参、可选的环境形参、函数体，以及按顺序排列的捕获列表：
 
 ```rust
 #![struct!("../../crates/ch19_closure/src/flat.rs", Func)]
 ```
 
-`closure::convert` collects lambda definitions, computes free variables, and
-analyzes uses. Capture order follows unique-name order, so dumps and slot indexes
-are deterministic. Top-level function entries have no environment parameter.
-Lifted local entries do, even when their environment is empty. Prefix
-`EnvField` bindings load captures at the start of each local function.
+`closure::convert` 收集 lambda 定义，计算自由变量，并分析各个 lambda 的用法。捕获列表按唯一名称排序，这样每次转储的内容和槽位索引都能保持一致。顶层函数的表项没有环境形参。提升后的局部函数则有，哪怕环境是空的也一样。局部函数要用到的捕获值，由函数开头的 `EnvField` 绑定从环境中读出。
 
-A call is known only when its argument count matches the syntactic arity and
-its head is a global function or a non-escaping local lambda. Merely having a
-function type is insufficient. The actual decision is small enough to inspect:
+只有当实参数量与语法元数相符，而且调用表达式的头部是全局函数或不逃逸的局部 lambda 时，我们才把这次调用归为目标已知的调用。光有函数类型还不够。实际做判断的代码很短，我们可以直接看看：
 
 ```rust
 #![function!("../../crates/ch19_closure/src/closure.rs", Convert::known)]
 ```
 
-Escape analysis regards saturated use as a callee differently from returning,
-storing, or passing the function as an argument. A known local call still carries
-its closure as an environment operand. Other calls use `CallUnknown`. Tail
-position selects the corresponding tail-call form. Partial application therefore
-continues through apply even when the source spelling names a familiar function.
+逃逸分析会区分两类用法：一种是把函数用作调用目标，且实参齐备；另一种是把函数返回、存起来或作为实参传递。即使调用的局部函数已知，调用时仍要把它的闭包作为环境操作数传进去。其余调用使用 `CallUnknown`。如果调用位于尾位置，就选用相应的尾调用形式。因此，即使源码里明明写着一个我们熟悉的函数名，部分应用仍然要走 apply 这条路。
 
-The right-hand-side language makes allocation and access visible:
+从绑定右侧允许出现的形式中，可以直接看出在哪里分配空间、在哪里读取数据：
 
 ```rust
 #![enum!("../../crates/ch19_closure/src/flat.rs", Rhs)]
 ```
 
-For a `LetRec`, conversion emits every `AllocClosure` before any `PatchClosure`.
-The initial capture slots contain placeholder integer literals in the
-IR. After patching, each contains its actual captured value. Patch operations
-return unit into unused temporary binders. All patches precede the converted
-body, so no source expression can call a partially initialized closure.
+转换 `LetRec` 时，编译器先生成全部 `AllocClosure`，然后才生成 `PatchClosure`。在 IR 里，捕获槽最初装的是用来占位的整数字面量。回填之后，各个槽里才是实际捕获的值。回填操作返回单元值，我们用一个临时 binder 绑定这个值，之后不再用它。所有回填操作都排在转换后的主体之前，因此源程序里的表达式不可能调用一个只初始化了一部分的闭包。
 
-Flat lint checks each lifted function independently. It rejects an implicit
-free variable, unknown function identity, incorrect known-call arity, missing
-or unexpected environment operand, out-of-bounds environment load, or invalid
-join transfer. Capture binder identities can recur in different functions, since
-each environment load rebinds the name in a separate function scope.
+Flat 一致性检查会单独检查每个提升后的函数。遇到下列任何一种情况，检查都不会通过：函数中还有隐式自由变量，函数标识未知，目标已知的调用所传的实参数量与函数元数不符，缺少或多出环境操作数，读取环境时索引越界，或跳往 join point 的操作无效。捕获变量的 binder 标识可以在不同函数中重复出现，因为每个函数从环境中读出值时，都会在自己的作用域里重新绑定这个名字。
 
-The Flat machine owns an indexed arena of closure records. A closure value is
-an arena index. Environment slots contain ordinary interpreter values, including
-other closure indexes. That permits recursive cycles without reference-count
-cycles. PAPs store a function value and supplied arguments. The arena lives for
-one execution and models object relationships. It does not yet model reclamation.
+Flat 虚拟机有一个按索引访问的存储区，专门存放闭包记录。闭包值就是这个存储区中的一个索引。环境槽里存放的是普通的解释器值，也可以是其他闭包的索引。这样，递归闭包之间就可以形成环，又不会给引用计数带来循环引用的问题。PAP 存放一个函数值和已经传入的实参。这个存储区在程序的整个执行期间一直存在。我们用它模拟对象之间的关系，暂时还不模拟空间回收。
 
-Execution is an iterative loop with separate code, known-call, apply, and return
-states. Known calls validate the entry's arity and environment. Apply flattens
-PAP arguments, handles short and exact calls, and keeps excess arguments in an
-explicit continuation. Joins remain lexical control transfers within a function.
-Primitive operands cross a data adapter, but evaluation never delegates a Flat
-body to the Core or ANF interpreter. Agreement is meaningful because the three
-engines implement control flow independently.
+虚拟机在一个循环里执行程序，在执行代码、调用已知目标、apply 和返回这几种状态之间切换。调用已知目标时，虚拟机会核对实参数量是否与函数表项中的元数相符，以及传入的环境是否符合表项的要求。apply 把 PAP 中已有的实参和新传入的实参按顺序合成一个实参序列，处理实参不足和恰好齐备的调用，并把多余的实参保存在显式的 continuation 里。跳往 join point 仍然是函数内部受词法作用域约束的控制转移。原语的操作数会经过一层数据适配，但在求值过程中，Flat 绝不会把 Flat 函数体交给 Core 或 ANF 解释器执行。正因为三个引擎各自独立实现了控制流，它们得出相同结果才有意义。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch19_closure
@@ -222,41 +141,20 @@ $ cargo run -q -- dump --pass=types tests/programs/closure/capture-return.fun
 main : IO ()
 ```
 
-Dump this file with `--pass=flat` to find the partial application of `make`.
-The global entry has no environment. Apply saves its dictionary and integer
-arguments in a PAP. In contrast, `escape-recursive.fun` returns a local recursive
-closure capturing an outer value, and `known-local.fun` uses direct local calls. `pap-chain.fun` supplies arguments in
-stages. `over-application.fun` supplies arguments to a function whose result is
-itself a function. The small Flat snapshots in `tests/anf.rs` omit unrelated
-Prelude functions by selecting reachable code.
+用 `--pass=flat` 转储这个文件，找出 `make` 的部分应用。这个全局函数的表项没有环境形参。apply 把传给它的字典和整数保存在一个 PAP 里。相比之下，`escape-recursive.fun` 返回的是一个捕获了外层值的局部递归闭包，而 `known-local.fun` 直接调用局部函数。`pap-chain.fun` 分几次传入实参。`over-application.fun` 则给一个返回值本身也是函数的函数传入实参。`tests/anf.rs` 里的 Flat 快照很小，因为选取代码时只保留了可达的部分，略去了无关的 Prelude 函数。
 
-Try supplying arguments in stages, returning a local function, and making two
-local functions call each other while both capture an outer value. These all
-look natural in source, but exercise different parts of the closure machinery.
-Core, ANF, and Flat should agree on their results. The Flat machine also checks
-that a long tail-recursive sum keeps a bounded number of pending continuations.
+试试这几种写法：分几次传入实参；返回一个局部函数；让两个局部函数互相调用，并让它们都捕获外层的同一个值。这些写法在源码里看起来都很自然，考验的却是闭包机制的不同部分。Core、ANF 和 Flat 得出的结果应该一致。Flat 虚拟机还会检查，在用尾递归对一长串数求和时，待执行的 continuation 数量是否始终有界。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Warm-up.** Find the capture slot for `flag` in the opening example's Flat
-   dump. Compare it with the PAP in `capture-return.fun`.
-2. **Intermediate.** Change a local function from saturated-only use to returning
-   it as a value. Explain the resulting call classification.
-3. **Intermediate.** Trace a PAP receiving another argument, followed by an
-   oversaturated call whose first result is a closure.
-4. **Advanced.** Construct mutually recursive local functions that also capture
-   an outer integer. Draw their environment graph after patching.
-5. **Advanced.** Prototype lambda lifting for non-escaping functions and compare
-   allocation counts while retaining differential agreement.
+1. **入门** 在开篇示例的 Flat 转储中找到 `flag` 的捕获槽。把它和 `capture-return.fun` 中的 PAP 比较一下。
+2. **进阶** 找一个只在实参齐备时才会被调用、别无其他用法的局部函数，修改程序，把这个函数作为值返回。解释改动后编译器会怎样给调用分类。
+3. **进阶** 跟踪一个 PAP 又收到一个实参的过程，接着跟踪一次过饱和调用，其中第一步调用返回的是闭包。
+4. **挑战** 写几个相互递归的局部函数，让它们都捕获外层的同一个整数。画出回填完成后各个环境之间的关系图。
+5. **挑战** 为不逃逸的函数实现一个 lambda 提升原型。在确保差分测试结果仍然一致的前提下，比较提升前后的分配次数。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Making a Fast Curry** [@marlow2004]. This paper describes the eval/apply
-  calling convention we use, which has the caller compare the number of
-  arguments with the arity of an unknown function.
-- **Compiling with Continuations** [@appel1992], chapter 10. This chapter
-  provides background on closure conversion, which turns nested functions into
-  closed code paired with a record of captured variables.
-- **The ZINC Experiment** [@leroy1990], chapter 3. This chapter provides further
-  reading on the opposite convention, which pushes arguments on a stack and lets
-  the called function check how many it received.
+- **Making a Fast Curry** [@marlow2004]。这篇论文介绍了我们采用的 eval/apply 调用约定。按照这一约定，调用目标未知时，由调用方比较实参数量和函数的元数。
+- **Compiling with Continuations** [@appel1992]，第 10 章。这一章介绍了闭包转换的背景。闭包转换把嵌套函数变成一段没有自由变量的代码，配上一条存放捕获变量的记录。
+- **The ZINC Experiment** [@leroy1990]，第 3 章。想进一步了解与我们做法相反的调用约定，可以读读这一章：调用方把实参压入栈中，由被调用的函数检查自己收到了多少个实参。

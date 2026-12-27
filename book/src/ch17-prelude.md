@@ -1,10 +1,10 @@
-# Chapter 17: The Prelude and Deriving
+# 第 17 章　Prelude 与自动派生 {#chapter-17-the-prelude-and-deriving}
 
-> **New files**
+> **新增文件**
 >
 > - `src/derive.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/primitives.rs`
 > - `src/desugar.rs`
@@ -16,53 +16,31 @@
 > - `src/main.rs`
 > - `src/rename.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-A language starts to feel like a language when you can reach for `map`, `foldr`,
-or `maybe` without writing them yourself every time. We now have enough Fun to
-write its standard library in Fun. That's a good milestone!
+什么时候你才会觉得，一门语言真有点编程语言的样子了？大概是想用 `map`、`foldr` 或 `maybe` 时，随手就能用，不必每次都自己写一遍。如今，我们已经能用 Fun 来写它自己的标准库了。真是个值得庆祝的里程碑！
 
-We'll also teach the compiler to write the repetitive parts. Given a datatype,
-`deriving` generates an ordinary instance for equality, ordering, or display.
-The generated code goes through the same checker as code we'd write by hand.
-There's no secret equality operation in the interpreter waiting to rescue it.
+我们还要教编译器替我们写那些重复的代码。给定一个数据类型，`deriving` 就能生成用来判等、比较大小或显示值的普通实例。生成的代码和我们手写的代码都要经过同一个检查器。解释器里可没藏着什么判等操作，等着在紧要关头救场。
 
-This chapter brings the interpreted language together. Take a little time to
-play with it before we head into the back end. Small library functions are also
-excellent compiler examples. Their types and definitions often tell the whole
-story in just a few lines.
+这一章，我们把前面实现的各个部分拼在一起，Fun 这门解释执行的语言就齐备了。在动手写后端之前，不妨花点时间玩一玩。库里的小函数也是讲解编译器的绝佳例子。往往只要看上几行，读读函数的类型和定义，就能明白其中的全部道理。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-A datatype may request `deriving Eq` or a nonempty parenthesized list drawn from
-`Eq`, `Ord`, and `Show`. This example constructs
-its record fields in a different order from their declaration:
+声明数据类型时，可以写 `deriving Eq`，也可以从 `Eq`、`Ord` 和 `Show` 中选出一项或多项，列在一对圆括号里。下面这个例子中，构造记录时给出字段的顺序与声明时不同：
 
 ```fun
 {{#include ../../crates/ch17_prelude/tests/programs/prelude/derive-show-record.fun}}
 ```
 
-Derived equality compares constructors and then their fields. Ordering uses
-constructor declaration order, followed by lexicographic field order. Derived
-Show prints record fields in declaration order, regardless of construction
-order, and inserts parentheses around nested constructor applications where
-needed. Lists use comma-separated brackets. `[Char]` is still a list, not a
-string. Functions have no derived comparison or display instance.
+自动派生的判等操作先比较构造器，再比较各个字段。比较大小时，先按构造器的声明顺序排定先后；构造器相同，就按字典序逐一比较对应字段的值。自动派生的 Show 按声明顺序打印记录字段，不管构造记录时字段的顺序如何；遇到嵌套的构造器应用，还会在必要时加上圆括号。列表用方括号括起来，元素之间用逗号隔开。`[Char]` 仍然是列表，不是字符串。函数没有自动派生的比较或显示实例。
 
-The completed Prelude provides list folds and traversals, finite generation,
-string splitting and joining, numeric conversions, character operations, and
-monadic control. `[a..b]` is an inclusive `Int` range. `iterateN` produces a
-bounded sequence. Infinite lists are unavailable because constructor fields are
-strict. `foldl'` and `foldl` have the same strict behavior here.
+现在，Prelude 已经写全了。我们可以用它折叠和遍历列表、生成有限序列、拆分和拼接字符串、转换数值、处理字符，还可以用它提供的 Monad 控制操作。`[a..b]` 表示包含两端的 `Int` 区间。`iterateN` 生成的序列有长度上限。由于构造器的字段采用严格求值，我们用不了无限列表。这里的 `foldl'` 和 `foldl` 一样，都采用严格求值。
 
-Use `++` to append lists and `<>` to append strings. Numeric literals still
-have fixed types, so `sum` and `product` operate on `Int` lists. Their starting
-values are integer literals, and Fun's `Num` class has no operation for turning
-a literal into an arbitrary numeric type.
+拼接列表用 `++`，拼接字符串用 `<>`。数值字面量的类型仍然是固定的，所以 `sum` 和 `product` 处理的都是 `Int` 列表。这两个函数的初值都是整数字面量，而 Fun 的 `Num` 这个 type class 没有提供把字面量转换成任意数值类型的操作。
 
-### Putting Small Functions Together
+### 把小函数组合起来 {#putting-small-functions-together}
 
-Now we can write something compact enough to read in one breath.
+现在，我们写出来的程序可以短到一口气就能读完。
 
 ```fun
 total = sum . map (\x -> x * x) . filter even
@@ -70,30 +48,17 @@ total = sum . map (\x -> x * x) . filter even
 main = print (total [1..10])
 ```
 
-This prints `220`. Read the composition from right to left. Keep the even
-numbers, square each one, then add them up. Each function does one familiar job,
-and `(.)` connects the result of one to the input of the next. We don't have to
-name a loop index or describe how to advance through the list.
+这段程序会打印 `220`。从右往左读这个函数组合：先留下偶数，再把每个偶数平方，最后把结果加起来。每个函数都只做一件我们熟悉的事，`(.)` 则把上一个函数的输出接到下一个函数的输入上。我们既不用给循环下标取名，也不用说明怎样沿着列表一步步往前走。
 
-That is a beautiful way to express the calculation. It doesn't mean the work
-has vanished. Fun is strict, and this program builds intermediate lists. Later
-optimizations could remove them, but the useful separation is already here.
-We can understand what the program means before choosing how to make it faster.
+这样表达计算过程，真是漂亮。不过，该做的工作并没有凭空消失。Fun 采用严格求值，这段程序会构造出中间列表。以后的优化或许能消除这些列表，不过眼下我们已经能把两件事分开了：先弄明白程序的含义，再决定怎样让它运行得更快。
 
-## Theory
+## 原理 {#theory}
 
-Imagine writing equality for a tree by hand. Empty trees are equal. Two nodes
-are equal when their corresponding fields are equal. Different constructors
-aren't equal. The datatype declaration already tells us enough to write those
-clauses, so let's have the compiler write them.
+想象一下，要是手写树的判等操作，我们会怎么写？两棵空树相等。两个节点的对应字段都相等，节点就相等。构造器不同，值就不相等。要写出这些子句，数据类型声明提供的信息已经足够了，那就让编译器来写吧。
 
-That's deriving. We generate an ordinary instance, then check it just as we
-would check a handwritten one. The Haskell Report specifies the structural
-behavior [@haskell2010]. We adapt it to Fun's records, primitive strings, and
-smaller `Show` interface.
+这就是自动派生。我们生成一个普通实例，再像检查手写实例那样检查它。Haskell 语言报告规定了如何根据数据类型的结构来定义这些操作 [@haskell2010]。我们要做些调整，以适应 Fun 的记录、原语字符串类型和更精简的 `Show` 接口。
 
-For `data Choice a = Empty | One a`, we could write the essential equality
-cases ourselves.
+以 `data Choice a = Empty | One a` 为例，我们自己也能把判等时要考虑的几种基本情形写出来。
 
 ```fun
 instance Eq a => Eq (Choice a) where
@@ -102,87 +67,39 @@ instance Eq a => Eq (Choice a) where
   (==) _ _ = False
 ```
 
-The middle clause explains the `Eq a` requirement. We need equality for the
-stored values. The other clauses only inspect constructor tags. Deriving
-builds these same decisions from the declaration and sends the result through
-our ordinary instance checker.
+看看中间那条子句，就知道为什么需要 `Eq a` 了：我们得能判断构造器里存放的两个值是否相等。另外两条子句只需查看构造器的标签。自动派生时，编译器根据声明生成同样的判断逻辑，再把结果交给平常用的实例检查器。
 
-A parameter used in a field usually introduces a corresponding instance
-constraint. A phantom parameter does not. For `data Token a = Token Int`,
-equality needs no `Eq a` dictionary because no value of type `a` is examined.
-Type synonyms must be expanded before deciding which parameters occur in
-fields. The normal instance solver then checks whether the generated context
-actually suffices for every field operation [@jones1999]. Deriving is not an
-escape from those checks.
+字段中用到的类型参数通常会引入相应的实例约束，幻影参数则不会。以 `data Token a = Token Int` 为例，判等时根本不会检查类型为 `a` 的值，所以不需要 `Eq a` 字典。要判断字段中出现了哪些参数，得先展开类型同义词。接下来，照常由实例求解器检查生成的上下文是否真的足以支持每个字段上的操作 [@jones1999]。自动派生可绕不过这些检查。
 
-Printing constructors has a small but important wrinkle. `Just (Left 3)` needs
-parentheses, but `Left 3` on its own doesn't. A function of type `a -> String`
-can't see where its result will be used. We need to pass that surrounding
-precedence in as well.
+打印构造器时，有个小细节很要紧。`Just (Left 3)` 里的圆括号不能少，可单独打印 `Left 3` 时就不需要。类型为 `a -> String` 的函数无从知道它的结果会用在什么地方。我们还得把外围表达式的优先级传进去。
 
-Fun's Show dictionary has an internal `_showsPrec` method for this purpose.
-Handwritten instances inherit a default, while derived instances implement it
-structurally. Top-level `show` starts at precedence zero. Positional constructor
-arguments use eleven, which asks nested constructor applications to parenthesize
-themselves. Record fields use ordinary `show` inside their labelled braces.
+为此，Fun 的 Show 字典里有一个内部方法 `_showsPrec`。手写实例会继承默认实现，自动派生的实例则根据数据类型的结构实现这个方法。最外层的 `show` 从优先级 0 开始。显示构造器的位置实参时，传入的优先级是 11。这样一来，如果实参本身也是构造器应用，显示时就会加上圆括号。记录的各个字段则写在花括号里，带上字段名，字段值照常用 `show` 显示。
 
-Strictness changes another familiar library definition. An ordinary top-level
-`undefined = error "undefined"` would fail during startup, even if unused.
-Instead, an unshadowed reference to the Prelude's `undefined` is a scoped
-abbreviation for applying a unit-taking helper. This preserves failure at the
-use site without introducing a thunk or a lazy binding. The evaluation-strategy
-distinction from [Chapter 5](ch05-evaluation.md) remains essential [@pierce2002].
+严格求值还改变了另一个我们熟悉的库定义。要是把 `undefined = error "undefined"` 写成普通的顶层绑定，哪怕根本没用到它，程序也会在启动时失败。因此，只要 Prelude 中的 `undefined` 没有被同名绑定遮蔽，写下这个名字就相当于用单元值作实参调用一个辅助函数。这样，程序仍会在用到这个名字的地方失败，又不必引入 thunk 或惰性绑定。[第 5 章](ch05-evaluation.md)讲过的求值策略之别，在这里依然至关重要 [@pierce2002]。
 
-## Implementation
+## 实现 {#implementation}
 
-`derive::derive` runs immediately before class collection and lexical renaming.
-Generated terms retain the datatype's source span, so a rejected field operation
-can point back to the declaration. The pass expands aliases when collecting
-used parameters, selects one of three generators, and appends ordinary instance
-declarations:
+编译器先执行 `derive::derive`，紧接着收集 type class，并按词法作用域重命名。生成的项保留了数据类型声明的源码区间，这样一来，如果某个字段上的操作没能通过检查，报错就能指回那条声明。这个编译阶段在收集用到的类型参数时会展开类型同义词，然后从三个生成器中选出一个，追加生成的普通实例声明：
 
 ```rust
 #![function!("../../crates/ch17_prelude/src/derive.rs", derive)]
 ```
 
-The builders construct the existing surface expression and pattern types.
-Equality generates a clause for each pair of constructors. Unequal constructors
-return `False`. Matching constructors compare fields from left to right, stopping
-at the first unequal pair:
+这些构建器用已有的表层语法类型来构造表达式和模式。生成判等操作时，每一对构造器对应一条子句。构造器不同，就返回 `False`。构造器相同，就从左到右比较各个字段，遇到第一对不相等的字段便停下来：
 
 ```rust
 #![function!("../../crates/ch17_prelude/src/derive.rs", Builder::eq)]
 ```
 
-Ordering follows the same constructor-pair structure. For a matching pair it
-compares each field, continuing only when the result is `EQ`. Show instead
-builds string expressions from constructor names, field labels, punctuation,
-and recursive `_showsPrec` calls. These expressions pass through ordinary
-renaming, inference, dictionary elaboration, match compilation, and Core lint.
-Requesting an unsupported class reports `E0211`. Requesting `Ord` without the
-required equality evidence also fails through the existing instance checks.
+比较大小时，也按同样的方式把构造器两两配对。遇到相同的构造器，就逐个比较字段，只有结果为 `EQ` 才继续往下比。Show 的做法则是用构造器名称、字段名、标点符号和对 `_showsPrec` 的递归调用构造字符串表达式。这些表达式照常经过重命名、类型推断、字典 elaboration、模式匹配编译和 Core Lint。如果指定的 type class 不支持自动派生，编译器就会报 `E0211`。如果要求派生 `Ord`，却缺少必需的判等证据，也通不过已有的实例检查。
 
-The library lives in `prelude.fun`, embedded ahead of the user program. Its
-private helper references are resolved within that scope, so a user binding
-cannot silently change the implementation of a Prelude function. Inclusive
-ranges check the upper bound before incrementing. A range ending at the largest
-63-bit integer must terminate rather than wrap around.
+标准库写在 `prelude.fun` 里，编译器把它嵌在用户程序的开头。库中对私有辅助函数的引用都在 Prelude 的作用域内解析，因此用户定义的绑定不会悄然改变 Prelude 函数的实现。生成包含两端的区间时，要先检查是否已到上界，再递增。要是区间的终点恰好是 63 位整数的最大值，生成过程就必须到此为止，不能让整数溢出后绕回去。
 
-Character classification and simple case conversion use checked-in Unicode
-17.0.0 tables in `unicode.fun`. `tools/unicode.py` records the upstream source
-and its digest, and the data license is retained. The generated tables are
-ordinary compact Fun strings. General-category predicates and simple case
-mappings therefore execute through the language rather than adding a large
-set of new primitives. `isDigit` deliberately recognizes ASCII decimal digits.
-Not every character with a Unicode numeric classification satisfies it.
+字符分类和简单的大小写转换用的是 Unicode 17.0.0 数据表，保存在随源码一同提交的 `unicode.fun` 中。`tools/unicode.py` 记录了上游数据的来源和摘要，数据的许可协议也保留了下来。生成的数据表就是普通的 Fun 字符串，存储起来很紧凑。因此，判断字符所属的 Unicode 通用类别和做简单的大小写映射，都是由 Fun 代码来完成的，不必新增一大批原语。`isDigit` 只识别 ASCII 十进制数字，这是有意为之。并非所有 Unicode 数值字符都能通过这项判断。
 
-A library also teaches us where the compiler is doing unnecessary work. Walking
-a list shouldn't copy its entire tail at every step. We share immutable
-constructor field vectors with `Rc`, and Core lint removes local bindings on
-scope exit instead of copying its whole environment. These are useful reminders
-to look at the cost of our Rust representation as well as the Fun program.
+写标准库还能让我们看出编译器在哪些地方做了多余的工作。遍历列表时，不该每走一步就把整个表尾复制一遍。现在，我们用 `Rc` 共享构造器不可变的字段向量；Core Lint 也改为在退出作用域时移除局部绑定，不再复制整个环境。这两个例子提醒我们，除了 Fun 程序本身的开销，还得看看用 Rust 表示这些数据要付出多少代价。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch17_prelude
@@ -192,35 +109,19 @@ $ cargo run -q -- dump --pass=types tests/programs/prelude/derive-show-record.fu
 main : IO ()
 ```
 
-The output demonstrates both declaration-order record fields and parentheses
-around the record constructor beneath `Just`. `--pass=core` shows the generated
-instance dictionaries. `--pass=match` shows their compiled structural tests.
-The separate `derive-show-tree` and `derive-show-literals` fixtures cover nested
-applications and escaping.
+从输出可以看出，记录字段按声明顺序排列，嵌套在 `Just` 里的记录构造器应用也加上了圆括号。用 `--pass=core` 可以查看生成的实例字典，用 `--pass=match` 则可以看到字典中按数据结构做判断的代码编译后是什么样子。另外两个测试用例 `derive-show-tree` 和 `derive-show-literals` 分别检验嵌套应用和字符转义。
 
-Library edge cases make good experiments. Try a singleton range at the largest
-`Int`, an empty list passed to a fold, or a derived instance with a phantom
-parameter. The little examples are doing real work here. A boundary case can
-explain a library definition more clearly than a long ordinary input.
+库函数的边界情况很适合拿来做实验。试试只含 `Int` 最大值的区间，给折叠函数传个空列表，或者看看带幻影参数的自动派生实例。别小看这些例子，它们在这里可真派上了用场。要弄明白一个库函数为什么这样定义，一个边界用例有时比一长串普通输入更能说明问题。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Warm-up.** Derive `Eq`, `Ord`, and `Show` for a two-constructor tree and compare
-   the result with a handwritten instance.
-2. **Intermediate.** Add an unused datatype parameter and inspect whether its
-   dictionary appears in the derived instance context.
-3. **Intermediate.** Trace the precedence passed while displaying
-   `Just (Left (Just 3))`.
-4. **Intermediate.** Test a singleton range at the maximum `Int` and explain why
-   the order of the bound check and increment matters.
-5. **Advanced.** Measure constructor-tail copying on a Unicode lookup before and
-   after immutable field-vector sharing, without changing the Fun program.
+1. **入门** 为一个有两个构造器的树类型自动派生 `Eq`、`Ord` 和 `Show`，把结果与手写的实例作比较。
+2. **进阶** 给数据类型添一个用不到的类型参数，看看自动派生的实例上下文中有没有这个参数对应的字典。
+3. **进阶** 追踪显示 `Just (Left (Just 3))` 时每一步传入的优先级。
+4. **进阶** 测试只含 `Int` 最大值的区间，解释为什么检查上界和递增这两步的先后顺序很重要。
+5. **挑战** 保持 Fun 程序不变，分别在共享不可变字段向量之前和之后，测量一次 Unicode 查表过程中构造器里存放的表尾的复制情况。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Haskell 2010 Language Report** [@haskell2010], chapters 9 and 11. These
-  chapters define the standard Prelude and the derived instances we adapt, which
-  are generated from the shape of a datatype declaration.
-- **Typing Haskell in Haskell** [@jones1999]. This paper defines the entailment
-  algorithm we use to check derived instances, which decides whether an instance
-  context supplies every constraint its fields need.
+- **Haskell 2010 Language Report** [@haskell2010]，第 9 章和第 11 章。这两章定义了标准 Prelude，也规定了如何根据数据类型声明的结构自动派生实例。我们在此基础上做了调整，以适应 Fun。
+- **Typing Haskell in Haskell** [@jones1999]。我们用来检查自动派生实例的蕴涵算法就出自这篇论文。它判断实例上下文能否满足各个字段所需的全部约束。

@@ -3,5 +3,8 @@
 /book/build/
 /.tools/
 /.references/
+/.work/
+/pdf/fonts/Noto*CJKsc-*.otf
+/book/src/katex/
 /tmp/
 .DS_Store

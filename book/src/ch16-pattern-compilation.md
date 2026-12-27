@@ -1,12 +1,12 @@
-# Chapter 16: Pattern-Match Compilation
+# 第 16 章　模式匹配的编译 {#chapter-16-pattern-match-compilation}
 
-> **New files**
+> **新增文件**
 >
 > - `src/match_compile.rs`
 > - `src/usefulness.rs`
 > - `src/env.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/core.rs`
 > - `src/core_lint.rs`
@@ -15,86 +15,43 @@
 > - `src/lib.rs`
 > - `src/main.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-Our interpreter tries patterns from top to bottom, which makes their meaning
-easy to follow. A native compiler needs to turn that process into instructions
-that inspect tags, load fields, and branch. We could translate each pattern
-separately, but we'd often inspect the same value again and again.
+我们的解释器从上到下依次尝试各个模式，所以很容易看出模式匹配是怎么执行的。生成本机代码的编译器得把这个过程转换成一系列指令，检查标签、加载字段、跳转到相应的分支。我们可以逐个翻译模式，不过这样一来，往往就得反复检查同一个值。
 
-Instead, we'll look at the patterns together. Put them in a matrix, choose a
-useful test, and divide the remaining work according to its result. This gives
-us a decision tree. Join points let different paths share the code they reach,
-including the next clause when a guard fails.
+这次，我们把所有模式放在一起看。先把它们排成一个矩阵，选出值得先检查的一项，再根据检查结果把剩下的工作分给各个分支。这样就得到了一棵决策树。有了 join point，最终到达同一处的不同路径就能共享那里的代码。比如，守卫失败后要接着尝试的下一个子句，就可以由多条路径共享。
 
-We can also ask whether any inputs slip through the patterns, or whether an
-earlier clause has already caught everything a later clause could match. It's
-a pleasing connection. Understanding the shapes of values helps us both run
-patterns and explain mistakes in them.
+我们还可以问：有没有哪个输入匹配不上任何模式？某个子句能匹配的输入，是不是前面某个子句就已经全都覆盖了？妙就妙在，弄清值有哪些形态，既能帮我们执行模式匹配，也能帮我们说清楚模式错在哪里。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-There is no new source syntax. Earlier programs keep the same results, including
-guards that fail after their patterns match:
+源语言没有增加新语法。以前的程序仍会得到相同的结果，模式匹配成功、守卫却失败的情形也不例外：
 
 ```fun
 {{#include ../../crates/ch16_match/tests/programs/match/guard-fallback.fun}}
 ```
 
-The first clause recognizes `Just 42`, but its guard fails. Execution must try
-the second clause and return `42`. It must not report pattern failure or skip
-to the `Nothing` clause. Local `where` bindings remain in scope for the guards
-and right-hand side of their own equation.
+第一个子句匹配上了 `Just 42`，守卫却失败了。接下来，程序必须尝试第二个子句，返回 `42`，既不能报模式匹配失败，也不能跳到 `Nothing` 子句。每条等式里的局部 `where` 绑定，在这条等式的守卫和右侧仍然有效。
 
-The checker can now show us holes in a match. `W0001` includes example inputs
-that aren't covered, and `W0002` points out a clause that earlier clauses have
-made unreachable. These are warnings, so the program can still run. Encountering
-an uncovered input at runtime still reports
-`fun: pattern match failure at FILE:LINE:COL`.
+现在，检查器能指出模式匹配漏掉了哪些情形。`W0001` 会给出未覆盖的输入示例，`W0002` 则会指出哪个子句因为前面的子句而变得不可达。这些都只是警告，程序仍然可以运行。运行时要是遇到了未覆盖的输入，照旧会报 `fun: pattern match failure at FILE:LINE:COL`。
 
-## Theory
+## 原理 {#theory}
 
-Think of a match as a matrix whose rows are clauses and whose columns are
-scrutinees. Specializing a column for constructor `C` keeps rows that can match
-`C`, removes that constructor, and inserts its fields as new columns. A default
-matrix retains rows whose selected pattern can match any other value. This is
-the decision-tree approach described by Maranget [@maranget2008].
+把一次模式匹配想成一个矩阵，每行对应一个子句，每列对应一个待匹配的值。对某一列按构造器 `C` 做特化时，我们保留能匹配 `C` 的行，去掉这层构造器，把它的各个字段插进矩阵，各占一列。构造默认矩阵时，我们只保留这样的行：所选列上的模式能匹配其余任意值。这就是 Maranget 描述的决策树方法 [@maranget2008]。
 
-Fun chooses the first column containing a refutable pattern in the first row.
-That simple heuristic is deterministic and easy to trace. It is not a claim to
-minimize the number of tests for every matrix. Wildcards, variables, and
-as-patterns do not inspect a value. Their bindings are recorded for the eventual
-clause body. Constructor patterns expose fields only after their tag has matched.
+Fun 从左往右查看第一行，选中第一个可能匹配失败的模式所在的列。按照这条简单的启发式规则，给定同一个矩阵，每次选中的都是同一列，读者也很容易跟着一步步推演。我们可没说它能让每个矩阵的检查次数都降到最低。通配符、变量和 as 模式本身都不检查值。它们引入的绑定会记录下来，留给最后要执行的子句体使用。构造器模式则要等到标签匹配成功，才会把字段展开。
 
-Finite datatypes have known constructor families. Integer and character literals
-need a default path because a finite set of tested literals cannot exhaust their
-value domain. String patterns become equality tests. Double patterns also use
-primitive equality, preserving the language's floating comparison behavior,
-including equality of positive and negative zero.
+我们知道有限数据类型有哪些构造器。匹配整数字面量和字符字面量时，需要留一条默认路径，因为只检查有限个字面量，无法穷尽它们的取值范围。字符串模式会转换成相等性检查。Double 模式也用判等原语，这样就保留了这门语言原有的浮点数比较行为，包括正零与负零相等这一点。
 
-Usefulness asks whether a candidate pattern vector admits a value not matched
-by preceding covering rows [@maranget2007]. A useless source row is redundant.
-A useful all-wildcard candidate supplies a missing-case witness. Guards complicate
-coverage because a matching pattern may still fall through. The implementation treats
-a guarded row as covering only when one guard is literally `True`. It does not
-attempt to prove arbitrary Boolean expressions.
+要判断一个候选模式向量是否有用，就问：有没有一组值能匹配这个向量，却匹配不上前面任何一条计入覆盖范围的行 [@maranget2007]？源码中无用的行就是多余的行。要是一个全由通配符组成的候选向量有用，我们就得到了一个见证，能指出匹配漏掉了哪种情形。有了守卫，覆盖分析就复杂些了，因为即使模式匹配成功，程序也可能接着尝试下一个子句。对于带守卫的行，只有当其中至少有一个守卫写的就是 `True` 时，我们的实现才把这一行计入覆盖范围。它不会试图证明任意布尔表达式恒为真。
 
-### One Question, Two Checks
+### 一个问题，两项检查 {#one-question-two-checks}
 
-There's a neat way to turn both warnings into the same question. Does this
-pattern match anything the earlier patterns missed? Maranget calls such a
-pattern _useful_. We'll write `U(P, q)` for this question, with earlier rows
-`P` and candidate pattern vector `q`. A witness is an actual shape that slips
-past `P` and matches `q` [@maranget2007].
+有个巧妙的办法，可以把两种警告都归结为同一个问题：这个模式能不能匹配到前面的模式都漏掉的值？Maranget 把这样的模式称为*有用的*模式。我们用 `U(P, q)` 表示这个问题，其中 `P` 是前面的各行，`q` 是候选模式向量。所谓见证，就是具体指出什么样的值匹配不上 `P` 中的任何一行，却能匹配上 `q` [@maranget2007]。
 
-For reachability, `P` contains the covering rows before the current clause and
-`q` is that clause's pattern vector. For exhaustiveness, `P` contains all
-covering rows and `q` is an all-wildcard vector. The first query asks whether a
-clause adds any cases. The second asks whether anything is still missing.
-It's the rows together that determine coverage. A clause can be unreachable
-even when no single earlier clause covers it completely.
+检查可达性时，`P` 包含当前子句之前所有计入覆盖范围的行，`q` 是当前子句的模式向量。检查是否穷尽时，`P` 包含所有计入覆盖范围的行，`q` 则是一个全由通配符组成的向量。前一问是看当前子句能不能多匹配到一些情形，后一问是看还有没有遗漏。究竟覆盖了哪些情形，得把各行合起来看。即使前面没有哪个子句能单独覆盖当前子句能匹配的全部情形，当前子句也可能不可达。
 
-Consider a function with two arguments, `Maybe Bool` and `Bool`:
+来看一个函数，它有两个参数，类型分别是 `Maybe Bool` 和 `Bool`：
 
 ```fun
 choose Nothing     _     = 0
@@ -102,153 +59,84 @@ choose (Just True) _     = 1
 choose (Just _)    False = 2
 ```
 
-Ignore the right-hand sides and retain the argument columns:
+先不看等式右侧，只留下两个参数所在的列：
 
-| Row | First Argument | Second Argument |
+| 行号 | 第一个参数 | 第二个参数 |
 | :-- | :------------- | :-------------- |
 | 1   | `Nothing`      | `_`             |
 | 2   | `Just True`    | `_`             |
 | 3   | `Just _`       | `False`         |
 
-Ask whether `(_, _)` is useful. The first column contains both constructors of
-`Maybe`, so examine each constructor family member. Specializing for `Nothing`
-discards rows 2 and 3 and leaves a wildcard for the second argument. That branch
-is covered. Specializing for `Just` discards row 1 and replaces the first column
-with the constructor's single field:
+现在来问问，`(_, _)` 有用吗？`Maybe` 的两个构造器都出现在了第一列，我们就分别按这两个构造器做特化。按 `Nothing` 特化，去掉第 2、3 行，只剩下一个匹配第二个参数的通配符。这个分支的所有情形都已覆盖。按 `Just` 特化，则要去掉第 1 行，用这个构造器唯一的字段替换第一列：
 
-| Row | Value Inside `Just` | Second Argument |
+| 行号 | `Just` 里的值 | 第二个参数 |
 | :-- | :------------------ | :-------------- |
 | 2   | `True`              | `_`             |
 | 3   | `_`                 | `False`         |
 
-The `True` branch is covered by row 2. In the `False` branch, only row 3 remains,
-and it covers a second argument of `False`. The uncovered second argument is
-`True`. Rebuilding the constructor around the field gives the witness
-`(Just False, True)` for the original argument vector. Adding
-`choose (Just False) True = 3` completes this match. Any subsequent clause is
-unreachable, even though no original clause alone covered every input.
+字段的值为 `True` 时，第 2 行覆盖了整个分支。这个值为 `False` 时，只剩第 3 行，它覆盖了第二个参数为 `False` 的情形。漏掉的是第二个参数为 `True` 的情形。把构造器重新套在字段外面，就得到了原来那两个参数的见证 `(Just False, True)`。补上 `choose (Just False) True = 3`，这次匹配就穷尽了所有情形。此后再添任何子句都不可达，尽管原先没有哪个子句能单独覆盖所有输入。
 
-### Specialization and the Default Matrix
+### 特化与默认矩阵 {#specialization-and-the-default-matrix}
 
-`usefulness.rs` implements the search on the first column. The selected pattern
-and constructor family determine the next problem:
+`usefulness.rs` 从矩阵的第一列着手搜索。接下来要解决什么问题，取决于选中的模式和这一列的构造器族：
 
-1. **Constructor candidate.** For `C(p1, ..., pk)`, keep rows headed by `C` or a
-   wildcard. Replace `C` by its fields. Expand a wildcard to `k` wildcards. Drop
-   rows headed by other constructors, and make the same expansion in the query.
-2. **Wildcard candidate, complete family.** If every constructor of the column's
-   datatype appears, specialize for each. Any useful branch supplies a witness.
-3. **Wildcard candidate, incomplete family.** Search the default matrix. Retain
-   only wildcard-headed rows and drop their first column. A useful suffix can
-   be prefixed by a missing constructor. Literal domains are handled through
-   this path, choosing a literal absent from the tested heads.
+1. **候选模式是构造器模式。** 对于 `C(p1, ..., pk)`，保留以 `C` 或通配符开头的行。把 `C` 换成它的各个字段，把通配符展开成 `k` 个通配符。去掉以其他构造器开头的行，对候选向量也做同样的展开。
+2. **候选模式是通配符，构造器族齐全。** 如果这一列所属数据类型的每个构造器都出现了，就逐个按这些构造器特化。只要有一个分支判定候选向量有用，就能从中得到一个见证。
+3. **候选模式是通配符，构造器族不全。** 搜索默认矩阵。只保留以通配符开头的行，去掉它们的第一列。如果余下的向量有用，就可以在所得见证前面补上一个未出现的构造器。处理字面量时也走这条路径，选一个第一列中没有检查过的字面量。
 
-The zero-column case distinguishes an empty matrix from an empty row. With no
-rows, nothing covers the remaining empty vector, so it is useful. With an empty
-row, an earlier clause already matches everything left, so it is not useful.
-These small base cases let the search handle nested constructors without
-enumerating all values of a recursive datatype.
+当列数为零时，要区分两种情况：矩阵里一行也没有，还是至少有一个空行。如果一行也没有，就没有哪一行覆盖剩下的空向量，所以它有用。如果有空行，说明前面已经有个子句匹配了余下的所有情形，所以空向量无用。有了这几个简单的递归终止条件，搜索就能处理嵌套的构造器，而不必枚举递归数据类型的所有值。
 
-On return, the algorithm rebuilds each stripped constructor around the witness
-fields. Fun's `useful` therefore returns an optional pattern vector, rather than
-just a Boolean. The warning driver can print a concrete missing shape, add that
-shape to its temporary coverage matrix, and search again for up to three examples.
+递归返回时，算法把先前剥去的每一层构造器重新套在见证的各个字段外面。因此，Fun 的 `useful` 返回的是一个可选的模式向量，而不只是一个布尔值。负责发出警告的代码可以打印出一种具体的遗漏情形，把它加入临时覆盖矩阵，再继续搜索，最多举出三个例子。
 
-### Guards and the Limits of Coverage
+### 守卫与覆盖分析的局限 {#guards-and-the-limits-of-coverage}
 
-A guarded clause can be unreachable because earlier clauses already cover its
-patterns. It can't usually establish coverage itself, since its guard might fail.
-Fun checks the row against earlier coverage, then adds it only if it is unguarded
-or has a syntactically literal `True` guard. It does not solve arbitrary guard
-expressions. Consequently a reported gap can reflect this conservative policy,
-and a useful pattern does not prove that its guard will ever succeed.
+带守卫的子句也可能不可达，因为前面的子句可能已经覆盖了它的模式所能匹配的全部情形。不过，通常不能把这些情形算在这个子句自己的覆盖范围内，毕竟守卫可能失败。Fun 先根据前面各行的覆盖范围检查当前行，然后才决定是否把当前行也算进去：要么这一行没有守卫，要么至少有一个守卫从语法上看就是字面量 `True`。Fun 不会去求解任意守卫表达式。因此，检查器报告有遗漏，可能只是因为它采用了这种保守的做法；而一个模式有用，也不能证明它的守卫至少能成功一次。
 
-The analysis uses typed constructor families and treats variables as wildcards.
-As-pattern names do not change coverage. It does not prove that recursive field
-types are inhabited. Compilation and checking remain separate. The decision tree
-must preserve clause order and guard fallthrough regardless of these warnings.
+这项分析根据类型确定构造器族，把变量当作通配符。as 模式引入的名字不影响覆盖范围。分析也不会去证明递归字段的类型确实有值。编译和检查仍是两回事。无论有没有这些警告，决策树都必须保留子句的原有顺序，守卫失败后也必须照原样继续尝试后面的子句。
 
-### Sharing the Decision Tree
+### 共享决策树中的代码 {#sharing-the-decision-tree}
 
-A join point names a continuation local to an expression. Its parameters carry
-the values needed by the shared body, and every jump is a fully applied tail
-transfer. Unlike an ordinary function, a join cannot escape or be passed as a
-value. This distinction anticipates the later use of joins in ANF
-[@maurer2017].
+join point 给表达式内部的一个局部 continuation 起了个名字。共享的代码需要哪些值，就由 join point 的形参接收。每次跳转都必须传齐实参，并在尾位置转移控制权。与普通函数不同，join point 不能逃逸，也不能当作值传递。等到后面在 ANF 中用到 join point 时，我们还会看到这一区别的用处 [@maurer2017]。
 
-## Implementation
+## 实现 {#implementation}
 
-The compiler's internal row separates the remaining patterns from the eventual
-right-hand side. `values` records the values bound along the current decision
-path. `target` and `params` identify the shared clause body.
+编译器在内部表示矩阵的一行时，把还要匹配的模式和最终要执行的等式右侧分开存放。`values` 记录沿当前决策路径绑定的值。`target` 和 `params` 指明共享的子句体及其形参。
 
 ```rust
 #![struct!("../../crates/ch16_match/src/match_compile.rs", Row)]
 ```
 
-Before building tests, `Compiler::compile` assigns each clause a parameterized
-right-hand-side join. It also compiles the residual matrix following that clause
-into a failure join. Guards run in order. If all fail, a jump enters that residual
-matrix. Several leaves can therefore reach one clause body without copying it,
-and several failed guards can use one fallback.
+在生成各项检查之前，`Compiler::compile` 先为每个子句的等式右侧分配一个带形参的 join point。对于带守卫的子句，它还会把这个子句之后剩下的矩阵编译成另一个 join point，供守卫全部失败时使用。程序依次尝试各个守卫。如果全部失败，就跳到那里，接着匹配剩下的矩阵。这样，多个叶节点都能到达同一个子句体，不必复制代码；多个守卫失败后也能共用同一段后备代码。
 
-A constructor branch must bind fields at the scrutinee's actual type arguments.
-The helper looks up the declaration and substitutes its parameters:
+构造器分支绑定字段时，必须用待匹配值的实际类型实参来确定字段类型。下面这个辅助函数先查出声明，再用类型实参代换声明中的形参：
 
 ```rust
 #![function!("../../crates/ch16_match/src/match_compile.rs", Compiler::fields)]
 ```
 
-For example, specializing `Just` at `Maybe Int` binds an `Int`, not the declaration's
-uninstantiated type variable. The same rule matters for a record projection.
-Its single-constructor match now becomes a tag branch and ordinary field binders.
-Core lint independently checks these instantiated types.
+例如，对 `Maybe Int` 按 `Just` 特化时，绑定的字段类型是 `Int`，而不是声明中尚未实例化的类型变量。对于记录投影，这条规则同样要紧。记录投影只需匹配一个构造器。如今，编译器会把这次匹配转换成一个按标签选择的分支，用普通的 binder 绑定字段。Core Lint 会独立检查这些实例化后的类型。
 
-`Compiler::tree` handles the matrix recursively. An empty matrix becomes
-`PatternFail`. A first row with no refutable patterns jumps to its clause join,
-passing the values accumulated for its binders. Otherwise the selected column
-produces a flat `Case`, or equality tests for string and Double literals, with
-specialized subtrees and a default subtree.
+`Compiler::tree` 递归处理矩阵。空矩阵会转换成 `PatternFail`。如果第一行没有可能匹配失败的模式，就跳到该子句的 join point，把一路上为各个 binder 收集的值传过去。否则，就根据选中的列生成一个扁平的 `Case`；遇到字符串和 Double 字面量，则生成相等性检查。两种情况下都会生成各棵特化子树和一棵默认子树。
 
-The warning pass uses the original nested patterns, before that representation
-is lost. Its specialization helper is the matrix operation traced above:
+负责发出警告的编译阶段会趁原来的嵌套模式还在，用它们做分析。下面这个辅助函数负责特化，实现的正是我们刚才一步步看过的矩阵操作：
 
 ```rust
 #![function!("../../crates/ch16_match/src/usefulness.rs", specialize)]
 ```
 
-`useful` carries the candidate vector and column types alongside the matrix.
-Its driver repeatedly asks for useful witnesses and records diagnostics:
+`useful` 在处理矩阵时，还需要候选向量和各列的类型。下面的代码反复调用它来寻找见证，并记录诊断信息：
 
 ```rust
 #![function!("../../crates/ch16_match/src/usefulness.rs", warn)]
 ```
 
-Generated do-pattern fallback rows share the originating span. The diagnostic
-pass suppresses redundant warnings for those synthetic adjacent rows, while
-retaining warnings for source clauses. Warning analysis does not choose the
-runtime branches. A mistake in a warning must not silently change evaluation.
+编译器为 do 中的模式生成的后备行，与原模式共用同一个源码区间。诊断阶段遇到这样相邻的两行时，不会因为自动生成的后备行多余而发出警告，但仍会对源码中的多余子句发出警告。运行时走哪个分支，不由警告分析决定。即使警告出了错，也绝不能悄悄改变程序的求值行为。
 
-Core lint now checks flat alternative shape, constructor field types, globally
-unique binders, and join argument types and arities. A jump must be in tail
-position relative to its join. Entering a non-tail subexpression clears the
-available outer joins. The subexpression may establish its own local joins.
-The Core interpreter keeps evaluation and return frames in an explicit vector.
-A source call changes the current expression and environment rather than calling
-Rust recursively. A jump unwinds frames to its lexical join and transfers control
-to that body. Closures borrow code through stable indices, so calling a function
-does not clone its syntax tree. Constructor and environment destruction also use
-a worklist, preventing a long list from overflowing the stack when released.
-Tests run non-tail recursion and list reclamation on a 256 KiB host stack.
+现在，Core Lint 会检查各分支是否已展开为扁平形式、构造器字段的类型是否正确、binder 是否全局唯一，以及传给 join point 的实参类型和个数是否正确。相对于目标 join point，跳转必须处在尾位置。一旦进入非尾位置的子表达式，就要清空当前可用的外层 join point 集合。不过，子表达式可以建立自己的局部 join point。Core 解释器用一个显式的向量存放求值帧和返回帧。执行源程序中的函数调用时，解释器只需换掉当前表达式和环境，不必在 Rust 中递归调用。执行跳转时，解释器会逐帧退栈，直到找到按词法作用域确定的目标 join point，再把控制权交给它的代码体。闭包通过稳定的索引借用代码，所以调用函数时不必克隆它的语法树。销毁构造器值和环境时也用工作表，以免释放长列表时栈溢出。测试会在 256 KiB 的宿主栈上执行非尾递归调用并回收列表。
 
-Saved environments share an immutable balanced tree. Capturing a scope copies
-one `Rc`, while adding a binding copies only the search path. `env.rs` implements
-the update with a work vector. This keeps a growing scope from being copied in
-full whenever the interpreter saves a continuation. Recursive closures refer to
-a machine-owned group by index, so calls reuse the group without creating a
-reference-count cycle.
+保存下来的各个环境共享一棵不可变的平衡树。捕获作用域只需复制一个 `Rc`，添加绑定也只需复制查找路径上的节点。`env.rs` 用一个工作向量来完成更新。这样一来，即使作用域越来越大，解释器也不必每次保存 continuation 时都把整个作用域复制一遍。递归闭包通过索引引用由抽象机持有的闭包组，因此每次调用都能复用这个组，又不会形成引用计数环。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch16_match
@@ -258,45 +146,22 @@ $ cargo run -q -- dump --pass=types tests/programs/match/guard-fallback.fun
 main : IO ()
 ```
 
-For the transformation itself, dump the same file with `--pass=core` and then
-`--pass=match`. The former retains nested `Match`. The latter exposes flat
-`Case`, right-hand-side joins, and guard-failure jumps. The dumps include the
-Prelude, so the small no-Prelude cases in `tests/matches.rs` are useful for
-studying one decision tree at a time.
+要看转换本身，先用 `--pass=core`，再用 `--pass=match`，分别导出同一个文件的中间表示。前一份中间表示还保留着嵌套的 `Match`，在后一份里就能看到扁平的 `Case`、等式右侧的 join point，以及守卫失败时的跳转了。导出的内容包括 Prelude，所以要是想一次只研究一棵决策树，不妨看看 `tests/matches.rs` 里那些不带 Prelude 的小例子。
 
-We check the translation by running matches both before and after compilation.
-Coverage needs its own check. For small Boolean patterns we can enumerate all
-possible inputs and compare that direct answer with the usefulness algorithm.
-This catches a different kind of mistake from a wrong runtime branch.
+我们在编译模式匹配之前和之后各执行一次匹配，以此检查转换是否正确。覆盖分析得另行检查。对于小规模的布尔模式，我们可以枚举所有可能的输入，把直接算出来的答案与有用性算法的结果相比较。这样能查出的错误，和运行时走错分支是两回事。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Warm-up.** Draw the decision tree for the example and mark the failing guard's
-   destination.
-2. **Intermediate.** Add a wildcard clause before a constructor clause and predict
-   the redundant-clause warning before running the checker.
-3. **Intermediate.** Specialize a two-column matrix whose first row begins with a
-   variable and whose second pattern is a constructor.
-4. **Advanced.** Change the column heuristic in an experimental copy. Compare
-   tree sizes while keeping the full before/after execution corpus unchanged.
-5. **Advanced.** Construct malformed Core that jumps to an outer join from a
-   non-tail expression, and explain the continuation that would be discarded.
+1. **入门** 画出示例的决策树，标明守卫失败后跳到哪里。
+2. **进阶** 在一个构造器子句前面加一个通配符子句。先预测检查器会指出哪个子句多余，再运行检查器。
+3. **进阶** 取一个两列的矩阵，第一行的第一个模式是变量，第二个模式是构造器模式。对这个矩阵做特化。
+4. **挑战** 复制一份代码做实验，改一改选择列的启发式规则。保持用于对比编译前后执行结果的整套测试用例不变，比较不同规则生成的决策树的大小。
+5. **挑战** 构造一段不合规则的 Core，让它从非尾位置的表达式跳到外层 join point，解释这样做会丢掉哪个 continuation。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Compiling Pattern Matching to Good Decision Trees** [@maranget2008]. This
-  paper describes the compilation scheme we use, which turns a matrix of clauses
-  into a decision tree that never tests the same subterm twice.
-- **Warnings for Pattern Matching** [@maranget2007]. This paper defines the
-  usefulness algorithm we use for both warnings, which decides whether a pattern
-  can match a value that the earlier rows miss.
-- **Compiling without Continuations** [@maurer2017]. This paper devised the
-  formulation and theory of join points in a typed functional intermediate
-  language, which let several branches of a match share one body without
-  allocating a closure.
-- **Haskell 2010 Language Report** [@haskell2010], section 3.17. This section
-  defines the semantics our decision trees must preserve, which fixes the order
-  in which alternatives and guards are tried.
-- **[Patternkit](https://github.com/sdiehl/patternkit)**. This library provides
-  a standalone Rust implementation of the same matrix algorithm, which works
-  over any syntax tree.
+- **Compiling Pattern Matching to Good Decision Trees** [@maranget2008]。这篇论文介绍了我们采用的编译方案：把子句矩阵转换成一棵决策树，沿任何一条路径都不会检查同一个子项两次。
+- **Warnings for Pattern Matching** [@maranget2007]。这篇论文定义了我们为两种警告采用的有用性算法，用来判断一个模式能否匹配到前面各行都漏掉的值。
+- **Compiling without Continuations** [@maurer2017]。这篇论文提出了在有类型的函数式中间语言中表示 join point 的方法，并建立了相应的理论。有了 join point，模式匹配的多个分支就能共享同一段代码，而不必分配闭包。
+- **Haskell 2010 Language Report** [@haskell2010]，第 3.17 节。这一节定义了我们的决策树必须保留的语义，规定了尝试各个分支和守卫的顺序。
+- **[Patternkit](https://github.com/sdiehl/patternkit)**。这个库用 Rust 独立实现了同一套矩阵算法，可用于任意语法树。

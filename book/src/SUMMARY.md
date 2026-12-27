@@ -1,69 +1,69 @@
-# Summary
+# 目录
 
-# Part I: Foundations
+# 第一部分：基础
 
-- [Introduction](ch01-introduction.md)
+- [引言](ch01-introduction.md)
 
-- [Parsing](ch02-parsing.md)
+- [语法分析](ch02-parsing.md)
 
-- [Lambda Calculus](ch03-lambda.md)
+- [λ 演算](ch03-lambda.md)
 
-- [Simply Typed Lambda Calculus](ch04-stlc.md)
+- [简单类型 λ 演算](ch04-stlc.md)
 
-- [Evaluation](ch05-evaluation.md)
+- [求值](ch05-evaluation.md)
 
-- [Hindley–Milner Inference](ch06-hindley-milner.md)
+- [Hindley–Milner 类型推断](ch06-hindley-milner.md)
 
-# Part II: Frontend
+# 第二部分：前端
 
-- [Design of Fun](ch07-fun.md)
+- [Fun 的设计](ch07-fun.md)
 
-- [Layout and the Extended Parser](ch08-layout.md)
+- [布局规则与语法分析器的扩展](ch08-layout.md)
 
-- [The Renamer](ch09-renamer.md)
+- [Renamer](ch09-renamer.md)
 
-- [Typed Core and Core Lint](ch10-typed-core.md)
+- [带类型的 Core 与 Core Lint](ch10-typed-core.md)
 
-- [Datatypes and Pattern Matching](ch11-datatypes.md)
+- [数据类型与模式匹配](ch11-datatypes.md)
 
-- [Records](ch12-records.md)
+- [记录](ch12-records.md)
 
-- [Kinds and Type Constructors](ch13-kinds.md)
+- [kind 与类型构造器](ch13-kinds.md)
 
-- [Type Classes](ch14-type-classes.md)
+- [type class](ch14-type-classes.md)
 
-- [Monads, Do Notation and IO](ch15-io.md)
+- [Monad、do 记法与 IO](ch15-io.md)
 
-- [Pattern-Match Compilation](ch16-pattern-compilation.md)
+- [模式匹配的编译](ch16-pattern-compilation.md)
 
-- [The Prelude and Deriving](ch17-prelude.md)
+- [Prelude 与自动派生](ch17-prelude.md)
 
-# Part III: Backend
+# 第三部分：后端
 
-- [A-Normal Form and Join Points](ch18-anf.md)
+- [ANF 与 join point](ch18-anf.md)
 
-- [Closure Conversion](ch19-closures.md)
+- [闭包转换](ch19-closures.md)
 
-- [Data Representation and the Runtime](ch20-runtime.md)
+- [数据表示与运行时](ch20-runtime.md)
 
-- [LLVM Code Generation](ch21-llvm.md)
+- [LLVM 代码生成](ch21-llvm.md)
 
-- [JIT and the REPL](ch22-jit.md)
+- [JIT 与 REPL](ch22-jit.md)
 
-- [Optimization](ch23-optimization.md)
+- [优化](ch23-optimization.md)
 
-- [A Precise Garbage Collector](ch24-garbage-collection.md)
+- [精确式垃圾回收器](ch24-garbage-collection.md)
 
-- [Future Work](ch25-future-work.md)
+- [未来的工作](ch25-future-work.md)
 
-# Appendices
+# 附录
 
-- [Surface Syntax](appendix-a-syntax.md)
+- [表层语法](appendix-a-syntax.md)
 
-- [Typing Rules](appendix-b-typing.md)
+- [类型规则](appendix-b-typing.md)
 
-- [Intermediate Representations](appendix-c-ir.md)
+- [中间表示](appendix-c-ir.md)
 
-- [Runtime ABI](appendix-d-runtime.md)
+- [运行时 ABI](appendix-d-runtime.md)
 
-- [Diagnostic Index](appendix-e-diagnostics.md)
+- [诊断信息索引](appendix-e-diagnostics.md)

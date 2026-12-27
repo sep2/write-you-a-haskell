@@ -1,11 +1,11 @@
-# Chapter 6: Hindley–Milner Inference
+# 第 6 章　Hindley–Milner 类型推断 {#chapter-6-hindleymilner-inference}
 
-> **New files**
+> **新增文件**
 >
 > - `src/algorithm_w.rs`
 > - `src/union_find.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/types.rs`
 > - `src/ast.rs`
@@ -18,29 +18,17 @@
 > - `src/names.rs`
 > - `src/normal.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-Look at `\x -> x`. We haven't said what type `x` has, but we already know
-something useful. Whatever goes in is exactly what comes back out. Its type
-must have the shape `a -> a`.
+看看 `\x -> x`。我们还没说 `x` 是什么类型，却已经知道了一件很有用的事：传进去的是什么，原样返回的就是什么。这个函数的类型一定形如 `a -> a`。
 
-That's pretty cool! We learned something about every possible call without
-running the function once. An integer, a boolean, or another function would
-all work. A _type scheme_ lets each use choose its own `a`. Hindley–Milner
-inference finds the most general scheme that the program permits [@damas1982].
+这可真妙！函数一次也没运行，我们就知道了一件对所有可能的调用都成立的事。传入整数、布尔值，甚至另一个函数都行。有了 *type scheme*，每次使用这个函数时都可以自行选择 `a`。Hindley–Milner 类型推断能找出程序所允许的最一般的 type scheme [@damas1982]。
 
-We'll implement it in two ways. Algorithm W keeps an explicit record of the
-type substitutions it discovers [@damas1982]. Our second implementation updates
-mutable cells and uses levels to track which variables can be generalized.
-They solve the same equations, but make different implementation choices.
-Working through both will help us understand the algorithm before we choose
-the version we'll carry into Fun.
+我们会用两种方式来实现 Hindley–Milner 类型推断。Algorithm W 显式记录推断过程中得到的类型代换 [@damas1982]。第二种实现则更新可变的存储单元，用层级来跟踪哪些变量可以泛化。两种实现求解的是同一组方程，只是实现方式各有取舍。我们先把两种实现都写一遍，弄懂算法，再决定把哪一版用到 Fun 里。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-Poly has unannotated lambdas, application, polymorphic `let`, function-only
-`let rec`, integers, booleans, conditionals, and arithmetic. The explicit `fix`
-form remains available from the evaluation chapter for comparison exercises.
+Poly 支持不带类型标注的 lambda 表达式、函数应用、多态 `let`、只能绑定函数的 `let rec`，以及整数、布尔值、条件表达式和算术运算。求值那一章引入的显式 `fix` 形式也保留了下来，方便做对比练习。
 
 ```fun
 let id = \x -> x in
@@ -48,59 +36,42 @@ let first = id 1 in
 id True
 ```
 
-The two occurrences of `id` instantiate its scheme independently. Lambda
-parameters behave differently. `\f -> let first = f 1 in f True` is rejected,
-because `f` has one type throughout that lambda body.
+每次用到 `id`，都会独立地实例化它的 type scheme。lambda 形参却不同。`\f -> let first = f 1 in f True` 通不过类型检查，因为在整个 lambda 函数体里，`f` 只能有一个类型。
 
-We can drop the parameter annotations from the previous chapter. In particular,
-identity no longer has to choose between accepting integers and booleans.
-We'll keep the evaluation machinery we already understand and concentrate on
-how the compiler discovers that freedom.
+上一章给形参加的类型标注，现在可以去掉了。尤其是恒等函数，再也不必在接受整数和接受布尔值之间二选一了。我们沿用已经熟悉的求值机制，专心看看编译器是怎么推断出实参的类型可以自由选择的。
 
-## Theory
+## 原理 {#theory}
 
-### How to read a typing rule
+### 怎么读类型规则 {#how-to-read-a-typing-rule}
 
-A page of typing rules can look forbidding the first time you see one. The
-notation is mostly there to save us from repeating the same sentences. Each
-rule explains one piece of syntax. Start below the bar to see what we're trying
-to establish, then look above it to see what we need to know about the parts.
-Pierce uses this style throughout his treatment of type systems [@pierce2002].
+头一回看到满满一页类型规则，你也许会觉得有点吓人。其实，用这些记号主要是为了省去翻来覆去说同样几句话的麻烦。每条规则解释一种语法形式。先看横线下面，弄清楚我们想推出什么，再看横线上面，看看需要知道各个组成部分的哪些信息。Pierce 在讲解类型系统时通篇都采用了这种写法 [@pierce2002]。
 
 $$
 \Gamma \vdash e : \tau
 $$
 
-Read this as “under the assumptions in gamma, expression e has type tau.” The
-symbols keep repeated sentences short:
+这条式子读作：“在 Γ 给出的假设下，表达式 e 的类型是 τ。”有些话要反复说，用符号写出来就简短多了：
 
-| Notation                              | Meaning                                                              |
+| 记号 | 含义 |
 | ------------------------------------- | -------------------------------------------------------------------- |
-| $e$                                   | A program expression, such as `x`, `42`, or `f x`.                   |
-| $\tau$, $\alpha$, $\beta$             | A type, or a type variable standing for a type.                      |
-| $\sigma$                              | A type scheme, possibly quantifying type variables.                  |
-| $\Gamma$                              | The typing environment holds names and their known types or schemes. |
-| $\Gamma, x : \tau$                    | Extend the environment with a local assumption about `x`.            |
-| $\vdash$                              | “Under these assumptions, we can establish …”                        |
-| $\alpha \to \beta$                    | A function accepting an $\alpha$ and returning a $\beta$.            |
-| $\forall \alpha.\; \alpha \to \alpha$ | A scheme whose user may choose the type replacing $\alpha$.          |
+| $e$ | 程序中的表达式，例如 `x`、`42` 或 `f x`。 |
+| $\tau$, $\alpha$, $\beta$ | 类型，或代表某个类型的类型变量。 |
+| $\sigma$ | type scheme，其中的类型变量可以由量词绑定。 |
+| $\Gamma$ | 类型环境，记录名字及其已知的类型或 type scheme。 |
+| $\Gamma, x : \tau$ | 在环境中加入一条关于 `x` 的局部假设。 |
+| $\vdash$ | “在这些假设下，我们可以推出……” |
+| $\alpha \to \beta$ | 函数类型。函数接受一个类型为 $\alpha$ 的实参，返回一个类型为 $\beta$ 的值。 |
+| $\forall \alpha.\; \alpha \to \alpha$ | 使用这个 type scheme 时，可以自行选择用什么类型替换 $\alpha$。 |
 
-The colon asserts a type. It does not evaluate the expression. Gamma contains
-static assumptions, not runtime values. In this chapter it maps let-bound names
-to schemes and lambda parameters to monotypes, represented as schemes with no
-quantifiers. Greek variables in the rules are mathematical placeholders. The
-inferencer's mutable metavariables are an implementation technique for finding
-which types satisfy the rules.
+冒号断言表达式具有某个类型，并不对表达式求值。Γ 里存放的是静态假设，不是运行时的值。本章中，Γ 把 let 绑定的名字映射到 type scheme，把 lambda 形参映射到单型。单型用不带量词的 type scheme 表示。规则里用希腊字母写成的变量是数学上的占位符。至于类型推断器用的可变元变量，那是实现上的手段，用来找出哪些类型满足这些规则。
 
-The horizontal bar means “if everything above holds, then the statement below
-holds.” It is not division. A rule with an empty top has no premises. Integer
-literals have type `Int` without consulting a subexpression.
+横线表示“如果上面的条件都成立，那么下面的结论就成立”，可不是除号。横线上面空着，说明这条规则没有前提。整数字面量的类型是 `Int`，不必查看任何子表达式就能知道。
 
 $$
 \frac{}{\Gamma \vdash 42 : \mathsf{Int}}\;\text{(Int)}
 $$
 
-For application, two facts must agree on the same input type:
+函数应用规则有两个前提，其中有一处类型必须相同：函数的输入类型必须与实参的类型一致。
 
 $$
 \frac{\Gamma \vdash e_1 : \alpha \to \beta \quad
@@ -108,16 +79,11 @@ $$
 {\Gamma \vdash e_1\ e_2 : \beta}\;\text{(App)}
 $$
 
-If `e1` accepts an integer and returns a boolean, `e2` must be an integer and
-the call returns a boolean. The repeated $\alpha$ expresses that agreement.
-During inference we discover it by unification. The rule describes a valid
-relationship. It does not prescribe an order in which to solve the premises.
+如果 `e1` 接受整数、返回布尔值，那么 `e2` 就必须是整数，调用的结果则是布尔值。两处写的都是 $\alpha$，表示这两个位置的类型必须一致。推断时，我们通过合一找出这个共同的类型。规则描述的是怎样的类型关系才成立，并没有规定求解各个前提的顺序。
 
-### Build a small derivation
+### 试着做个小推导 {#build-a-small-derivation}
 
-Consider `\x -> x + 1`. Give `x` a provisional type. The addition rule requires
-both operands to be integers, which fixes that provisional type to `Int`.
-Writing $\Delta = \Gamma, x : \mathsf{Int}$ keeps the resulting tree compact:
+来看 `\x -> x + 1`。先给 `x` 一个暂定的类型。加法规则要求两个操作数都是整数，于是就能确定这个暂定的类型是 `Int`。记 $\Delta = \Gamma, x : \mathsf{Int}$，推导树就能写得紧凑些：
 
 $$
 \frac{
@@ -127,31 +93,20 @@ $$
 }{\Delta \vdash x + 1 : \mathsf{Int}}\;\text{(Add)}
 $$
 
-The two leaves justify Add by lookup and the literal rule. The lambda rule
-then moves the assumption about the parameter into a function type:
+要得到 Add 所需的两个前提，我们分别看推导树的两片叶子：一边查找环境，另一边应用整数字面量规则。接下来，lambda 规则把关于形参的假设移到函数类型里：
 
 $$
 \frac{\Gamma, x : \alpha \vdash e : \beta}
 {\Gamma \vdash \lambda x.\;e : \alpha \to \beta}\;\text{(Lam)}
 $$
 
-Here $\lambda x.\;e$ means `\x -> e`. Lam gives our function type `Int -> Int`
-and removes the body's local assumption about `x`. Replacing `1` with `True`
-breaks an Add premise, so we can't complete the derivation.
+这里的 $\lambda x.\;e$ 就是 `\x -> e`。由 Lam 可得，函数的类型是 `Int -> Int`，而函数体里关于 `x` 的局部假设也从环境中去掉了。要是把 `1` 换成 `True`，Add 就有一个前提不成立，推导也就做不下去了。
 
-### From monotypes to schemes
+### 从单型到 type scheme {#from-monotypes-to-schemes}
 
-The interesting part of `let id = \x -> x in ...` is that each use of `id`
-gets to choose its own argument type. We record that permission in a _scheme_.
-A monotype describes one type, perhaps with variables we haven't solved yet.
-A scheme marks which variables a caller may choose afresh. Making those fresh
-copies is _instantiation_. Deciding which variables can safely be offered to
-callers is _generalization_ [@damas1982].
+`let id = \x -> x in ...` 有意思的地方在于，每次用到 `id`，都可以自行选择实参的类型。我们把这份选择权记在 *type scheme* 里。单型描述的是一个类型，其中可能还有尚未求解的变量。type scheme 则标明，调用者可以为哪些变量重新选择类型。为这些变量创建全新的副本，叫作*实例化*。决定哪些变量可以放心地交给调用者选择，叫作*泛化* [@damas1982]。
 
-We can't generalize a variable that the surrounding scope still depends on.
-Otherwise a local function could pretend to accept any type while quietly using
-an outer value whose type was already fixed. A lambda parameter therefore starts
-with one monotype shared by all its uses.
+如果外围作用域仍然依赖某个变量，我们就不能把它泛化。否则，局部函数表面上可以接受任意类型，暗地里却可能用着外围作用域里一个类型早已固定的值。因此，我们一开始就给 lambda 形参一个单型，所有用到这个形参的地方都共享这个单型。
 
 $$
 \frac{\Gamma \vdash e_1 : \tau \quad
@@ -161,129 +116,80 @@ $$
 \;\text{(Let)}
 $$
 
-Read Let in three steps. First infer the binding's right-hand side, then
-generalize its type. Finally check the body with that scheme in scope. The equation for
-$\sigma$ is a side condition defining that scheme, rather than another program
-to evaluate. A variable is _free_ in a type or environment when it is not bound
-by a scheme's quantifier. Only variables absent from the environment's free
-variables may be generalized.
+Let 分三步来读。先推断绑定右侧表达式的类型，再把这个类型泛化。最后，把名字和得到的 type scheme 加入环境，检查主体表达式。关于 $\sigma$ 的等式是个附加条件，用来定义这个 type scheme，并不是另一个要拿来求值的程序。在类型或环境中，如果一个类型变量没有被 type scheme 的量词绑定，它就是*自由*变量。只有当一个类型变量不在环境中自由出现时，我们才能把它泛化。
 
-For `let id = \x -> x in ...`, the right-hand side has type
-$\alpha \to \alpha$. If $\alpha$ is independent of the surrounding environment,
-we bind `id` to $\forall \alpha.\;\alpha \to \alpha$. Each lookup instantiates
-this scheme afresh. `id 1` chooses `Int`. `id True` chooses `Bool`. By contrast,
-the parameter `f` in `\f -> ...` receives one monotype from Lam. All its uses
-must satisfy that same type. Quantification belongs to the let rule, not to
-every name that happens to denote a function.
+在 `let id = \x -> x in ...` 中，绑定右侧表达式的类型是 $\alpha \to \alpha$。如果 $\alpha$ 独立于外围环境，我们就把 `id` 绑定到 $\forall \alpha.\;\alpha \to \alpha$。每次在环境中查找这个名字，都会重新实例化这个 type scheme。`id 1` 选的是 `Int`，`id True` 选的是 `Bool`。相比之下，Lam 给 `\f -> ...` 中的形参 `f` 分配的是一个单型。每次用到这个形参，都必须符合同一个类型。量化是 let 规则的事，不能因为一个名字恰好指代函数，就给它的类型加上量词。
 
-Unification solves equality constraints between types. Two arrows unify by
-unifying their domains, applying what that learned, and unifying their codomains.
-A variable can be solved by a type only if it does not occur inside that type.
-Without this occurs check, self-application would require an infinite type.
-It is reported as `E0202`. Incompatible base types produce `E0201`.
+合一用来求解类型之间的相等约束。要合一两个箭头类型，先合一它们的定义域，把这一步得到的代换应用到两个陪域上，再合一这两个陪域。要用某个类型作为类型变量的解，前提是这个类型里没有该变量。要是没有这一步 occurs check，函数应用于自身就会要求一个无限类型。occurs check 失败时，报错 `E0202`。基本类型不相容时，报错 `E0201`。
 
-A recursive function has one provisional monotype while its body is checked.
-Only after that check may the surrounding `let` generalize it. Our lowering to
-`fix` expresses this rule through the ordinary monomorphic self parameter.
-There is no polymorphic recursion here. The environment-based generalization
-rule and its efficient level-based form are developed in the cited accounts
-[@kiselyov2013; @remy1992].
+检查递归函数的函数体时，函数只有一个暂定的单型。检查完毕，外围的 `let` 才可以把它泛化。把递归函数转换成 `fix` 形式时，我们用一个普通的单态形参来指代函数自身，这就表达了上述规则。这里没有多态递归。文献 [@kiselyov2013; @remy1992] 详细阐述了基于环境的泛化规则，以及如何利用层级更高效地实现这条规则。
 
-Poly has no mutable state, so a `let` right-hand side need not be a syntactic
-value to generalize. For example, applying an identity to another identity still
-produces a polymorphic binding. This unrestricted rule will also apply to Fun.
+Poly 没有可变状态，所以 `let` 绑定右侧的表达式即使在语法上不是值，它的类型也可以泛化。例如，把一个恒等函数应用到另一个恒等函数上，得到的绑定仍然是多态的。这条不加限制的规则也适用于 Fun。
 
-### A Small Payoff
+### 一点小收获 {#a-small-payoff}
 
-Composition is a lovely example of how much a short definition can say.
+短短一个定义能告诉我们多少东西？函数复合就是个绝妙的例子。
 
 ```fun
 let compose = \f -> \g -> \x -> f (g x) in
 compose (\x -> x + 1) (\x -> x * 2) 20
 ```
 
-The result is `41`. More interestingly, `compose` itself knows nothing about
-integers. Its principal type is `(b -> c) -> (a -> b) -> a -> c`. The output of
-`g` is the input of `f`, so those two positions share `b`. Nothing requires `a`,
-`b`, and `c` to be the same type. Two applications in the definition give us
-that whole story. This is the kind of thing that makes inference worth building.
+结果是 `41`。更有意思的是，`compose` 本身对整数一无所知。它的主类型是 `(b -> c) -> (a -> b) -> a -> c`。`g` 的输出就是 `f` 的输入，所以这两个位置共用一个 `b`。没有什么要求 `a`、`b` 和 `c` 必须是同一个类型。光凭定义里的两次函数应用，我们就能知道这一切。正是这样的例子，让人觉得值得动手写一个类型推断器。
 
-## Implementation
+## 实现 {#implementation}
 
-The algorithms share immutable output types and schemes, but no unifier or
-inference traversal. Variable identities are canonicalized by first occurrence
-only after inference. That makes their principal types comparable up to renaming.
+两种算法都用同一套不可变的数据结构来表示输出的类型和 type scheme，但各有自己的合一器和遍历表达式做类型推断的代码。直到推断结束，我们才按变量首次出现的顺序为它们统一编号。这样，比较两种算法得出的主类型时，就可以忽略变量命名上的差别。
 
 ```rust
 {{#include ../../crates/ch06_poly/src/types.rs:types}}
 ```
 
-### Algorithm W
+### Algorithm W {#algorithm-w}
 
-`algorithm_w.rs` separates substitution, instantiation, generalization, and
-inference. The core rules extend to Poly's arithmetic, conditional, and
-fixed-point forms, with source spans retained for diagnostics.
+`algorithm_w.rs` 把代换、实例化、泛化和推断分开实现。我们把核心规则扩展到 Poly 的算术运算、条件表达式和不动点形式，并保留源码区间，以便报告诊断信息。
 
-A substitution maps variables to types. Composition means applying the earlier
-substitution first, then rewriting its result with the newer one. Applying a
-substitution to a scheme must protect the scheme's quantified variables.
+代换把变量映射到类型。复合两个代换，就是先应用较早得到的代换，再用较新的代换改写结果。给 type scheme 应用代换时，必须保护好其中由量词绑定的变量，不让它们被替换。
 
 ```rust
 {{#include ../../crates/ch06_poly/src/algorithm_w.rs:substitution}}
 ```
 
-Application threads information learned from the function into the environment
-used to infer its argument. It then unifies the function's type with an arrow
-from the argument's type to a fresh result.
+处理函数应用时，我们先推断函数的类型，用得到的代换更新环境，再在新环境中推断实参的类型。接着，新建一个类型变量表示结果类型。以实参类型为定义域、结果类型为陪域构造一个箭头类型，再把它与函数的类型合一。
 
 ```rust
 {{#include ../../crates/ch06_poly/src/algorithm_w.rs:application}}
 ```
 
-The `let` case applies the right-hand side's substitution to the environment
-before generalizing. Generalizing against the old environment would allow an
-already constrained variable to escape.
+处理 `let` 时，要先把推断绑定右侧表达式时得到的代换应用到环境上，再做泛化。如果仍然依据旧环境做泛化，就可能让一个已经受到约束的变量逃逸出去。
 
 ```rust
 {{#include ../../crates/ch06_poly/src/algorithm_w.rs:let}}
 ```
 
-### Mutable solutions and levels
+### 用可变存储单元记录解和层级 {#mutable-solutions-and-levels}
 
-`union_find.rs` replaces the explicit substitution map with metavariable cells.
-A cell records its creation level and an optional solution. Following a solved
-variable compresses its path, so later visits can reach the resolved type sooner.
+`union_find.rs` 不再用显式的代换表，而是给每个元变量分配一个存储单元。单元里记着元变量创建时的层级，有了解就把解也记下来。查找一个已求解的变量所代表的类型时，我们会沿途压缩路径。往后再访问这个变量，就能更快地找到对应的类型。
 
 ```rust
 {{#include ../../crates/ch06_poly/src/union_find.rs:store}}
 ```
 
-Inferring a `let` right-hand side enters a deeper level. Before installing a
-solution for an older metavariable, the occurs-check traversal lowers every
-metavariable reachable from that solution to the older level. These variables
-now belong to the outer scope, even if they were allocated inside the `let`.
+推断 `let` 绑定右侧表达式的类型时，我们进入更深一层。给一个较早创建的元变量写入解之前，我们会遍历这个解，做 occurs check。同时，我们还会检查从这个解出发能找到的每个元变量。凡是层级比先前那个元变量更深的，都降到与它相同的层级。即使这些变量是在 `let` 内部分配的，现在也都归外围作用域了。
 
 ```rust
 {{#include ../../crates/ch06_poly/src/union_find.rs:levels}}
 ```
 
-After returning to the enclosing level, generalization selects only unsolved
-variables whose levels are still deeper. It does not scan the environment.
-Every occurrence of a scheme replaces its quantified variables with fresh cells.
-Unquantified variables retain their identities and therefore their constraints.
+回到外围层级后，泛化时只选取那些仍处在更深层级、尚未求解的变量，不必扫描环境。每次用到一个 type scheme，都会用新的存储单元替换其中由量词绑定的变量。没有被量化的变量仍是原来的变量，原有的约束也就保留了下来。
 
 ```rust
 {{#include ../../crates/ch06_poly/src/union_find.rs:let}}
 ```
 
-Try `\x -> let y = \z -> x z in ...`. The type of `y` depends on `x`, so
-we mustn't let two calls choose unrelated types for it. Calling `y` with both
-an integer and a boolean should fail. This is a useful example to keep beside
-the level-lowering code. It shows exactly what goes wrong if we generalize too
-much. We compare both inferencers on examples like this, including programs
-that should be rejected.
+试试 `\x -> let y = \z -> x z in ...`。`y` 的类型依赖于 `x`，所以两次调用时，不能各自独立地为它选择类型。要是一次用整数调用 `y`，另一次用布尔值调用它，类型检查就应该失败。读降低层级的代码时，不妨把这个例子放在手边。它恰好能让我们看清楚，泛化过头会出什么问题。我们用这样的例子来比较两个类型推断器的结果，其中也包括本该被拒绝的程序。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch06_poly
@@ -300,33 +206,19 @@ poly> :type \f -> \x -> f x
 poly> :quit
 ```
 
-`types` and the normal checking path use the level-based inferencer. `types-w`
-selects Algorithm W's independent result. Free variables in the displayed
-principal type are implicitly quantified. Evaluation still uses the strict CEK
-machine by default. Changing inference does not change its runtime values.
+`types` 和常规的类型检查流程都使用基于层级的推断器。选用 `types-w`，看到的则是 Algorithm W 独立推断出的结果。显示主类型时，自由变量前的全称量词都省略了。求值时默认使用的仍是严格求值的 CEK 机。换一种类型推断算法，不会改变 CEK 机在运行时算出的值。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Easy.** Infer the type of `\x -> \y -> x` by writing down fresh variables first.
-2. **Medium.** Trace the substitutions for `let id = \x -> x in id id`.
-3. **Medium.** Explain why `\f -> let a = f 1 in f True` fails while the opening `id` example succeeds.
-4. **Hard.** Draw the metavariable cells and levels for an inner function that captures an outer lambda parameter. Identify the unification that lowers a level.
+1. **入门** 先写下新引入的类型变量，再推断 `\x -> \y -> x` 的类型。
+2. **进阶** 逐步追踪推断 `let id = \x -> x in id id` 的类型时得到的代换。
+3. **进阶** 解释为什么 `\f -> let a = f 1 in f True` 通不过类型检查，而开头的 `id` 示例却能通过。
+4. **挑战** 设有一个内层函数，捕获了外层 lambda 的一个形参。画出相应的元变量存储单元和层级，指出是哪一次合一降低了层级。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Principal Type-Schemes for Functional Programs** [@damas1982]. This paper
-  devised the formulation and theory of principal type schemes, which guarantee
-  that Algorithm W infers the most general type a program can have.
-- **Extension of ML Type System with a Sorted Equational Theory on Types**
-  [@remy1992]. This report devised the formulation of generalization behind our
-  second implementation, which makes deciding what to generalize simpler and
-  more efficient.
-- **How OCaml Type Checker Works** [@kiselyov2013]. This article explains the
-  level-based algorithm we use, which finds the generalizable variables without
-  scanning the typing environment.
-- **Types and Programming Languages** [@pierce2002], chapter 22. This chapter
-  provides background on type reconstruction, which it develops through
-  constraints, unification, and `let` polymorphism.
-- **[Typechecker Zoo](https://sdiehl.github.io/typechecker-zoo/)**. This book
-  provides further reading on type checkers written in Rust, which range from
-  Algorithm W up to dependent types.
+- **Principal Type-Schemes for Functional Programs** [@damas1982]。这篇论文提出了主 type scheme 的形式化表述，建立了相应的理论，从而保证 Algorithm W 能推断出程序所能具有的最一般的类型。
+- **Extension of ML Type System with a Sorted Equational Theory on Types** [@remy1992]。这份报告提出了我们第二种实现所依据的泛化方法，让判断哪些变量可以泛化变得更简单、更高效。
+- **How OCaml Type Checker Works** [@kiselyov2013]。这篇文章讲解了我们采用的层级算法。它不必扫描类型环境，就能找出可以泛化的变量。
+- **Types and Programming Languages** [@pierce2002]，第 22 章。这一章从约束、合一和 `let` 多态入手，介绍类型重建的基础知识。
+- **[Typechecker Zoo](https://sdiehl.github.io/typechecker-zoo/)**。想进一步了解怎样用 Rust 编写类型检查器，可以读读这本书，内容从 Algorithm W 一直讲到依赖类型。

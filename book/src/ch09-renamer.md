@@ -1,12 +1,12 @@
-# Chapter 9: The Renamer
+# 第 9 章　Renamer {#chapter-9-the-renamer}
 
-> **New files**
+> **新增文件**
 >
 > - `src/rename.rs`
 > - `src/scc.rs`
 > - `src/renamed.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/names.rs`
 > - `src/typecheck.rs`
@@ -20,23 +20,15 @@
 > - `src/parse.rs`
 > - `src/types.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-Two variables can both be called `x` and mean entirely different things. That's
-easy enough to follow in a small expression. It gets less comfortable when the
-compiler starts moving expressions around. We'd like to settle which binding
-each occurrence means once, then carry that answer through the rest of the
-compiler.
+两个变量都可以叫 `x`，指的却是两回事。表达式小的时候，要分清谁是谁并不难。等到编译器开始把表达式挪来挪去，就没那么容易了。我们希望一次就弄清楚每一处变量引用指向哪个绑定，往后各个编译阶段都沿用这个答案。
 
-That's the renamer's first job. Its second is to free us from writing helpers
-before the functions that use them. Some functions even call each other, so
-there is no possible ordering that puts every helper first. We'll find those
-groups in a dependency graph and give the type checker the whole group at once.
+这就是 Renamer 的第一项工作。第二项是让我们不必总把辅助函数写在调用它的函数前面。有些函数甚至会互相调用，怎么排也没法把每个辅助函数都放在前面。我们会在依赖图中找出这些互相调用的函数，把它们整组交给类型检查器。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-Top-level and local declarations may refer forward within their block. These two
-functions belong to the same recursive component:
+无论是顶层声明还是局部声明，都可以引用同一块中写在后面的声明。下面这两个函数属于同一个递归分量：
 
 ```fun
 even n = if n == 0 then True else odd (n - 1)
@@ -46,117 +38,67 @@ odd n = if n == 0 then False else even (n - 1)
 main = even 100
 ```
 
-Each binding block is one lexical scope. A local definition shadows a global
-with the same spelling. Two definitions in the same block are an `E0102` error.
-Every member of a recursive component must have a function right-hand side.
-Thus `a = b; b = a` is rejected with `E0120`, even if neither value is used.
+每个绑定块都是一个词法作用域。局部定义会遮蔽同名的全局定义。同一块中有两个同名定义，就会报错 `E0102`。递归分量中每个绑定的右侧都必须是函数。因此，即使两个值都没用到，`a = b; b = a` 也会报错 `E0120`。
 
-Fixities also receive a scope check. A top-level fixity declaration must have a
-matching definition in the file (`E0130`). An unbound variable reports `E0101`
-and suggests an in-scope spelling when its edit distance is at most two.
+优先级和结合性声明也要接受作用域检查。顶层的优先级和结合性声明必须在同一文件中有对应的运算符定义，否则就会报错 `E0130`。遇到未绑定的变量，编译器会报错 `E0101`。如果作用域内有个名字与该变量名的编辑距离不超过 2，编译器还会提示你试试这个名字。
 
-## Theory
+## 原理 {#theory}
 
-A binding identity consists of an interned spelling and a fresh integer. The
-spelling serves diagnostics. The unique integer separates shadowed binders.
-Inference and Core use these identities, so neither has to repeat lexical lookup.
-This is the compiler counterpart of the binding distinctions explored in
-Chapter 3 [@pierce2002].
+绑定的标识由两部分组成：经过驻留处理的名字拼写和一个新分配的整数。拼写用来显示诊断信息，唯一的整数则用来区分存在遮蔽关系的同名 binder。类型推断和 Core 都使用这些标识，不必再按词法作用域查找名字。第 3 章探讨了怎样区分不同的绑定，这里我们就在编译器里做了同样的区分 [@pierce2002]。
 
-Draw an arrow from a function to each binding in its block that it uses. If
-`even` calls `odd` and `odd` calls `even`, we can follow arrows from either one
-back to the other. They belong together. A _strongly connected component_ is a
-maximal group with this mutual-reachability property.
+从每个函数出发，看看它用到了同一块中的哪些绑定，向每个这样的绑定各画一条箭头。如果 `even` 调用 `odd`，`odd` 又调用 `even`，那么从哪个函数出发，都能沿箭头走到另一个函数。这两个函数就该归在一组。组内任意两个顶点都能互相到达，而且再添一个顶点就不再满足这个条件，这样的一组顶点就叫作*强连通分量*。
 
-Now treat each group as one node. The resulting graph has no cycles, so we can
-process its dependencies first. That's the order our type checker needs. A
-helper outside a recursive group can have its type generalized before its callers
-use it [@haskell2010].
+现在把每一组看作一个节点。这样得到的图没有环，我们就可以先处理每个节点所依赖的那些节点。这正是类型检查器需要的顺序。如果辅助函数和调用它的函数不在同一个递归组里，我们就可以先泛化辅助函数的类型，再让调用方使用它 [@haskell2010]。
 
-Let's add `id x = x` and `main = id (even 4)` to the example. The dependency
-arrows are `main → id`, `main → even`, `even → odd`, and `odd → even`.
-We can check `id` and the `even`/`odd` group independently, but both must be
-ready before `main`. We generalize `id` as soon as its own group is finished.
-Grouping every declaration together would unnecessarily make its uses share
-one provisional type while checking the whole block.
+我们给例子加上 `id x = x`，再把主函数改成 `main = id (even 4)`。依赖图中的箭头有 `main → id`、`main → even`、`even → odd` 和 `odd → even`。我们可以分别检查 `id` 和 `even`/`odd` 这一组，两边互不依赖，但都得在检查 `main` 之前完成。`id` 所在的组一检查完，我们就泛化它的类型。如果把所有声明都放在一组，那么在检查整个块的过程中，每次用到这个函数都得共用一个暂定类型，实在没有这个必要。
 
-Inside a recursive component, allocate one provisional monotype per binder and
-infer all bodies against them. Unify those provisional types with the results.
-Only then generalize the component. Outside the component, each occurrence can
-instantiate the resulting schemes independently. Signatures still check inferred
-types here. Signature-directed polymorphic recursion remains Chapter 14's work.
+在递归分量内部，我们先给每个 binder 分配一个暂定的单型，用这些单型推断各个函数体的类型，并把各个暂定类型与相应的推断结果合一。到这时才能对整个分量做泛化。在分量外部，每次引用其中的绑定，都可以独立地实例化泛化所得的 type scheme。这一章里，我们仍然用类型签名来检查推断出的类型。由类型签名引导的多态递归要留到第 14 章再做。
 
-## Implementation
+## 实现 {#implementation}
 
-### Name resolution
+### 名称解析 {#name-resolution}
 
-The surface tree retains a whole local declaration block until renaming. The
-renamer allocates all of that block's identities before visiting any right-hand
-side. Each lambda introduces a smaller scope containing its parameter. Lookup
-searches scopes from the innermost outward.
+表层语法树会把整个局部声明块保留到重命名阶段。Renamer 先给块内所有绑定分配好标识，才开始遍历各个绑定的右侧。每个 lambda 都会引入一个更小的作用域，其中包含它的形参。查找名字时，从最内层作用域开始，逐层向外找。
 
 ```rust
 {{#include ../../crates/ch09_rename/src/rename.rs:rename}}
 ```
 
-The renamed tree is a separate IR. Its occurrences contain an `Id`, which keeps a
-`Name` and its diagnostic spelling together. Dumps display names as `x#12`.
-This small amount of repeated text keeps dumps readable after the source session
-has gone away. Comparisons still include the allocated identity.
+重命名后的语法树是一种独立的 IR。名字每出现一次，语法树就在相应位置存一个 `Id`，其中既有 `Name`，也有诊断信息所需的名字拼写。转储时，名字会显示成 `x#12` 这样的形式。有了这一点冗余，即使处理源文件的会话已经结束，转储内容也依然读得懂。比较名字时，仍会把分配给绑定的标识算在内。
 
-Errors accumulate during the walk. An unresolved occurrence receives a fresh
-placeholder so other bodies can still be checked for scope errors. The driver
-stops after the renaming pass, before any placeholder can reach evaluation.
+Renamer 在遍历过程中会把错误一一收集起来。遇到无法解析的名字，就在该处放一个新分配的占位符，这样还能继续检查其他绑定的右侧有没有作用域错误。一旦有错，编译器驱动程序就会在重命名阶段结束后停下来，占位符不会进入求值阶段。
 
-### Dependency components
+### 依赖图的强连通分量 {#dependency-components}
 
-Tarjan's search assigns each vertex an index and records the lowest reachable
-index still active on the search stack. When the two indices agree, the vertex
-is the root of a complete component, which can be popped together.
+Tarjan 算法在搜索时给每个顶点分配一个编号，并记录从该顶点能到达、且仍在搜索栈中的顶点里最小的编号。如果这两个编号相等，当前顶点就是一个完整分量的根，整个分量可以一起出栈。
 
 ```rust
 {{#include ../../crates/ch09_rename/src/scc.rs:tarjan}}
 ```
 
-Our edges point toward dependencies, so completed components arrive in the
-order inference needs. We visit source indices in a fixed order to keep dumps
-reproducible. A group containing just one binding is recursive only if that
-binding refers to itself. As a check on Tarjan's bookkeeping, the tests also
-find components by the much slower but direct method of testing mutual
-reachability.
+依赖图中的边指向所依赖的绑定，所以找出各个分量的顺序正好就是类型推断需要的顺序。为了让每次转储的结果都一样，我们按绑定在源码中的序号，以固定的顺序访问各个绑定。只含一个绑定的组，只有在这个绑定引用自身时才是递归组。为了核对 Tarjan 算法记录和更新的各项数据是否正确，测试还用了一种慢得多却很直接的办法来找强连通分量：检查顶点之间能否互相到达。
 
-### Inference by group
+### 按组推断类型 {#inference-by-group}
 
-The environment contains all provisional types while a recursive component is
-being inferred. Generalization waits until every body has contributed constraints.
-Signatures are checked against the inferred schemes, and specialization propagates
-through the shared component before the exported schemes are finalized.
+推断递归分量中各个绑定的类型时，环境中包含该分量的所有暂定类型。等所有函数体都给出了约束，才能做泛化。我们对照推断出的 type scheme 检查类型签名。如果签名把某个类型限定得更具体，这一限制就会在分量内传播。等传播完毕，我们才确定对外提供的各个 type scheme。
 
 ```rust
 {{#include ../../crates/ch09_rename/src/typecheck.rs:group}}
 ```
 
-That last step matters. If `f` and `g` call one another and `f` has an `Int -> Int`
-signature, a shared argument type must also constrain `g`. Exporting an unconstrained
-polymorphic scheme for `g` would be unsound. A regression test rejects a subsequent
-`g True` call.
+这最后一步很要紧。假如 `f` 和 `g` 互相调用，而 `f` 的签名是 `Int -> Int`，那么两者共用的参数类型也必须约束 `g`。如果对外给 `g` 提供一个不受约束的多态 type scheme，类型系统就不再健全了。我们有个回归测试，专门检查类型检查器能否拒绝随后出现的调用 `g True`。
 
-### Recursive closures
+### 递归闭包 {#recursive-closures}
 
-The interpreter stores an immutable recipe for every recursive group, containing its lambda
-bodies and the outer environment. Entering one of these closures reconstructs the
-group's bindings before adding the function argument. No closure needs a mutable
-pointer to itself, and there is no reference-counting cycle.
+解释器为每个递归组保存一份不可变的闭包构造配方，里面有组内各个 lambda 的函数体和外层环境。每次进入其中一个闭包，解释器都会先重建整组绑定，再把函数实参绑定到形参上。这样一来，闭包不需要用可变指针指向自身，也不会形成让引用计数机制无法回收闭包的循环引用。
 
 ```rust
 {{#include ../../crates/ch09_rename/src/eval.rs:recursive-closures}}
 ```
 
-Top-level value initializers run once in dependency order. Functions are closures.
-Creating one does not run its body. Core lint now checks unique binder identities
-as well as scope, primitive saturation, and the recursive-lambda restriction.
+顶层值的初始化表达式按依赖顺序各执行一次。函数是闭包，创建闭包并不会执行函数体。Core Lint 除了检查作用域、原语调用是否饱和，以及递归绑定的右侧是否为 lambda，现在还会检查每个 binder 的标识是否唯一。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch09_rename
@@ -169,29 +111,17 @@ $ cargo xtask check-inherit 09
 chapter 09: 101 inherited programs verified and chapter tests passed
 ```
 
-Try moving the helper in a small program below its caller. It now works.
-Then make the two functions call each other and inspect the rename dump.
-You should see one recursive group, which tells the checker to infer them
-together.
+找个小程序，试着把辅助函数移到调用它的函数后面。现在这样写也能运行了。再让两个函数互相调用，看看重命名阶段的转储结果。你应该会看到两个函数归在同一个递归组里，这就告诉类型检查器，要一起推断它们的类型。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Introductory.** annotate each occurrence of `x` in a nested-shadowing example
-   with the binder it references. Compare with the rename dump.
-2. **Intermediate.** Draw the dependency graph of a three-function recursive group
-   with one non-recursive helper, then predict the emitted component order.
-3. **Intermediate.** Add a diagnostic test with two independent misspelled names
-   and verify that the pass reports both.
-4. **Advanced.** Explain why the immutable closure recipe has no reference-counting
-   cycle even when one of its functions returns another closure.
-5. **Advanced.** Identify where signature-directed polymorphic recursion will
-   require the current component construction and checking strategy to change.
+1. **入门** 找一个在多层嵌套作用域中反复遮蔽同名变量的例子，标出每一处 `x` 引用的是哪个 binder。对照重命名阶段的转储结果，看看标得对不对。
+2. **进阶** 有三个函数组成一个递归组，另外还有一个非递归的辅助函数。画出依赖图，再预测各分量的输出顺序。
+3. **进阶** 添加一个诊断测试，里面有两个互不相关的名字拼写错误，确认重命名阶段会把两个错误都报出来。
+4. **挑战** 即使组内某个函数会返回另一个闭包，使用这份不可变的闭包构造配方也不会在采用引用计数的对象之间形成循环引用。解释这是为什么。
+5. **挑战** 要支持由类型签名引导的多态递归，现有的分量构造和检查策略有哪些地方需要改动？
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Haskell 2010 Language Report** [@haskell2010], section 4.5. This section
-  defines the dependency analysis we use, which splits bindings into mutually
-  recursive groups and infers types for them in dependency order.
-- **Types and Programming Languages** [@pierce2002], chapter 6. This chapter
-  provides background on nameless terms, which are the alternative to our unique
-  binding identities for keeping shadowed variables apart.
+- **Haskell 2010 Language Report** [@haskell2010]，第 4.5 节。我们采用的依赖分析方法就定义在这一节：先把互相递归的绑定归在一组，再按依赖顺序逐组推断类型。
+- **Types and Programming Languages** [@pierce2002]，第 6 章。这一章介绍了无名项的背景知识。要区分存在遮蔽关系的同名变量，除了像我们这样给每个绑定分配唯一标识，还可以用无名项。

@@ -1,6 +1,6 @@
-# Chapter 20: Data Representation and the Runtime
+# 第 20 章　数据表示与运行时 {#chapter-20-data-representation-and-the-runtime}
 
-> **New files**
+> **新增文件**
 >
 > - `rt/src/layout.rs`
 > - `rt/src/abi.rs`
@@ -10,113 +10,73 @@
 > - `rt/build.rs`
 > - `rt/src/lib.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/primitives.rs`
 > - `src/lib.rs`
 > - `src/main.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-Our interpreters have enjoyed a useful luxury. Rust enums describe their
-values, and Rust helps manage their storage. The machine code we're about to
-generate won't have those enums. We need to decide exactly what an integer,
-a list node, or a closure looks like in memory.
+写解释器时，我们一直有个省心的地方：值长什么样，用 Rust 的枚举就能描述；值存在哪儿，也有 Rust 帮忙管理。可我们接下来要生成的机器代码里没有这些枚举。整数、列表节点、闭包在内存里究竟长什么样，得由我们自己来定了。
 
-Polymorphism makes the question especially interesting. One compiled `id`
-function should accept an integer, a string, or a tree. We'd like to pass all
-of them through the same calling convention. A uniform machine word gives us
-that common representation, with a little tagging to distinguish immediate
-values from pointers.
+有了多态，这个问题就格外有意思了。`id` 函数只编译一份，就应该既能接收整数，也能接收字符串或树。我们希望用同一套调用约定来传递这些值。只要统一用一个机器字来表示值，再加上一点标记来区分立即值和指针，我们就有了这样一种通用的表示。
 
-We'll build the runtime before connecting LLVM. This lets us inspect the memory
-layout and application protocol on their own. The interpreters will also reuse
-its primitive operations. We shouldn't need three slightly different ideas of
-how to print a floating-point number.
+我们先写运行时，再接入 LLVM。这样就可以单独考察内存布局和函数应用协议。几个解释器也会复用运行时的原语。打印一个浮点数，想来还不至于需要三套略有不同的办法。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-The programs we write don't change here. Our new representation must still
-give us wrapping 63-bit integers, Unicode characters, UTF-8 strings, and strict
-constructor fields. Changing how a value fits in memory shouldn't change what
-a Fun program can observe.
+这一章，我们写的程序还是老样子。换了表示方式，仍然要支持溢出时回绕的 63 位整数、Unicode 字符和 UTF-8 字符串，构造器的字段也仍然要严格求值。值在内存里的存放方式变了，Fun 程序能观察到的行为不该跟着变。
 
-This inherited program exercises floating display for NaN, infinity, and signed
-zero:
+下面这个程序沿用自前面的章节，用来检验 NaN、无穷大和带符号的零这几种浮点数的显示方式：
 
 ```fun
 {{#include ../../crates/ch20_runtime/tests/programs/classes/float-special.fun}}
 ```
 
-The runtime is available as `fun-rt-20`, built both as an `rlib` for the compiler
-and a `staticlib` for external linking. The chapter compiler still runs Core,
-ANF, or Flat. Linking the runtime into a C test does not yet provide `fun build`.
-LLVM object generation is the next chapter's task.
+运行时名为 `fun-rt-20`，构建时会生成两种库：供编译器使用的 `rlib` 和供外部程序链接的 `staticlib`。本章的编译器运行的仍然是 Core、ANF 或 Flat。虽说已经能把运行时链接到 C 测试程序里了，`fun build` 还用不了。用 LLVM 生成目标文件是下一章的任务。
 
-## Theory
+## 原理 {#theory}
 
-A value is a 64-bit word. An immediate has low bit one. An aligned pointer has
-low bit zero. Encoding an integer shifts it left one bit and sets the tag, leaving
-63 signed bits. Decoding uses an arithmetic shift. The same immediate encoding
-holds character scalar values and nullary constructor tags.
+一个值占一个 64 位机器字。立即值的最低位是 1，对齐的指针的最低位是 0。编码整数时，先把整数左移一位，再把最低位置为 1。除去这个标记位，还有 63 位用来表示有符号整数。解码时用算术右移。字符的 Unicode 标量值和零元构造器的标签也用同样的立即值编码。
 
 ```rust
 #![function!("../../crates/ch20_runtime/rt/src/layout.rs", integer)]
 #![function!("../../crates/ch20_runtime/rt/src/layout.rs", signed)]
 ```
 
-Notice something odd about word `1`. It can represent unit, `False`, the empty
-list, or `Nothing`. That isn't an ambiguity the runtime has to resolve. The
-type checker already established which interpretation the program can use.
-We don't inspect a list as though it were a boolean.
+留意一下机器字 `1`，它有个古怪之处。它可以表示单元值、`False`、空列表，也可以表示 `Nothing`。不过，运行时可不必费心区分这几种情况。程序该怎么解释这个字，类型检查器早已确定了。我们不会把列表当成布尔值来查看。
 
-This is what makes the uniform representation useful. A polymorphic function
-can pass words around without needing a different memory layout for every
-instantiation. Tagging and boxing give strict functional implementations a
-practical way to make that work [@leroy1990].
+统一表示的好处就在这里。多态函数只管传递机器字，不必每实例化一次就换一种内存布局。实现严格求值的函数式语言时，给值打标记和装箱是实现统一表示的实用办法 [@leroy1990]。
 
-Heap objects begin with a header. Its low eight bits identify the object kind,
-the next 24 bits carry a constructor tag, and the high 32 bits count payload
-words. Constructor tags are local to a datatype and follow declaration order.
-The fixed Prelude tags keep runtime-created lists and optional values compatible
-with compiler-created ones.
+堆对象以一个对象头开头。对象头的低 8 位标明对象类别，接下来的 24 位存放构造器标签，高 32 位记录有效载荷占多少个机器字。构造器标签只在所属的数据类型内有效，按声明顺序编号。Prelude 中的构造器标签是固定的，这样，运行时创建的列表和可选值就能与编译器创建的相应值兼容。
 
-Boehm finds potential pointers by inspecting words in memory [@boehm1988].
-That saves us from describing every live pointer in the generated code. The
-tradeoff is that an unrelated bit pattern can look like an address and keep
-an otherwise dead object alive. The collector also can't freely move an object
-when it doesn't know which apparent pointers are real references to update.
+Boehm 逐字检查内存，找出可能是指针的机器字 [@boehm1988]。这样一来，我们就不必在生成的代码里逐一标明哪些指针还活跃。代价是，一串毫不相干的位也可能看起来像个地址，让本来已经没用的对象继续存活。回收器也不能随意移动对象，因为它分不清哪些机器字只是看起来像指针，哪些才是对象移动后需要更新的真正引用。
 
-A precise moving collector needs our help. We'll build that cooperation in
-Chapter 24, using an explicit account of roots. Henderson and the GC handbook
-develop this distinction [@henderson2002; @gc2023].
+精确式移动 GC 需要我们帮忙。到第 24 章，我们会显式记录有哪些根，让运行时与回收器配合起来。Henderson 的论文和《The Garbage Collection Handbook》对这两种回收方式的区别有更深入的讨论 [@henderson2002; @gc2023]。
 
-## Implementation
+## 实现 {#implementation}
 
-`rt/src/layout.rs` is the shared ABI definition, re-exported by the compiler as
-`runtime_layout` to avoid its existing offside-layout module. Header construction
-checks that the constructor tag fits:
+共享的 ABI 定义在 `rt/src/layout.rs` 里。编译器已经有一个处理缩进布局规则的模块，为了避免重名，编译器以 `runtime_layout` 这个名字重新导出 ABI 定义。构造对象头时，要检查给构造器标签预留的位数是否够用：
 
 ```rust
 #![function!("../../crates/ch20_runtime/rt/src/layout.rs", header)]
 ```
 
-The payload layouts are deliberately simple:
+我们特意把有效载荷的布局设计得很简单：
 
-| Kind      | Payload after the header                              |
+| 对象类别  | 对象头之后的有效载荷                                  |
 | --------- | ----------------------------------------------------- |
-| `CON`     | Constructor fields, one word each                     |
-| `CLOSURE` | Slow code address, arity, then captures               |
-| `PAP`     | Closure word, argument count, then supplied arguments |
-| `DOUBLE`  | One word containing binary64 bits                     |
-| `STRING`  | Byte length, then padded UTF-8 bytes                  |
-| `FORWARD` | Reserved for the later copying collector              |
+| `CON`     | 构造器字段，每个字段占一个机器字                      |
+| `CLOSURE` | 慢速入口点的代码地址、元数，随后是捕获的值            |
+| `PAP`     | 指向闭包的机器字、实参数量，随后是已传入的实参        |
+| `DOUBLE`  | 一个机器字，存放 binary64 的位模式                    |
+| `STRING`  | 字节数，随后是填充到整字的 UTF-8 字节序列             |
+| `FORWARD` | 留给后面要实现的复制式 GC 使用                        |
 
-### Reading the Heap
+### 读懂堆布局 {#reading-the-heap}
 
-Start with the word held in a variable. Its low bit tells us whether the value
-fits in that word or points to an object. A pointer addresses the **header**, not
-the first field. All offsets below are bytes, and every row occupies eight bytes.
+先看变量里存的那个机器字。看最低位就知道，这个字里存的是值本身，还是指向对象的指针。指针指向的是**对象头**，不是第一个字段。下图中的偏移量都以字节为单位，每行占 8 个字节。
 
 ```text
 Value word (64 bits)
@@ -139,9 +99,7 @@ Header bits (most significant first)
 +-----------------+--------------+--------------+
 ```
 
-For example, `Just 42` needs one payload word. Its constructor tag is `1`.
-A `Double` also needs one payload word, but that word contains floating-point
-bits rather than an encoded Fun value.
+例如，`Just 42` 的有效载荷占一个字，构造器标签是 `1`。`Double` 的有效载荷也占一个字，不过这个字里存的是浮点数的位模式，而不是编码后的 Fun 值。
 
 ```text
 Just 42
@@ -157,10 +115,7 @@ Double 3.0
 +----------------------------+
 ```
 
-A closure packages code with the values it captured. Imagine the local function
-`f x y = k + x + y`, with `k = 10`. Its arity is two and its environment has one
-capture. Applying `f` to just `20` creates a partial application, or PAP, which
-points back to the closure and remembers that argument.
+闭包把代码和代码捕获的值打包在一起。假设有个局部函数 `f x y = k + x + y`，其中 `k = 10`。这个函数的元数是 2，环境里有一个捕获的值。如果只给 `f` 传入一个实参 `20`，就会创建一个部分应用（PAP）对象。它指回原来的闭包，并记下这个实参。
 
 ```text
 PAP for f 20
@@ -181,15 +136,9 @@ PAP for f 20
           +----------------------------+
 ```
 
-The arrow denotes a pointer to the whole closure object. Arity and argument
-count are raw counts, not tagged integers. Captures and saved arguments are Fun
-value words, so they may themselves point to other objects. The slow entry is a
-code address. Calling the PAP with `22` combines the saved `20` with `22`, then
-enters the closure with both arguments. The closure's capture remains `10`.
+图中的箭头表示一个指向整个闭包对象的指针。元数和实参数量都直接存为计数，不编码成带标记的整数。捕获的值和保存的实参都是表示 Fun 值的机器字，因此它们本身也可能指向别的对象。闭包里存的是慢速入口点的代码地址。用 `22` 调用这个 PAP 时，运行时会把先前保存的 `20` 和这次传入的 `22` 合在一起，用这两个实参调用闭包。闭包捕获的值仍然是 `10`。
 
-A string stores a byte count followed by UTF-8 bytes padded to whole words.
-For `"hi"`, the payload has two words, holding the count and one word of byte storage.
-The padding is not part of the string, and no terminating zero is required.
+字符串先存字节数，再存 UTF-8 字节序列，末尾填充到整字。以 `"hi"` 为例，有效载荷占两个字，一个存字节数，另一个存字节序列。填充的部分不属于字符串，也不需要在末尾加零。
 
 ```text
 String "hi"
@@ -201,71 +150,33 @@ String "hi"
 Hex bytes; .. denotes padding.
 ```
 
-`rt_alloc` takes a total word count including the header. `rt_alloc_atomic`
-takes bytes and asks Boehm not to scan the contents. Doubles and strings use
-atomic allocation because their payload contains no value pointers. A string's
-stored length counts bytes. The source string-length primitive counts Unicode
-scalars. Alignment is eight bytes throughout.
+`rt_alloc` 接收的是机器字总数，对象头也算在内。`rt_alloc_atomic` 接收的是字节数，并要求 Boehm 不扫描所分配的内存。双精度浮点数和字符串的有效载荷里都没有指向值的指针，所以用原子分配。字符串里存的是字节数，而源语言中求字符串长度的原语统计的是 Unicode 标量值的个数。这里分配的堆对象一律按 8 字节对齐。
 
-Allocation must protect input fields while the collector runs. A Rust `Vec` is
-allocated by Rust's allocator, and Boehm does not automatically trace through
-that buffer. `Roots` owns a stable boxed word buffer and registers its interior
-range with the collector. Its destructor removes the range before freeing the
-buffer. Two unregistered guard words keep adjacent registrations distinct.
-Object construction uses this protection before allocating and copying fields:
+分配内存时，得保护好传入的各个字段，以防回收器在这时运行。Rust 的 `Vec` 用的是 Rust 自己的分配器，Boehm 不会自动沿着向量缓冲区里的指针追踪下去。`Roots` 持有一个地址固定的装箱机器字缓冲区，并向回收器注册缓冲区内的一段地址区间。析构时，先注销这段区间，再释放缓冲区。缓冲区两端各留一个不注册的保护字，把相邻的注册区间隔开。构造对象时，先给字段加上这层保护，再分配内存、复制字段：
 
 ```rust
 #![function!("../../crates/ch20_runtime/rt/src/heap.rs", object)]
 ```
 
-The runtime initializes Boehm on the main thread. Foreign Rust worker threads
-register their stacks and unregister when they exit. Direct ABI tests force
-collection inside calls and while cyclic closure environments are live. Those
-cases would expose assumptions that work only when allocation happens not to
-collect.
+运行时在主线程上初始化 Boehm。外部的 Rust 工作线程会注册自己的栈，退出时再注销。直接调用 ABI 的测试会在调用过程中强制回收，也会在含有循环引用的闭包环境仍然存活时强制回收。有些假设之所以看似成立，只是因为分配内存时碰巧没触发回收。这些测试就能把问题暴露出来。
 
-A closure stores a C-convention slow entry and its syntactic arity. The entry
-receives the closure word and a pointer to exactly that arity's arguments.
-Closure construction simply builds the corresponding object:
+闭包里存着一个遵循 C 调用约定的慢速入口点，以及函数的语法元数。入口点接收一个表示闭包的机器字和一个指向实参的指针。本次调用的实参数量恰好等于函数的语法元数。构造闭包只需按这个布局建好对象：
 
 ```rust
 #![function!("../../crates/ch20_runtime/rt/src/apply.rs", closure)]
 ```
 
-`rt_apply` roots its argument buffer, combines saved PAP arguments with new
-ones, and repeats the eval/apply protocol from Chapter 19 [@marlow2004]. A short
-call allocates a PAP, an exact call enters code, and an oversaturated call
-continues with the returned closure and remaining arguments. `rt_apply1` through
-`rt_apply4` use the same implementation. `rt_closure_set` checks and patches
-capture slots only during unpublished recursive-group initialization.
+`rt_apply` 先把实参缓冲区里的值注册为根，再将 PAP 保存的实参与新传入的实参合在一起，然后照第 19 章的 eval/apply 协议处理 [@marlow2004]。实参不足时，分配一个 PAP；实参恰好齐备时，进入函数代码；遇到过饱和调用，就用剩下的实参继续调用返回的闭包。`rt_apply1` 到 `rt_apply4` 用的都是同一份实现。`rt_closure_set` 负责检查并回填存放捕获值的槽位，只在初始化递归绑定组、绑定组尚未对外可见时使用。
 
-The loop in apply does not guarantee native tail-call elimination through C
-slow entries. The entry itself may call apply again. Chapter 21's known fast
-calls need their own LLVM tail-call convention. The iterative ANF and Flat
-machines already avoid recursive host calls, but that is a property of those
-interpreters, not an automatic property of the C ABI.
+apply 里虽然用了循环，却不能保证本机代码中经由 C 慢速入口点的尾调用都能被消除。入口点本身就可能再次调用 apply。到了第 21 章，若调用目标已知，我们就可以在快速路径上使用 LLVM 专门的尾调用约定。ANF 和 Flat 抽象机采用迭代方式运行，已经避免了宿主语言的递归调用，不过这是那两个解释器的特点，C ABI 本身可不提供这样的保证。
 
-`primitives.rs` separates a safe, typed value API from the word ABI in `abi.rs`.
-All three interpreters adapt their data values to that safe API. They retain
-their own control-flow engines and heap models. Native-facing exports decode
-words according to their checked source types, call the shared semantics, and
-encode the result. Unsafe accesses are confined to the runtime and documented
-with typed, live-object contracts. Unwinding across an `extern "C"` entry aborts.
-Language failures instead follow the explicit runtime error and exit paths.
+`primitives.rs` 提供了一套安全、有类型的值 API，与 `abi.rs` 中以机器字传值的 ABI 分开。三个解释器都把各自的数据值转换成这套安全 API 接受的形式，至于如何执行控制流、采用什么堆模型，仍然各有各的做法。供本机代码调用的导出函数按照源程序中已经检查过的类型解码机器字，调用共享的原语实现，再把结果编码。所有不安全的访问都限于运行时内部，文档也写明了被访问的对象必须具有何种类型、何时必须仍然存活。如果栈展开越过 `extern "C"` 入口点的边界，进程就会中止。遇到语言层面的错误，运行时则按明确定义的步骤报错并退出。
 
-`show_double` starts with Rust's shortest round-trip digits, then normalizes
-notation. Nonzero magnitudes from `1e-4` inclusive to `1e16` exclusive use
-positional notation. Other finite values use a signed exponent. Zero retains
-its sign, and special values spell `NaN`, `Infinity`, and `-Infinity`. We check
-boundary values through both the safe API and the word ABI, including whether
-finite values survive a print-and-read round trip with the same bits. `readInt` accepts optional surrounding whitespace
-and a decimal sign, then rejects values outside the signed 63-bit range.
-Floating `round` uses ties-to-even and saturates. NaN converts to zero:
+`show_double` 先用 Rust 生成能读回原值的最短数字序列，再统一书写格式。非零值的绝对值大于等于 `1e-4` 且小于 `1e16` 时，用普通十进制记法。其余非零有限值用科学记数法，指数带正负号。零保留正负号，特殊值分别写作 `NaN`、`Infinity` 和 `-Infinity`。我们通过安全 API 和机器字 ABI 两条途径测试边界值，其中一项检查是把有限值打印出来再读回去，看每一位是否都和原来相同。`readInt` 允许十进制整数前后有空白，数字前也可以带正负号，但会拒绝超出 63 位有符号整数范围的值。对浮点数做 `round` 运算时，如果值正好在两个相邻整数中间，就舍入到偶数；超出范围时按饱和方式处理。NaN 则转换成零。
 
-## Running It
+## 运行示例 {#running-it}
 
-The larger `double-specials` fixture also checks the positional/scientific
-notation boundary:
+规模稍大的测试用例 `double-specials` 还检查了普通十进制记法与科学记数法的分界：
 
 ```text
 $ cd crates/ch20_runtime
@@ -280,50 +191,22 @@ $ cargo run -q -- dump --pass=types tests/programs/runtime/double-specials.fun
 main : IO ()
 ```
 
-From the repository root, `cargo test -p fun-rt-20` exercises primitive semantics
-and the standalone ABI harness. `python3 scripts/check_runtime_abi.py` builds
-the static runtime, asks rustc for the host's native static libraries, links the
-C smoke program with the system compiler, and checks that it prints `42`.
-`just build` also builds the runtime explicitly before the workspace. Linux
-requires `libgc-dev`. MacOS uses Homebrew's `bdw-gc`, with `GC_LIB_DIR` available
-for another installation location.
+在仓库根目录运行 `cargo test -p fun-rt-20`，可以测试原语的语义，并运行独立的 ABI 测试程序。`python3 scripts/check_runtime_abi.py` 会构建静态运行时库，向 rustc 查询宿主平台需要哪些本机静态库，再用系统编译器链接 C 冒烟测试程序，检查程序是否打印出 `42`。`just build` 也会在构建整个工作区之前显式构建运行时。Linux 需要安装 `libgc-dev`。macOS 使用 Homebrew 提供的 `bdw-gc`，如果装在别处，可以用 `GC_LIB_DIR` 指定安装位置。
 
-A collector bug often hides until allocation happens at exactly the wrong
-moment. The runtime tests force collection while recursive closures are being
-built and while calls hold live arguments. They also exercise partial and
-oversaturated calls, Unicode strings, and output before errors. These are the
-places where a correct-looking object layout has to work as part of a running
-program.
+回收器里的错误常常藏得很好，非得赶在最不巧的时候分配内存才会露面。运行时测试会在构造递归闭包的过程中强制回收，也会在函数调用过程中、实参仍然活跃时强制回收。此外，测试还覆盖了部分应用、过饱和调用、Unicode 字符串以及出错前的输出。对象布局看起来没问题，放到运行中的程序里是否真能用，就得看这些地方了。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Warm-up.** Compute the encoded words for `-1`, `0`, `True`, and unit. Explain
-   why equal words need not represent equal source values.
-2. **Intermediate.** Draw a two-field constructor and a one-argument PAP, including
-   their headers and payload sizes.
-3. **Intermediate.** Explain why a live pointer stored only in an ordinary Rust
-   vector can disappear from Boehm's view.
-4. **Advanced.** Add a forced collection between recursive closure allocation and
-   patching in an ABI test, keeping every unfinished object rooted.
-5. **Advanced.** Identify what extra metadata a moving collector would need to
-   update closure captures, PAP arguments, globals, and live local values.
+1. **入门** 算出 `-1`、`0`、`True` 和单元值编码后的机器字。解释为什么相同的机器字未必表示相同的源语言值。
+2. **进阶** 画出一个有两个字段的构造器对象和一个保存了一个实参的 PAP，标出各自的对象头和有效载荷大小。
+3. **进阶** 如果一个活跃指针只存在普通的 Rust 向量里，Boehm 为什么可能看不到它？
+4. **挑战** 在一项 ABI 测试中，分配好递归闭包之后、回填捕获值之前，强制执行一次垃圾回收。确保每个尚未构造完的对象始终都有根保护。
+5. **挑战** 移动式回收器要更新闭包捕获的值、PAP 的实参、全局变量和仍然活跃的局部值，还需要哪些元数据？
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **The ZINC Experiment** [@leroy1990], chapter 4. This chapter describes a
-  value representation close to ours, which marks small integers with a low tag
-  bit and gives every heap block a one-word header.
-- **Making a Fast Curry** [@marlow2004]. This paper describes the eval/apply
-  calling convention that `rt_apply` implements, which builds a partial
-  application when a call supplies too few arguments.
-- **Garbage Collection in an Uncooperative Environment** [@boehm1988]. This
-  paper devised the conservative collection technique behind the collector we
-  link against, which finds pointers without help from the compiler.
-- **The Garbage Collection Handbook** [@gc2023], chapter 11. This chapter
-  provides background on the interface between a collector and its runtime,
-  which includes how roots are found with and without compiler support.
-- **[GHC (STG, Cmm, asm)
-  Illustrated](https://takenobu-hs.github.io/downloads/haskell_ghc_illustrated.pdf)**
-  ([source](https://github.com/takenobu-hs/haskell-ghc-illustrated)). This guide
-  provides further reading on GHC's runtime representation, which it draws as
-  pictures of heap objects, stack layout, and calling conventions.
+- **The ZINC Experiment** [@leroy1990]，第 4 章。这一章介绍的值表示与我们的很相近：用最低位给小整数打标记，每个堆块都有一个占一字的对象头。
+- **Making a Fast Curry** [@marlow2004]。这篇论文介绍了 `rt_apply` 所实现的 eval/apply 调用约定。按照这套约定，调用时传入的实参不足，就构造一个部分应用对象。
+- **Garbage Collection in an Uncooperative Environment** [@boehm1988]。我们链接的回收器采用的保守式垃圾回收技术，就是这篇论文提出的。用这种技术，不必借助编译器也能找到指针。
+- **The Garbage Collection Handbook** [@gc2023]，第 11 章。这一章介绍了回收器与运行时之间的接口，包括有编译器支持和没有编译器支持时分别怎样找到根。
+- **[GHC (STG, Cmm, asm) Illustrated](https://takenobu-hs.github.io/downloads/haskell_ghc_illustrated.pdf)**（[源文件](https://github.com/takenobu-hs/haskell-ghc-illustrated)）。想进一步了解 GHC 的运行时表示，可以读读这份指南。它用图解的方式展示了堆对象、栈布局和调用约定。

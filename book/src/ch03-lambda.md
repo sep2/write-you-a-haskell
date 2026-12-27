@@ -1,11 +1,11 @@
-# Chapter 3: Lambda Calculus
+# 第 3 章　λ 演算 {#chapter-3-lambda-calculus}
 
-> **New files**
+> **新增文件**
 >
 > - `src/names.rs`
 > - `src/normal.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/eval.rs`
 > - `src/ast.rs`
@@ -13,135 +13,90 @@
 > - `src/lib.rs`
 > - `src/main.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-Our calculator can name a number. What if we could name a computation and use
-it with different inputs? That's a function, and adding functions takes us a
-surprisingly long way. With just lambdas and application we can express the
-pure untyped lambda calculus. Even data can be represented by functions, as
-we'll see with Church encodings [@pierce2002]. That's a remarkable amount of
-expressive power for two pieces of syntax!
+我们的计算器已经能给数取名字了。要是还能给一段计算取个名字，再反复用它来处理不同的输入呢？这就是函数。有了函数，我们能做的事多得出奇。只靠 λ 抽象和应用，我们就能表达整个纯无类型 λ 演算。甚至连数据都能用函数来表示，讲到 Church 编码时我们就会看到这一点 [@pierce2002]。区区两种语法形式，竟有这么强的表达能力！
 
-There are a couple of details we need to get right. If two variables are both
-called `x`, how do we know which one a function means? And when we call a
-function, should we evaluate its argument first? We'll build substitution and
-closures ourselves so we can see the answers, rather than quietly borrowing
-Rust's answers.
+有两个细节我们得弄清楚。要是两个变量都叫 `x`，我们怎么知道函数体里引用的是哪一个？还有，调用函数时，要不要先对实参求值？我们会亲手实现代换和闭包，看看这些问题该怎么回答，免得不知不觉地照搬 Rust 的答案。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-Programs remain single expressions. Lambdas have one parameter, application
-associates left, and booleans control an `if` expression. Comparisons are integer
-operations. There are no type annotations yet.
+每个程序仍然只含一个表达式。每个 λ 抽象有一个形参，应用左结合，`if` 表达式根据布尔值选择分支。比较运算的操作数是整数。目前还没有类型标注。
 
 ```fun
 let twice = \f -> \x -> f (f x) in twice (\x -> x + 1) 0
 ```
 
-A closure remembers the bindings present where its lambda was evaluated. In
-`let x = 1 in let f = \y -> x + y in let x = 100 in f 2`, the result is 3.
-Using the caller's binding of `x` instead would give dynamic scope.
+对 λ 抽象求值时，闭包会记住当前环境中的绑定。`let x = 1 in let f = \y -> x + y in let x = 100 in f 2` 的结果是 3。要是改用调用方环境中 `x` 的绑定，那就是动态作用域了。
 
-## Theory
+## 原理 {#theory}
 
-### The Untyped Grammar
+### 无类型 λ 演算的文法 {#the-untyped-grammar}
 
-The pure untyped lambda calculus has just three forms. An expression is a
-variable, an application, or an abstraction. Read each vertical bar as “or”.
+纯无类型 λ 演算中的表达式只有三种形式：变量、应用或抽象。下面每条竖线都读作“或”。
 
 $$
 \begin{aligned}
-e & = x & \quad & \text{variable} \\
-  & \mid e_1\;e_2 & \quad & \text{application} \\
-  & \mid \lambda x.\;e & \quad & \text{abstraction}
+e & = x & \quad & \text{变量} \\
+  & \mid e_1\;e_2 & \quad & \text{应用} \\
+  & \mid \lambda x.\;e & \quad & \text{抽象}
 \end{aligned}
 $$
 
-That's the whole calculus! Our little language adds a few conveniences so we
-can experiment without encoding every number and boolean as a function.
+整个演算就这么多！为了方便做实验，我们给这门小语言添了几样东西，省得把每个数、每个布尔值都编码成函数。
 
 $$
 \begin{aligned}
-e & = \cdots & \quad & \text{the three forms above} \\
-  & \mid n & \quad & \text{integer literal} \\
-  & \mid \text{True}\mid\text{False} & \quad & \text{boolean literal} \\
-  & \mid \text{let}\;x = e_1\;\text{in}\;e_2 & \quad & \text{local binding} \\
-  & \mid \text{if}\;e_1\;\text{then}\;e_2\;\text{else}\;e_3 & \quad & \text{conditional} \\
-  & \mid -e & \quad & \text{integer negation} \\
-  & \mid e_1\;\mathit{op}\;e_2 & \quad & \text{binary operation}
+e & = \cdots & \quad & \text{上面三种形式} \\
+  & \mid n & \quad & \text{整数字面量} \\
+  & \mid \text{True}\mid\text{False} & \quad & \text{布尔字面量} \\
+  & \mid \text{let}\;x = e_1\;\text{in}\;e_2 & \quad & \text{局部绑定} \\
+  & \mid \text{if}\;e_1\;\text{then}\;e_2\;\text{else}\;e_3 & \quad & \text{条件表达式} \\
+  & \mid -e & \quad & \text{整数取负} \\
+  & \mid e_1\;\mathit{op}\;e_2 & \quad & \text{二元运算}
 \end{aligned}
 $$
 
-Here $n$ is an integer and $\mathit{op}$ is one of `+`, `-`, `*`, `/`, `==`,
-`<`, or `<=`. Parentheses group expressions without adding a tree node.
-The parser also has an `Error` placeholder for recovery, which isn't a form
-of an accepted program. “Untyped” means we have no static type checker yet,
-not that every combination of these forms makes sense at runtime.
+这里，$n$ 是整数，$\mathit{op}$ 是 `+`、`-`、`*`、`/`、`==`、`<` 或 `<=` 之一。括号用来给表达式分组，不会在语法树上多添一个节点。语法分析器还有一个用于错误恢复的占位符 `Error`，但语法分析通过的程序里不会有这种形式。“无类型”是说我们还没有静态类型检查器，并不是说把这些形式随意组合起来，运行时都能讲得通。
 
-### Reduction and Evaluation
+### 归约与求值 {#reduction-and-evaluation}
 
-Calling a lambda means replacing its parameter with the supplied argument.
-This step is called _beta reduction_. For `\x -> x + 1` applied to `41`, we
-replace `x` and get `41 + 1`. So far, so good. The subtlety begins when names
-repeat. We replace only _free_ occurrences of the parameter in the body, and
-rename an inner binder if it would capture a free name from the argument.
-We'll work through exactly that mistake below [@pierce2002].
+调用一个 λ 抽象，就是用传入的实参替换它的形参。这一步叫作 *β 归约*。把 `\x -> x + 1` 应用于 `41`，替换掉 `x`，就得到 `41 + 1`。到这里都很简单。遇到重名的变量，事情就微妙起来了。我们只在形参于函数体中*自由*出现的位置做替换。要是内层的 binder 会捕获实参中的某个自由名字，还得先给这个 binder 改名。下面我们就来一步步看看，变量捕获是怎么发生的 [@pierce2002]。
 
-Evaluation order decides which reduction we do next. Normal order takes the
-leftmost outermost reducible expression, and our full reducer also continues
-under lambdas. Call-by-value first evaluates the function and its argument,
-then enters the body. A lambda itself is already a value.
+下一步做哪一次归约，取决于求值顺序。正则序每次选取最左、最外层的可归约表达式。我们的完全归约器还会进入 λ 抽象的函数体继续归约。call-by-value 则先对函数求值，再对实参求值，最后才进入函数体。λ 抽象本身已经是个值了。
 
-The difference becomes visible when a function ignores an argument that would
-run forever. Normal order can skip that argument. Call-by-value gets stuck
-trying to compute it. The Y combinator gives us a particularly striking example.
-It computes factorial under normal order but exhausts our strict evaluator's
-fuel. Running out of fuel means we've reached our experiment's limit, not that
-we've proved the computation will never finish.
+要是函数根本用不到某个实参，而这个实参又永远求不出值来，两种求值顺序的区别就显出来了。正则序可以跳过这个实参，call-by-value 却会一直停在对实参求值这一步。Y 组合子给了我们一个格外鲜明的例子。用正则序，它能算出阶乘；换成我们的严格求值器，它却会耗尽求值器的燃料。燃料耗尽只说明我们碰到了实验设定的上限，并不能证明这次计算永远不会结束。
 
-### Why De Bruijn Indices?
+### 为什么要用 de Bruijn 索引？ {#why-de-bruijn-indices}
 
-Names help us read programs, but their spelling is incidental to binding.
-`\x -> x` and `\answer -> answer` describe the same function. We call them
-_alpha-equivalent_. Renaming a bound variable consistently changes nothing.
-Comparing their syntax trees directly, however, finds different strings.
-A compiler that rewrites named terms must keep distinguishing harmless renaming
-from a change in which binder an occurrence refers to.
+有了名字，程序读起来更方便，但绑定关系并不取决于名字怎么拼写。`\x -> x` 和 `\answer -> answer` 描述的是同一个函数。我们说它们 *α 等价*。给约束变量改名时，只要前后一致，不改变绑定关系，函数的含义就不会变。可要是直接比较两棵语法树，就会发现里面的字符串不同。编译器改写带名字的项时，得时时分清两种情况：究竟只是改了个名字，还是有的变量引用改指了另一个 binder？
 
-Consider this reduction of an open term, where `y` is free:
+来看下面这个开放项的归约，其中 `y` 是自由变量：
 
 ```text
 (\x -> \y -> x) y
 ```
 
-Replacing `x` with `y` mechanically gives `\y -> y`. That is wrong. The function
-should return the free `y` supplied as its argument, regardless of its own
-parameter. Rename the inner parameter first:
+机械地把 `x` 换成 `y`，就得到了 `\y -> y`。这可不对。不管这个函数自己的形参取什么值，它都应该返回先前作为实参传入的那个自由变量 `y`。我们先给内层的形参改个名字：
 
 ```text
 (\x -> \z -> x) y
 → \z -> y
 ```
 
-This is the capture problem our substitution function must solve. De Bruijn
-indices give binding a representation that does not depend on fresh spellings.
-Replace each bound occurrence with its distance to its binder, counting from
-zero. Count enclosing binders, not application nodes or source lines.
+这就是我们的代换函数必须解决的变量捕获问题。有了 de Bruijn 索引，我们就能表示绑定关系，而不必费心去想没用过的新名字。每遇到一个受约束的变量，我们就从它出现的位置往外数，看看绑定它的是第几个 binder，再用这个数字替换变量名。最近的 binder 编号为 0。要数的是一层层遇到的 binder，不是应用节点，也不是源码行数。
 
-We write `λ. body` for an unnamed lambda in the examples below. Its numbers are
-variable indices, not integer literals. This is explanatory notation, not input
-syntax for the chapter's parser.
+下面的例子用 `λ. body` 表示省去形参名字的 λ 抽象。其中的数字是变量索引，不是整数字面量。这套记法只是为了方便讲解，本章的语法分析器不接受这样的输入。
 
-| Named term        | Indexed term | Reading                                     |
+| 带名字的项 | 用索引表示的项 | 怎么读 |
 | ----------------- | ------------ | ------------------------------------------- |
-| `\x -> x`         | `λ. 0`       | Return the nearest parameter.               |
-| `\x -> \y -> x`   | `λ. λ. 1`    | Skip `y` to reach `x`.                      |
-| `\x -> \y -> y`   | `λ. λ. 0`    | Return `y`.                                 |
-| `\f -> \x -> f x` | `λ. λ. 1 0`  | Apply the outer parameter to the inner one. |
-| `\x -> \x -> x`   | `λ. λ. 0`    | The inner `x` shadows the outer one.        |
+| `\x -> x` | `λ. 0` | 返回最近一层的形参。 |
+| `\x -> \y -> x` | `λ. λ. 1` | 跳过 `y`，找到 `x`。 |
+| `\x -> \y -> y` | `λ. λ. 0` | 返回 `y`。 |
+| `\f -> \x -> f x` | `λ. λ. 1 0` | 把外层的形参应用于内层的形参。 |
+| `\x -> \x -> x` | `λ. λ. 0` | 内层的 `x` 遮蔽了外层的同名形参。 |
 
-For a longer example, walk into `\f -> \x -> f (f x)`. Entering the first
-lambda pushes `f` onto a scope stack. Entering the second pushes `x`:
+再看一个长些的例子。我们从外往里走一遍 `\f -> \x -> f (f x)`。进入第一个 λ 抽象时，把 `f` 压入作用域栈。进入第二个时，再把 `x` 压栈：
 
 ```text
 scope, nearest first:  [x, f]
@@ -151,41 +106,21 @@ f (f x)                 1 (1 0)
 \f -> \x -> f (f x)     λ. λ. 1 (1 0)
 ```
 
-Both occurrences of `f` have index 1. Application adds no binder, so entering
-`(f x)` does not change either index. Renaming the parameters to `g` and `seed`
-produces exactly the same indexed tree. Alpha-equivalence has become ordinary
-structural equality [@pierce2002]. This is useful in our printer tests. A
-parse–print–parse round trip should preserve binding even if names change.
+`f` 出现了两次，索引都是 1。应用不引入 binder，所以进入 `(f x)` 时，两个变量的索引都不变。把形参改名为 `g` 和 `seed`，得到的索引树也一模一样。这样一来，α 等价就成了普通的结构相等 [@pierce2002]。测试打印器时，这一点很有用。把程序解析出来，打印成文本，再解析一遍，即使名字变了，绑定关系也应该保持不变。
 
-An open term still needs a way to represent free variables. Our `Term` type
-keeps them as `Free(name)`, separate from `Bound(index)`. Thus `\x -> x y`
-becomes `Lam(App(Bound(0), Free("y")))`. A non-recursive `let` introduces a binder
-only in its body. In `let x = x in x`, the right-hand `x` is free and the final
-`x` is bound:
+对于开放项，我们还得想个办法表示自由变量。我们的 `Term` 类型用 `Free(name)` 保留自由变量的名字，与 `Bound(index)` 区分开来。于是，`\x -> x y` 就成了 `Lam(App(Bound(0), Free("y")))`。非递归的 `let` 引入的 binder 只在主体中起作用。在 `let x = x in x` 里，等号右边的 `x` 是自由的，最后那个 `x` 则受绑定约束：
 
 ```text
 Let(Free("x"), Bound(0))
 ```
 
-Indices make renaming simple, but moving terms across binders still requires
-care. Inside `\a -> (\x -> \b -> x) a`, the argument `a` has index 0 at its
-original location. After reduction the result is `\a -> \b -> a`, where the
-same occurrence needs index 1. Copying the old zero would accidentally select
-`b`. An evaluator that substitutes directly into indexed terms needs _shifting_.
-We adjust references to surrounding binders when a term moves into or out of a
-scope, while leaving its internally bound references alone.
+用了索引，改名就简单了，可要把项移过 binder，仍得小心。在 `\a -> (\x -> \b -> x) a` 里，实参 `a` 在原来的位置上索引是 0。归约的结果是 `\a -> \b -> a`，这时同一处引用就得改用索引 1。要是照搬原来的 0，就会误指向 `b`。求值器要是直接在用索引表示的项中做代换，就需要做*移位*。把一个项移入或移出某个作用域时，我们要调整项中指向外围 binder 的索引，指向项内 binder 的索引则保持不变。
 
-Here we use indices for conversion and comparison. The normal-order reducer
-still substitutes in the named tree, and the strict evaluator uses closures.
-That keeps each example focused. Later Fun passes use unique names so their
-dumps remain readable. Nameless terms are a useful tool for understanding
-binding, not a requirement for every compiler IR.
+这一章里，我们把带名字的项转换成用索引表示的项，用来比较它们的结构。正则序归约器仍然在带名字的语法树上做代换，严格求值器则用闭包。这样，每个例子都能专注于一个问题。后面 Fun 的各个编译阶段会用唯一的名字，好让打印出来的中间结果仍然容易读懂。无名项有助于我们理解绑定关系，倒不是说编译器的每一种 IR 都非用它不可。
 
-### S, K, and I. Functions Without Binders
+### S、K 和 I：不用 binder 的函数 {#s-k-and-i-functions-without-binders}
 
-A _combinator_ is a lambda term with no free variables. It needs no bindings
-from its surroundings. Three small combinators are enough to express the
-functions of the pure untyped lambda calculus:
+*组合子*就是没有自由变量的 λ 项。它不需要外围环境提供任何绑定。只要三个小小的组合子，就足以表达纯无类型 λ 演算中的所有函数：
 
 ```text
 I = \x -> x
@@ -193,22 +128,17 @@ K = \x -> \y -> x
 S = \f -> \g -> \x -> f x (g x)
 ```
 
-| Reduction rule        | Role                                                |
+| 归约规则 | 作用 |
 | --------------------- | --------------------------------------------------- |
-| `I a → a`             | Pass the argument through.                          |
-| `K a b → a`           | Keep the first argument.                            |
-| `S f g a → f a (g a)` | Supply an argument to both sides of an application. |
+| `I a → a` | 原样返回实参。 |
+| `K a b → a` | 保留第一个实参。 |
+| `S f g a → f a (g a)` | 把同一个实参分别传给应用的左右两边。 |
 
-These capital letters are mathematical names. The executable tests use
-lowercase `s`, `k`, and `i` as ordinary local bindings. Applications associate
-left, so `S f g a` means `((S f) g) a`. Each reduction rule needs all its displayed
-arguments before it can fire.
+这些大写字母是数学记号。实际运行的测试用小写的 `s`、`k` 和 `i` 作为普通的局部绑定。应用左结合，所以 `S f g a` 的意思是 `((S f) g) a`。每条归约规则都得等到所列的实参齐备了才能用。
 
-`I` and `K` are easy to picture. `S` explains how an application can depend on
-a shared input. Given `f`, `g`, and `a`, compute `f a` and `g a`, then apply the
-first result to the second. The parentheses in `f a (g a)` matter.
+`I` 和 `K` 的作用很容易想象。`S` 则让我们看出，应用的两边可以怎样共用一个输入。给定 `f`、`g` 和 `a`，算出 `f a` 和 `g a`，再把第一个结果应用于第二个结果。`f a (g a)` 里的括号可不能少。
 
-Try choosing `K` for both functions:
+试试两个函数都选 `K`：
 
 ```text
 S K K a
@@ -216,14 +146,9 @@ S K K a
 → a                apply the K rule
 ```
 
-So `S K K` behaves as `I`. That's a beautiful little result. We can build
-identity out of two operations that, at first glance, don't look much like
-identity at all. S and K suffice, though keeping I around makes expressions
-easier to read. Try the chapter's `s k k (i 42)` example and follow the reductions.
+原来 `S K K` 的行为和 `I` 一样。这个小小的结果真漂亮。乍看之下，两个操作都跟恒等函数不怎么像，可我们偏能用它们构造出恒等函数。光有 S 和 K 就够了，不过留着 I，表达式读起来会方便些。试着把本章的例子 `s k k (i 42)` 一步步归约下去。
 
-Why should these particular operations eliminate lambdas? For a body `t`, write
-`[x]t` for a combinator expression that accepts `x` and produces `t`. Once inner
-lambdas have been translated, there are three cases:
+为什么偏偏这几个操作就能消去 λ 抽象呢？给定函数体 `t`，我们用 `[x]t` 表示一个接受 `x`、产生 `t` 的组合子表达式。内层的 λ 抽象都转换完之后，剩下三种情况：
 
 ```text
 [x]x       = I
@@ -231,13 +156,9 @@ lambdas have been translated, there are three cases:
 [x](p q)   = S ([x]p) ([x]q)       otherwise
 ```
 
-If the body is the parameter itself, return it. If the body ignores the
-parameter, use `K` to discard it. Otherwise the body is an application, and `S`
-passes the parameter to both translated children. This procedure is called
-_bracket abstraction_. Work from the innermost lambda outward. Translating a
-closed pure lambda term eventually leaves only combinators and applications.
+如果函数体就是形参本身，就把形参原样返回。如果函数体用不到形参，就用 `K` 丢掉传入的实参。否则，函数体就是一个应用，`S` 会把实参分别传给转换后的两个子表达式。这个过程叫作*括号抽象*。从最内层的 λ 抽象开始，逐层向外转换。用这个办法转换一个闭合的纯 λ 项，最后就只剩下组合子和应用了。
 
-For example, remove the binder from `\x -> f x`, treating `f` as a free name:
+例如，我们来消去 `\x -> f x` 中的 binder，把 `f` 当作自由名字：
 
 ```text
 [x](f x)
@@ -245,7 +166,7 @@ For example, remove the binder from `\x -> f x`, treating `f` as a free name:
 = S (K f) I
 ```
 
-Check the result by giving it an argument:
+传个实参进去，检验一下结果：
 
 ```text
 S (K f) I a
@@ -254,78 +175,53 @@ S (K f) I a
 → f a
 ```
 
-The occurrence of `x` has disappeared. The free `f` remains, as it should.
-De Bruijn indices retain binders and encode their references as distances.
-Bracket abstraction removes the binders and expresses their work as application.
-This gives us a small example of compilation between two representations of the
-same computation.
+原来出现的 `x` 已经不见了。自由变量 `f` 还在，正该如此。de Bruijn 索引保留 binder，用距离来表示对它们的引用。括号抽象则消去 binder，改用应用来完成它们的工作。同一个计算可以有不同的表示。怎样把一种表示编译成另一种？刚才我们就看了一个小例子。
 
-There is a catch, and it is the same evaluation-order question we started
-with. Normal order reduces `K 42 omega` to `42` even if `omega` runs forever.
-Our strict evaluator tries to compute `omega` before entering K's body, so it
-never gets that far. These combinator equations describe rewriting in the pure
-calculus. They don't let a strict compiler discard arbitrary computations.
-We'll use SKI to understand binding and reduction, while Fun's back end will
-use closures. Closures also spare us the large application trees that a simple
-combinator translation can produce.
+不过，这里又碰到了开头提到的求值顺序问题。即使 `omega` 会永远算下去，正则序也能把 `K 42 omega` 归约成 `42`。可我们的严格求值器得先算出 `omega` 的值，才能进入 K 的内层函数体，结果永远也进不去。这些组合子等式描述的是纯 λ 演算中的改写规则，并不意味着采用严格求值的编译器可以随意丢弃计算。我们会用 SKI 来理解绑定和归约，而 Fun 的后端会用闭包。用闭包还有个好处：简单的组合子转换可能产生庞大的应用树，用闭包就不必构造这些树了。
 
-## Implementation
+## 实现 {#implementation}
 
-`ast.rs` adds lambdas, application, booleans, and conditionals. Its printer uses
-precedence contexts and adds parentheses only where required to retain the tree.
-The parser gives application higher precedence than arithmetic:
+`ast.rs` 新增了 λ 抽象、应用、布尔值和条件表达式。打印器会考虑表达式所在上下文的优先级，只有不加括号就会改变树结构时才加括号。语法分析器把应用的优先级定得比算术运算高：
 
 ```text
 {{#include ../../crates/ch03_lambda/src/parser.lalrpop:application}}
 ```
 
-`names.rs` computes free variables and performs capture-avoiding substitution.
-The helper below handles a binder. The recursive substitution handles each term
-form. Fresh names avoid both free and bound names in the original body and the
-replacement, preventing a new name from colliding with an inner lambda.
+`names.rs` 负责找出自由变量，并在代换时避免变量捕获。下面的辅助函数处理 binder，递归的代换函数则逐一处理各种形式的项。选新名字时，得避开原来的主体和用来替换的项中出现过的所有名字，无论这些名字是自由的还是受约束的。这样就不会和内层 λ 抽象的形参重名。
 
 ```rust
 {{#include ../../crates/ch03_lambda/src/names.rs:binder}}
 ```
 
-The same module converts a named term to indices. A stack holds names from the
-outermost to the innermost scope. A `let` right-hand side is converted before its
-binder is pushed. That binder belongs only to the body.
+同一个模块还负责把带名字的项转换成用索引表示的项。我们用一个栈按作用域从外到内的顺序存放名字。处理 `let` 时，要先转换等号右边的表达式，再把 binder 引入的名字压栈。这个 binder 只在主体中起作用。
 
 ```rust
 {{#include ../../crates/ch03_lambda/src/names.rs:debruijn}}
 ```
 
-`normal.rs` implements one small step. In the application case it substitutes
-without first evaluating the argument. If the function is not a lambda, it steps
-that function first, then the argument when no earlier redex exists.
+`normal.rs` 实现了单步归约。遇到应用时，如果函数是 λ 抽象，就直接做代换，不先对实参求值。如果函数不是 λ 抽象，就先试着把函数归约一步。只有函数已经无法再归约时，才试着把实参归约一步。
 
 ```rust
 {{#include ../../crates/ch03_lambda/src/normal.rs:beta}}
 ```
 
-`reduce` repeatedly calls `step` with a limit and a callback that displays each
-term. This reducer can inspect open terms, including irreducible applications.
-It is a term-rewriting demonstration rather than Fun's eventual execution engine.
+`reduce` 反复调用 `step`，限制归约步数，并通过回调函数显示每一步的项。用这个归约器可以观察开放项，包括无法再归约的应用。它是用来演示项改写的，并不是 Fun 最终要用的执行引擎。
 
-`eval.rs` instead stores a lambda's environment in a closure:
+`eval.rs` 走的是另一条路：把 λ 抽象所在的环境保存在闭包里。
 
 ```rust
 {{#include ../../crates/ch03_lambda/src/eval.rs:value}}
 ```
 
-The call-by-value application case makes its order explicit:
+看看 call-by-value 求值器中处理应用的分支，求值顺序就一目了然了：
 
 ```rust
 {{#include ../../crates/ch03_lambda/src/eval.rs:cbv-application}}
 ```
 
-The body runs in the captured environment extended with the argument. Each
-recursive visit consumes fuel. The CLI uses a larger host stack for these tree
-walkers. Chapter 5 replaces host recursion with an explicit machine. Neither
-fuel nor a larger stack is a substitute for that transformation.
+我们在闭包捕获的环境中把形参绑定到实参的值，再在这个扩充后的环境中执行函数体。每次递归访问节点都要消耗燃料。为了让这些程序能递归遍历语法树，命令行工具给它们分配了更大的宿主栈。第 5 章里，我们会显式实现一台抽象机，取代宿主语言的递归调用。无论是给求值器设定燃料上限，还是增大栈空间，都不能代替这一步改造。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch03_lambda
@@ -341,25 +237,17 @@ lambda> :trace (\x -> x) 42
 lambda> :quit
 ```
 
-Select normal order with `run --engine=normal`. Use `--fuel=N` when experimenting
-with terms that might not finish. The two engines count different operations,
-so the same fuel limit needn't stop them at the same point. Try a function that
-ignores a failing argument to see why their answers can differ.
+用 `run --engine=normal` 选择正则序。拿不一定会算完的项做实验时，可以用 `--fuel=N` 设定燃料上限。两个引擎统计的操作不同，所以即使燃料上限相同，也不一定会在同一步停下来。试着给函数传入一个求值时会出错、但函数根本用不到的实参，看看为什么两个引擎给出的答案可能不同。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Easy.** Convert `\x -> \y -> y x` to de Bruijn indices by hand.
-2. **Medium.** Substitute the free name `y` for `x` in `\y -> \y' -> x y`. Check the result's free variables.
-3. **Medium.** Translate `\x -> x x` by bracket abstraction, then apply the result to `I`. Compare its reduction with the lambda term.
-4. **Medium.** Trace `K I a b` and explain which argument is discarded.
-5. **Hard.** Construct a fixed-point combinator suitable for call-by-value and compare its trace with Y.
+1. **入门** 手工把 `\x -> \y -> y x` 转换成用 de Bruijn 索引表示的项。
+2. **进阶** 在 `\y -> \y' -> x y` 中，用自由名字 `y` 代换 `x`。检查结果中有哪些自由变量。
+3. **进阶** 用括号抽象转换 `\x -> x x`，再把结果应用于 `I`。将它的归约过程与原来那个 λ 项的归约过程作比较。
+4. **进阶** 跟踪 `K I a b` 的归约过程，解释丢掉的是哪个实参。
+5. **挑战** 构造一个适用于 call-by-value 的不动点组合子，比较它和 Y 组合子的求值轨迹。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Types and Programming Languages** [@pierce2002], chapters 5 and 6. These
-  chapters define the substitution and nameless representation we use, which
-  avoid variable capture and keep indices correct when a term moves under a
-  binder.
-- **Control Operators, the SECD-Machine, and the Lambda-Calculus**
-  [@felleisen1986]. This paper provides further reading on evaluating lambda
-  terms with an abstract machine, which is the approach we take in Chapter 5.
+- **Types and Programming Languages** [@pierce2002]，第 5、6 章。这两章定义了我们用到的代换和无名表示，讲解了怎样避免变量捕获，以及把项移到某个 binder 的作用域内时，怎样保持索引正确。
+- **Control Operators, the SECD-Machine, and the Lambda-Calculus** [@felleisen1986]。想进一步了解怎样用抽象机对 λ 项求值，可以读读这篇论文。第 5 章我们就会采用这种方法。

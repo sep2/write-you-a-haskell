@@ -1,120 +1,65 @@
-# Chapter 25: Future Work
+# 第 25 章　未来的工作 {#chapter-25-future-work}
 
-We started with a calculator. Now we have a language with inferred types,
-algebraic data, records, type classes, and a compiler that produces native code.
-We've even built an optimizer and a garbage collector. That's quite a journey!
+我们是从一个计算器起步的。如今，我们有了一门支持类型推断、代数数据类型、记录和 type class 的语言，还有了一个能生成本机代码的编译器。我们甚至还写出了优化器和垃圾回收器。一路走来，真够远的！
 
-The best part is that the compiler is now yours to experiment with. You know
-where its decisions are made, and you have smaller chapter versions to return
-to when you want to try a different approach. Here are a few directions that
-might be fun to explore next.
+最妙的是，现在你尽可以拿这个编译器做实验了。你知道编译器在哪一步做出什么决定，想换个办法试试时，还可以回到前面各章中规模较小的版本。接下来，有这么几个方向，探索起来或许很有意思。
 
-## Where Next?
+## 接下来往哪儿走？ {#where-next}
 
-### Explicit Delay and Laziness
+### 显式延迟与惰性求值 {#explicit-delay-and-laziness}
 
-Sometimes we really do want to describe a computation and leave it for later.
-I'd explore that through explicit delay, using call-by-push-value to distinguish
-values from computations [@levy2001]. A programmer could then see where a
-computation is suspended and where it is forced.
+有时候，我们确实想先把计算写下来，留到以后再执行。我会从显式延迟入手，用 call-by-push-value 区分值和计算 [@levy2001]。这样，程序员就能看出一段计算在哪里挂起，又在哪里被强制求值。
 
-Sharing the result is another choice. Call-by-need needs a way to remember that
-a suspension has already been evaluated, as well as a way to handle recursive
-forcing. Our closure representation is a useful starting point, though adding
-a thunk object alone won't do all of that work. An STG-like intermediate
-language would give these operations a place to live.
+至于要不要共享计算结果，那是另一个问题。要实现 call-by-need，我们既得记住哪些挂起的计算已经求过值，还得有办法处理递归强制求值。我们现有的闭包表示是个不错的起点，不过，光加一种 thunk 对象还办不到这一切。如果有一门类似 STG 的中间语言，我们就可以在其中表达这些操作。
 
-### Modules and Separate Compilation
+### 模块与独立编译 {#modules-and-separate-compilation}
 
-As your programs grow, you'll probably get tired of putting everything in one
-file. Modules would let us group definitions, expose an interface, and hide the
-rest. Separate compilation would let us rebuild one part without compiling the
-whole program again.
+程序越写越大，你大概也会厌倦把所有东西都写在同一个文件里。有了模块，我们就能把定义分组，对外公开接口，把其余部分隐藏起来。有了独立编译，我们就能只重新构建其中一部分，不必把整个程序再编译一遍。
 
-We already have unique names within a compilation. The next step is deciding
-which identities and type information must survive between compilations.
-Classes make this especially interesting. An imported function may depend on
-instances, so we need a clear rule for which instances it sees. A small module
-system with explicit interfaces would be a good first experiment.
+在一次编译中，我们已经能保证名字唯一。下一步要决定的是，哪些标识和类型信息必须保留下来，供下一次编译使用。碰上 type class，这个问题就格外有意思了。导入的函数可能依赖某些实例，所以我们需要明确规定哪些实例对这个函数可见。初次尝试时，不妨写个小型模块系统，要求显式声明接口。
 
-### Rows, Effects, and Classes
+### 行、效应与 type class {#rows-effects-and-classes}
 
-Our records have names and fixed fields. What if a function could accept any
-record with an `x` field? Row polymorphism is one way to express that. Effect
-rows open another line of exploration, letting types describe which effects a
-computation may perform.
+我们的记录类型有名字，字段也是固定的。要是想让一个函数接受任何带有 `x` 字段的记录，该怎么办呢？行多态就是表达这一要求的一种办法。另一个值得探索的方向是效应行：我们可以用类型来描述一段计算可能产生哪些效应。
 
-These ideas would take us beyond the constraint language we've built, but the
-basic habit still applies. Find a small program you'd like to express, write
-down its intended type, and work out what information inference needs.
+要表达这些想法，我们现有的约束语言就不够用了。不过，基本的做法还是一样。找一个你想写的小程序，写下你希望它具有的类型，再想想推断这个类型需要哪些信息。
 
-You could also explore multi-parameter classes, functional dependencies, or
-type families. Our Haskell 98 restrictions keep instance search manageable
-[@haskell2010]. Relaxing one at a time gives you a chance to understand what
-it was buying us before the next complication arrives.
+你还可以探索多参数 type class、函数依赖或类型族。我们沿用 Haskell 98 的限制，让实例搜索不至于太复杂 [@haskell2010]。不妨一次只放宽一条限制，趁下一个难题还没来，先弄明白这条限制原来帮我们省了什么麻烦。
 
-### Complete Tail Calls
+### 全面支持尾调用 {#complete-tail-calls}
 
-Known calls already use LLVM's tail calling convention. Unknown calls pass
-through the C runtime, where a chain of calls can still accumulate stack frames.
-It would be satisfying to close that gap.
+调用目标已知时，我们已经用上了 LLVM 的尾调用约定。调用目标未知时，调用还得经过 C 运行时，一连串调用下来，栈帧仍有可能越积越多。要是能补上这一环，就圆满了。
 
-One route is to emit apply dispatch in LLVM too. Exact calls, PAP entry, and
-oversaturation could then share a tail-call protocol. Oversaturation is the
-interesting case. We must keep the leftover arguments somewhere while the first
-call returns a function to receive them. The eval/apply model gives us a place
-to start [@marlow2004].
+一个办法是，连负责分派函数应用的代码也用 LLVM 生成。这样一来，无论是实参数量恰好等于元数的调用，还是进入 PAP 或处理过饱和调用，都可以用同一套尾调用协议。最有意思的是过饱和调用。第一次调用会返回一个函数，由这个函数接收余下的实参。在第一次调用返回之前，我们得找个地方把这些实参存起来。我们可以从 eval/apply 模型入手 [@marlow2004]。
 
-### Specialization and Unboxed Values
+### 特化与未装箱的值 {#specialization-and-unboxed-values}
 
-We can keep arithmetic intermediates in native registers, but calls still pass
-uniform words. When the compiler knows the concrete types at a call, it could
-create a specialized version with unboxed arguments. Knowing a dictionary could
-also turn a method selection into a direct call.
+我们已经能把算术运算的中间结果保存在机器寄存器里，不过，调用时仍然统一用机器字传参。如果编译器知道某处调用涉及的具体类型，就可以生成一个特化版本，直接接收未装箱的实参。如果编译器知道用的是哪个字典，也可以把从字典中选取方法这一步改成直接调用该方法。
 
-There is plenty of room to experiment here. There is also plenty of room to
-make the executable enormous. Specialized copies cost code space, so a useful
-experiment should measure both the work saved and the code added. Start with
-one small numeric function and inspect the result before building a general
-specializer.
+这里大有做实验的余地。要把可执行文件弄得硕大无比，余地也不小。每多一个特化版本，就得多占一份代码空间。所以，要让实验结果有用，就得既量一量省了多少计算，又量一量多了多少代码。先挑一个小小的数值函数做特化，看看结果，再动手写通用的特化器。
 
-### Optimization and Debugging
+### 优化与调试 {#optimization-and-debugging}
 
-Inlining can expose a constant, a constructor, or a dictionary method that the
-next pass can simplify. It can also duplicate work. The traces and machine-step
-counts from Chapter 23 give us a way to investigate that tradeoff. An optimization
-should earn its place by helping programs we can actually run.
+内联可以让下一个编译阶段看见常量、构造器或字典里的方法，从而有机会进一步简化代码。内联也可能让同一段计算重复执行。借助第 23 章的执行轨迹和机器步数统计，我们可以研究该如何权衡这两种结果。一项优化得对我们实际能运行的程序有所帮助，才值得留在编译器里。
 
-A source debugger would be another rewarding project. Imagine stepping through
-Fun code while the native executable runs underneath. DWARF can connect machine
-instructions to source locations, but we'd also need to describe scopes and
-variable locations. Start without optimization. Explaining where a variable
-went after the optimizer removed it is a problem we can enjoy later.
+写一个源码调试器也是个很值得做的项目。想象一下，你单步执行的是 Fun 代码，底下运行的却是本机可执行文件。DWARF 能把机器指令和源码位置对应起来，不过我们还得描述作用域和变量的存放位置。一开始先别开优化。等优化器把变量消掉了，调试器该怎么向你解释它去了哪儿？这个问题可以留到以后慢慢享受。
 
-## Pick a Starting Point
+## 选个起点 {#pick-a-starting-point}
 
-You don't have to rebuild the whole compiler to try one of these ideas. Each
-has a natural place to begin.
+不管想试试上面的哪个点子，你都不必把整个编译器重写一遍。每个方向都有个顺理成章的起点。
 
-| Direction        | Where to Begin                                       |
+| 方向 | 从哪里入手 |
 | :--------------- | :--------------------------------------------------- |
-| Delay            | Core evaluation and closure entry                    |
-| Modules          | Renamed identities and compilation-unit metadata     |
-| Rows or effects  | Types, constraints, and elaboration                  |
-| Class extensions | Instance checking and constraint solving             |
-| Unknown-call TCO | Flat calls, slow entries, and runtime apply          |
-| Specialization   | Type evidence before erasure and calling conventions |
-| Debugging        | Source spans through Flat and LLVM emission          |
+| 延迟计算 | Core 求值与闭包入口 |
+| 模块 | Renamer 分配的标识与编译单元的元数据 |
+| 行或效应 | 类型、约束与 elaboration |
+| 扩展 type class | 实例检查与约束求解 |
+| 目标未知时的尾调用优化 | Flat 中的调用、慢速入口与运行时的应用操作 |
+| 特化 | 擦除前的类型证据与调用约定 |
+| 调试 | 如何在 Flat 和生成 LLVM 代码的过程中一路保留源码区间 |
 
-The [IR Reference](appendix-c-ir.md) and [Runtime ABI](appendix-d-runtime.md)
-are there when you need to look up the details.
+需要查阅细节时，可以翻看 [IR 参考手册](appendix-c-ir.md)和[运行时 ABI](appendix-d-runtime.md)。
 
-Congratulations on making it through! Building a compiler brings together a
-remarkable range of ideas, and you've followed them from source text all the
-way to a running program. I hope some of the machinery that once looked
-intimidating now looks like something you could sit down and build.
+恭喜你一路走到了这里！写一个编译器要用到的想法之多、涉及的领域之广，着实令人惊叹。从源码文本到运行起来的程序，你已经一路看过了这些想法是怎么用上的。希望如今再看那些一度让你望而生畏的机制，至少有那么几个，你会觉得自己也能坐下来把它们写出来。
 
-Functional programming has advanced a great deal since Haskell 2010, and we've
-only scratched the surface. There are beautiful ideas left to discover in its
-languages, type systems, and implementations. Pick one that makes you curious
-and try it. This is only the beginning of your compiler journey.
+自 Haskell 2010 以来，函数式编程已经有了长足的进展，而我们接触到的还只是皮毛。函数式编程语言、类型系统及其实现里，还有许多精妙的想法等着你去发现。挑一个让你好奇的，动手试试吧。你的编译器之旅才刚刚开始。

@@ -28,12 +28,12 @@ def render(bibliography):
     def source_link(match):
         url = html.unescape(match.group(1))
         parsed = urlsplit(url)
-        label = "DOI: " + parsed.path.lstrip('/') if parsed.hostname == "doi.org" else "Online"
+        label = "DOI: " + parsed.path.lstrip('/') if parsed.hostname == "doi.org" else "在线阅读"
         return (f'<a class="bib-source" href="{html.escape(url, quote=True)}" '
                 f'title="{html.escape(url, quote=True)}">{html.escape(label)}</a>')
 
     content = re.sub(r'<a\s+href="([^"]+)"[^>]*>.*?</a>', source_link, content, flags=re.S)
-    return '# Bibliography\n\n' + content
+    return '# 参考文献 {#bibliography}\n\n' + content
 
 
 def main():
@@ -59,7 +59,20 @@ def main():
         for key in re.findall(r'bibliography\.html#([A-Za-z0-9_-]+)', chapter["content"]):
             if key not in targets:
                 raise RuntimeError(f"missing bibliography target: {key}")
+    references[0]["name"] = "参考文献"
     references[0]["content"] = content
+    attribution = """
+<footer>
+<a href="https://sdiehl.github.io/write-you-a-haskell/">Write You a Haskell</a> ·
+Stephen Diehl 著 · 简体中文版。译自
+<a href="https://github.com/sdiehl/write-you-a-haskell/tree/51b8b27d8869f4e9ffe2638eadd2527576faa3e1">英文版 51b8b27</a>，
+翻译了正文、图表和附录，调整了中文排版。正文与原图及其译文遵循
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，
+代码遵循 <a href="https://github.com/sdiehl/write-you-a-haskell/blob/51b8b27/LICENSE">MIT 许可</a>。
+</footer>
+"""
+    for chapter in chapters:
+        chapter["content"] += "\n\n" + attribution
     json.dump(book, sys.stdout)
 
 

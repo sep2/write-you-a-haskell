@@ -1,7 +1,7 @@
 [book]
-title = "Write You a Haskell"
+title = "Write You a Haskell · 简体中文版"
 authors = ["Stephen Diehl"]
-language = "en"
+language = "zh-CN"
 src = "src"
 
 [build]
@@ -19,6 +19,7 @@ command = "python3 ../scripts/rust-dedent.py"
 after = ["include-rs", "links"]
 
 [preprocessor.katex]
+no-css = true
 renderers = ["html"]
 
 [preprocessor.bib]
@@ -34,9 +35,8 @@ after = ["bib"]
 renderers = ["html"]
 
 [output.html]
-additional-js = ["theme/fun-highlight.js"]
+additional-js = ["theme/fun-highlight.js", "theme/zh-CN.js"]
 additional-css = ["theme/book.css"]
-git-repository-url = "https://github.com/sdiehl/write-you-a-haskell"
-edit-url-template = "https://github.com/sdiehl/write-you-a-haskell/edit/main/book/{path}"
+git-repository-url = "https://github.com/sep2/write-you-a-haskell"
 
 [output.markdown]

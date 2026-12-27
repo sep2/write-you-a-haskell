@@ -11,9 +11,9 @@ end
 function Header(h)
   if h.level ~= 1 then return nil end
   local text = pandoc.utils.stringify(h.content)
-  local n, title = text:match('^Chapter (%d+): (.*)$')
+  local n, title = text:match('^第 (%d+) 章　(.*)$')
   if not n then
-    local letter, appendix_title = text:match('^Appendix ([A-Z]): (.*)$')
+    local letter, appendix_title = text:match('^附录 ([A-Z])　(.*)$')
     if not letter then return nil end
     local body = pandoc.write(pandoc.Pandoc({pandoc.Plain({pandoc.Str(appendix_title)})}), 'typst')
     return pandoc.RawBlock('typst', '#appendix(' .. (string.byte(letter) - string.byte('A') + 1) .. ', [' .. body .. '], "' .. h.identifier .. '")')

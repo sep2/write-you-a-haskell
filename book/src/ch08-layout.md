@@ -1,12 +1,12 @@
-# Chapter 8: Layout and the Extended Parser
+# 第 8 章　布局规则与语法分析器的扩展 {#chapter-8-layout-and-the-extended-parser}
 
-> **New files**
+> **新增文件**
 >
 > - `src/layout.rs`
 > - `src/fixity.rs`
 > - `src/format.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/parse.rs`
 > - `src/typecheck.rs`
@@ -17,23 +17,15 @@
 > - `src/main.rs`
 > - `src/types.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-The braces were useful while we were getting started. By now they're mostly
-making us type punctuation for structure we can already see in the indentation.
-Let's make Fun a little nicer to write.
+刚起步时，花括号帮了我们不少忙。可到了现在，代码的结构从缩进就看得一清二楚，花括号多半只是让我们多敲几个标点。我们来让 Fun 写起来更顺手些吧。
 
-We'll add layout, local helpers with `where`, type signatures, and user-defined
-operators. Much of this can happen before evaluation. Indentation becomes
-punctuation, sections become lambdas, and operator chains acquire their grouping
-once we know the declared fixities. It's a satisfying compiler trick. We can
-make the source language more expressive while keeping its evaluator small.
+我们要给 Fun 加上布局规则，让大家能用 `where` 定义局部辅助函数，还要支持类型签名和用户自定义的运算符。大部分工作在求值之前就能做完。我们把缩进转换成标点，把 operator section 转换成 lambda 表达式。等知道了各个运算符声明的优先级和结合性，就能确定运算符链该怎么分组。写编译器时，能用上这么一招，实在令人愉快。源码能表达的东西更多了，求值器却依然小巧。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-Braces and semicolons become optional when indentation supplies their boundaries.
-A `where` block belongs to its equation. The equation's parameters remain visible
-inside it. Several local declarations may share a `let` block.
+只要从缩进就能看出块从哪里开始、到哪里结束，块里的各项又在哪里分隔，花括号和分号就可以省略。`where` 块属于前面紧挨着它的那条等式，等式的形参在块内仍然可见。一个 `let` 块里可以放好几条局部声明。
 
 ```fun
 addTwo x = x + y
@@ -43,9 +35,7 @@ addTwo x = x + y
 main = let result = addTwo 40 in result
 ```
 
-Signatures can appear before or after their binding within the same block. Type
-variables are implicitly quantified. A signature may specialize an inferred type,
-but it cannot make the implementation more polymorphic than it is.
+在同一个块里，类型签名既可以写在对应的绑定之前，也可以写在绑定之后。签名中的类型变量都隐含着全称量词。签名可以把推断出的类型限定得更具体，却不能让实现具有它本来没有的多态性。
 
 ```fun
 id :: a -> a
@@ -54,9 +44,7 @@ id x = x
 main = let { n :: Int; n = id 42; } in n
 ```
 
-Operators may be defined in prefix or infix form. Their fixities apply throughout
-the file, even before the fixity declaration. An undeclared operator associates
-to the left at precedence 9. Named functions become operators inside backticks.
+定义运算符时，既可以用前缀形式，也可以用中缀形式。运算符的优先级和结合性在整个文件中都有效，连声明之前的部分也不例外。没有声明优先级和结合性的运算符默认为左结合，优先级为 9。把函数名放在一对反引号里，就能把这个函数当作运算符来用。
 
 ```fun
 infixr 5 %%
@@ -66,23 +54,15 @@ a %% b = a * 10 + b
 main = 1 %% 2 %% 3
 ```
 
-This program prints `33` because it means `1 %% (2 %% 3)`. Sections supply one argument.
-`(40 +)` and `(+ 2)` are functions. `(- 2)` instead means negation. Unary minus
-has precedence 6, so `-2 * 3 + 4` means `(-(2 * 3)) + 4`. Write parentheses around
-negation used after an operator of precedence 6 or greater.
+这个程序打印 `33`，因为上面的表达式相当于 `1 %% (2 %% 3)`。在 operator section 里，我们只给运算符提供一个实参。`(40 +)` 和 `(+ 2)` 都是函数。`(- 2)` 却表示取负。一元负号的优先级为 6，所以 `-2 * 3 + 4` 相当于 `(-(2 * 3)) + 4`。如果取负表达式紧跟在优先级大于或等于 6 的运算符后面，就要把取负表达式用括号括起来。
 
-## Theory
+## 原理 {#theory}
 
-Layout is easier to understand once we stop treating whitespace as mysterious.
-We're going to translate indentation into the braces and semicolons our parser
-already knows. The Haskell Report describes this translation [@haskell2010].
-Let's do it by hand before looking at the adapter.
+只要不再把空白字符看得那么神秘，布局规则就好理解了。我们要把缩进转换成语法分析器已经认识的花括号和分号。Haskell 语言报告描述了这一转换 [@haskell2010]。先别急着看适配器，我们来手动转换一次。
 
-### See the Invisible Delimiters
+### 看看那些看不见的分隔符 {#see-the-invisible-delimiters}
 
-Think of indentation as a shorthand for punctuation. The first declaration in a
-block sets its left margin. Another declaration at that margin begins a new
-item. Moving back to an enclosing margin finishes the block.
+不妨把缩进看成标点的简写。块里的第一条声明定下了这个块的左边界。另一条声明如果也从这一列开始，就另起一项。缩进退回到某个外层块的左边界时，当前块就结束了。
 
 ```fun
 scale x = result
@@ -93,8 +73,7 @@ scale x = result
 main = let n = 7 in scale n
 ```
 
-Before parsing, layout makes the omitted punctuation explicit. Here every brace
-and semicolon was inserted by the layout pass:
+在语法分析之前，布局处理这一步会把省略的标点补出来。下面的花括号和分号全是这一步插入的：
 
 ```fun
 { scale x = result
@@ -105,14 +84,9 @@ and semicolon was inserted by the layout pass:
 }
 ```
 
-The file gets an outer pair of braces. `doubled` establishes the `where` block's
-indentation, and `result` at the same column gets a separator before it. `main`
-is farther left, so layout closes the `where` block and separates the next
-top-level declaration. The same-line `in` closes the `let` block even though
-there was no dedent. The final brace closes the file at end of input. Writing
-the braces yourself produces the same grouping.
+整个文件最外面加上了一对花括号。`doubled` 定下了 `where` 块的缩进，`result` 也从同一列开始，所以要在它前面插入一个分隔符。`main` 的起始位置更靠左，于是布局规则先结束 `where` 块，再插入分隔符，隔开下一条顶层声明。虽然缩进没有回退，同一行上的 `in` 还是结束了 `let` 块。读到输入末尾时，最后一个右花括号为整个文件收尾。自己写上花括号，得到的分组也一样。
 
-The later pattern and IO chapters use the same mechanism after `of` and `do`:
+后面讲模式和 IO 的章节里，`of` 和 `do` 后面也用这套规则：
 
 ```fun
 main = do
@@ -122,7 +96,7 @@ main = do
   putStrLn "done"
 ```
 
-We can make those delimiters explicit too:
+这里的分隔符也可以显式写出来：
 
 ```fun
 { main = do
@@ -135,104 +109,59 @@ We can make those delimiters explicit too:
 }
 ```
 
-The dedent before the last action closes only the `of` block. That action is
-still inside `do`. These constructs arrive later, but the rule for translating
-their indentation is already the same. Use `--dump=layout` to see the actual
-tokens, including the spans that distinguish inserted punctuation from source
-characters.
+写到最后一个动作时，缩进往回退了一层，结束的只是 `of` 块。这个动作仍在 `do` 块里。虽然后面才会介绍这些语法结构，但把缩进转换成标点的规则和现在的一样。用 `--dump=layout` 可以看到实际的 token 及其源码区间。根据这些区间，就能分辨哪些标点是插入的，哪些原本就写在源码里。
 
-Fixity resolution compares adjacent operators before constructing applications.
-A greater precedence binds first. Equal precedences require compatible
-associativities. Two left-associative operators reduce from the left, and two
-right-associative operators from the right. Non-associative operators and mixed
-associativities at the same precedence require parentheses [@haskell2010].
+根据优先级和结合性确定分组时，我们先比较相邻的运算符，再构造应用。优先级高的先结合。优先级相同时，两个运算符的结合性必须相容。两个都左结合，就从左往右归约；两个都右结合，就从右往左归约。要是其中一个运算符不可结合，或是两者的结合方向不同，就必须加括号 [@haskell2010]。
 
-A signature makes a promise. If we write `a -> a`, we mean the function works
-for any `a` its caller chooses. The checker mustn't make that promise true by
-quietly choosing `a = Int`.
+写下类型签名，就等于许下一个承诺。写 `a -> a`，就是在说，不管调用者为 `a` 选什么类型，这个函数都能用。类型检查器可不能为了兑现这个承诺，偷偷替调用者选定 `a = Int`。
 
-Compare `id x = x` with `inc x = x + 1`. We can promise `Int -> Int` for
-either function. If we promise `a -> a`, only identity qualifies. Were we to
-check `inc` by solving that promised `a` as `Int`, we'd accept a function
-that cannot handle the boolean its caller is allowed to supply. We need a
-variable that stands for the caller's choice and refuses to become `Int`.
+比较一下 `id x = x` 和 `inc x = x + 1`。对这两个函数，我们都可以承诺 `Int -> Int`。要是承诺 `a -> a`，就只有恒等函数符合要求了。假如检查 `inc` 时，我们把签名中的 `a` 解成了 `Int`，那就会让这个函数通过检查。可按照签名，调用者明明可以传给它一个布尔值，它却处理不了。我们需要一个变量，既能代表调用者的选择，又不肯变成 `Int`。
 
-We enforce this by replacing the signature's quantified variables with rigid
-identities, called _skolems_. Inference variables can be solved, but a skolem
-stands for an arbitrary type and must stay arbitrary. We instantiate the inferred
-scheme with fresh flexible variables and try to unify it with the rigid signature.
-We also check that no skolem escapes into the surrounding scope. Together these
-checks tell us whether the inferred type supports the promise
-[@damas1982; @pierce2002].
+为此，我们把签名中每个被量化的类型变量都换成一个常量，称为 *Skolem 常量*。每个常量的标识是固定的，不能像推断变量那样对它求解。Skolem 常量代表任意类型，在检查过程中必须始终保持这种任意性。我们用新鲜的柔性变量实例化推断出的 type scheme，再尝试将所得类型与刚性化后的签名合一。我们还要检查有没有 Skolem 常量逃逸到外层作用域。这两项检查合起来，就能告诉我们推断出的类型能否兑现签名的承诺 [@damas1982; @pierce2002]。
 
-## Implementation
+## 实现 {#implementation}
 
-### Layout and trivia
+### 布局规则与注释等附带信息 {#layout-and-trivia}
 
-The logos lexer emits comment tokens with their original text. `TriviaLexer`
-records them in a side table and exposes only semantic tokens. `LayoutLexer`
-then performs indentation insertion. The adapter groups explicit braces and
-parentheses, recursively handling layout inside them, so a parenthesized `let`
-still gets its own block.
+logos 词法分析器产生的注释 token 保留了注释原文。`TriviaLexer` 把这些 token 记在一张单独的表里，只把有语义的 token 交给下一步。接着，`LayoutLexer` 根据缩进插入标点。每遇到一对显式写出的花括号或圆括号，适配器就把括号里的内容归为一组，递归处理组内的布局。所以，即使 `let` 写在圆括号里，也仍然有自己的块。
 
 ```rust
 {{#include ../../crates/ch08_layout/src/layout.rs:layout}}
 ```
 
-The library does not expose a `let`/`in` closure operation. The adapter tracks which
-virtual frames have already closed at `in`, suppressing their later separators
-and closing braces. It also handles empty blocks and redundant virtual separators
-beside explicit semicolons. Tokens keep their original byte offsets. Inserted
-punctuation has zero-width spans.
+这个库没有提供在遇到 `in` 时结束 `let` 块的操作。适配器会记下哪些虚拟栈帧已经在遇到 `in` 时关闭。此后，如果库又为这些栈帧生成了分隔符或右花括号，适配器就会略去这些标点。适配器还会处理空块，以及显式分号旁边多余的虚拟分隔符。原有 token 的字节偏移量保持不变。插入的标点所占的源码区间宽度为零。
 
-`of` and `do` participate in lexical layout tests now. Their language constructs
-still wait for Chapters 11 and 15, respectively. The compiler does not accept
-those expressions prematurely.
+现在，词法层面的布局测试已经涵盖了 `of` 和 `do`。不过，对应的语法结构还得分别等到第 11 章和第 15 章才会引入。编译器可不会提前接受这些表达式。
 
-### Operator chains
+### 运算符链 {#operator-chains}
 
-The grammar retains a first operand followed by operator/operand pairs. Parentheses
-remain explicit until the resolver has established their boundary. A stack resolves
-these chains. A distinguished unary entry gives negation its precedence.
+我们的文法保留了运算符链原来的样子：开头是一个操作数，后面每个运算符都跟着一个操作数。圆括号也显式保留下来，直到我们确定了它们划出的分组边界。我们用栈来确定运算符链的分组，其中有一种栈项专门表示一元运算，用来处理取负运算的优先级。
 
 ```rust
 {{#include ../../crates/ch08_layout/src/fixity.rs:chain}}
 ```
 
-Sections become lambdas with generated names that source identifiers cannot spell.
-The current primitive operators remain direct arithmetic nodes when unshadowed.
-User operators become ordinary curried applications. Core therefore needs no new
-expression forms.
+operator section 会转换成 lambda 表达式。转换时生成的名字不可能是源码中的合法标识符。只要没有被同名绑定遮蔽，现有的原语运算符就仍然直接用算术运算节点表示。用户定义的运算符则转换成普通的柯里化函数应用。因此，Core 不需要添加任何新的表达式形式。
 
-### Checking signatures
+### 检查类型签名 {#checking-signatures}
 
-Declarations are collected before signatures are attached to bindings. The checker
-first infers and generalizes a binding, then tests its signature in a trial store.
-A successful check specializes the live scheme used by subsequent occurrences.
-Recursive calls remain monomorphic during inference. Signature-guided polymorphic
-recursion arrives with the later signature checker.
+我们先收集声明，再把签名附到相应的绑定上。类型检查器先推断绑定的类型并做泛化，再在临时存储区中检查签名。检查通过后，检查器就会特化后续引用该绑定时所用的 type scheme。在推断过程中，递归调用仍然是单态的。等后面引入新的签名检查器，我们才能借助类型签名支持多态递归。
 
 ```rust
 {{#include ../../crates/ch08_layout/src/typecheck.rs:signature}}
 ```
 
-### Formatting
+### 格式化 {#formatting}
 
-The formatter uses marginalia's document algebra and attached comment map. Its
-canonical output uses explicit blocks and keeps source parentheses. Comments move
-to separate leading lines at token boundaries, preserving their text and order.
-This avoids inserting punctuation inside a line comment.
+格式化器用的是 marginalia 的文档代数和一张记录注释归属的映射表。格式化器输出的规范格式显式标明了块的边界，也保留了源码中的圆括号。格式化器以 token 的边界为准，把注释移到相应 token 之前，让注释单独占行。注释的文字和顺序都不变。这样就不会把标点插进行注释里。
 
 ```rust
 {{#include ../../crates/ch08_layout/src/format.rs:format}}
 ```
 
-The tests compare parsed trees after removing spans, rather than merely comparing
-results of evaluation. Every syntactically valid corpus program must round-trip,
-and formatting the output again must produce exactly the same bytes. Dedicated
-cases retain nested block comments and comments beside `where`.
+测试比较的是去掉源码区间后的语法树，而不只是求值结果。测试集里每个语法正确的程序，经过解析、格式化、再解析，得到的语法树都必须与原来相同。把格式化的结果再格式化一次，输出还必须逐字节完全一致。我们还专门写了测试用例，检查嵌套的块注释和 `where` 旁边的注释是否都保留了下来。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch08_layout
@@ -246,32 +175,18 @@ $ cargo run -q -- fmt example.fun
 $ cargo run -q -- fmt example.fun --check
 ```
 
-The three dumps make a useful little tour. `--dump=layout` reveals the inserted
-punctuation, `--dump=parse` shows operator chains before grouping, and
-`--dump=fixity` shows the chosen grouping. Try changing only the indentation or
-a fixity declaration and watch which stage first changes.
+依次查看下面三种输出，就能看到这几个阶段分别做了什么。`--dump=layout` 让我们看到插入的标点，`--dump=parse` 显示尚未分组的运算符链，`--dump=fixity` 则显示最终选定的分组。试着只改缩进，或是只改一条声明中运算符的优先级或结合性，看看最先发生变化的是哪个阶段的输出。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Introductory.** predict the grouping of three operators with distinct fixities,
-   then compare the fixity dump with your answer.
-2. **Intermediate.** Explain why `(1 + 2 *)` is rejected and repair it with parentheses.
-3. **Intermediate.** Add a formatter test with nested comments between an operator
-   and its operand. Check both tree equality and comment retention.
-4. **Advanced.** Construct a local signature whose skolem would escape through a
-   captured lambda parameter. Trace the trial-store check that rejects it.
-5. **Advanced.** Compare the restricted `in` rule with the Report's general
-   `parse-error(t)` rule. Identify syntax for which the latter would do more work.
+1. **入门** 选三个运算符，让它们的优先级和结合性有三种不同的组合。先预测它们会怎样分组，再把你的答案与编译器确定分组时的输出作比较。
+2. **进阶** 解释为什么编译器不接受 `(1 + 2 *)`，再加上括号把它改对。
+3. **进阶** 给格式化器加一个测试用例，在运算符和它的操作数之间插入嵌套注释。既要检查语法树是否相同，也要检查注释是否保留了下来。
+4. **挑战** 构造一个局部类型签名，使得如果接受这个签名，其中的 Skolem 常量就会通过局部绑定捕获的外层 lambda 形参逃逸。跟踪检查器在临时存储区中检查签名的过程，看看它是怎么拒绝这个签名的。
+5. **挑战** 比较我们只针对 `in` 的规则和 Haskell 语言报告中更一般的 `parse-error(t)` 规则。找出后者会比前者多做些处理的语法结构。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Haskell 2010 Language Report** [@haskell2010], sections 2.7, 10.3 and 10.6.
-  These sections define the layout and fixity rules we use, which turn
-  indentation into braces and semicolons and regroup flat operator chains by
-  precedence.
-- **Types and Programming Languages** [@pierce2002], section 22.2. This section
-  provides background on the two readings of a type variable, which correspond
-  to the flexible variables we solve and the rigid ones a signature introduces.
-- **Principal Type-Schemes for Functional Programs** [@damas1982]. This paper
-  devised the formulation and theory of principal type schemes, which let us
-  check a signature by comparing it with the inferred scheme.
+- **Haskell 2010 Language Report** [@haskell2010]，第 2.7、10.3 和 10.6 节。这几节定义了我们用到的布局规则以及运算符优先级和结合性规则。前者把缩进转换成花括号和分号，后者按优先级给原本平铺的运算符链重新分组。
+- **Types and Programming Languages** [@pierce2002]，第 22.2 节。这一节介绍了理解类型变量的两种方式，分别对应我们要求解的柔性变量和签名引入的刚性变量。
+- **Principal Type-Schemes for Functional Programs** [@damas1982]。这篇论文给出了主 type scheme 的形式化表述，阐述了相关理论。有了主 type scheme，我们就可以通过比较签名和推断出的 type scheme 来检查签名。

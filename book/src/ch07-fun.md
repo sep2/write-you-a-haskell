@@ -1,6 +1,6 @@
-# Chapter 7: Design of Fun
+# 第 7 章　Fun 的设计 {#chapter-7-design-of-fun}
 
-> **New files**
+> **新增文件**
 >
 > - `src/session.rs`
 > - `src/core.rs`
@@ -11,7 +11,7 @@
 > - `src/parse.rs`
 > - `src/source.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/eval.rs`
 > - `src/ast.rs`
@@ -21,26 +21,15 @@
 > - `src/names.rs`
 > - `src/types.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-We've built a parser, explored how functions run, and taught a compiler to
-infer types. Now we can bring those pieces together. From this chapter onward
-we'll be building Fun, the language we'll eventually compile to native code.
-Each chapter keeps a runnable snapshot, so you can always return to a simpler
-version when you want to see where an idea began.
+我们已经写好了语法分析器，探究过函数是怎么运行的，也教会了编译器推断类型。现在可以把这些成果合在一起了。从这一章起，我们要着手实现 Fun，最终把用这门语言写的程序编译成本机代码。每一章都保留了一个可以运行的版本。想看看某个想法最初是怎么来的，随时都可以回到早先更简单的版本。
 
-Some of the work here is the ordinary engineering that makes the interesting
-parts pleasant to build. When the type checker finds a mistake, it needs to
-point back to the source. When one pass fails, the next shouldn't try to make
-sense of its unfinished output. We'll give names, source locations, and errors
-a shared home, then connect our passes into a compiler we can keep extending.
+这一章有些工作很平常，不过做好了这些工程上的准备，接下来做那些有趣的事就顺手多了。类型检查器发现错误时，得能指出错在源码的什么地方。如果一个编译阶段失败了，下一个阶段就不该再试着解读上一个阶段尚未完成的输出。我们会把名字、源码位置和错误放在一起管理，再把各个阶段串起来，搭成一个可以不断扩展的编译器。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-A program is an explicit brace block containing declarations. Semicolons separate
-declarations. A trailing semicolon is optional. Each declaration may refer to
-itself and to earlier declarations. Forward references and mutual recursion wait
-until Chapter 9.
+程序由一个声明块组成，必须显式写出两边的花括号。声明之间用分号隔开，最后一个分号可写可不写。每条声明都可以引用自身，也可以引用前面的声明。前向引用和相互递归要等到第 9 章才会支持。
 
 ```fun
 {
@@ -50,133 +39,75 @@ until Chapter 9.
 }
 ```
 
-Local `let` uses braces too, with one binding in this snapshot. Recursive bindings
-need no `rec` keyword. A self-reference identifies recursion, and the right-hand
-side must be a lambda. `let { x = x; } in x` is rejected with `E0120`.
+局部 `let` 也用花括号，这一版里只能写一个绑定。递归绑定不需要 `rec` 关键字。绑定只要引用了自身，就是递归绑定，右侧必须是 lambda 表达式。编译器会拒绝 `let { x = x; } in x`，报错 `E0120`。
 
-`Char` contains a Unicode scalar value, and `String` is a primitive UTF-8 string.
-Strings concatenate with the monomorphic `++` operator. Integers accept hexadecimal
-notation and underscores. Both line comments and nested block comments are
-supported.
+`Char` 存放一个 Unicode 标量值，`String` 是内置的 UTF-8 字符串类型。拼接字符串用的是单型运算符 `++`。整数字面量可以用十六进制表示，也可以包含下划线。注释既可以写成行注释，也可以写成允许嵌套的块注释。
 
 ```fun
 { {- outer {- nested -} -} main = "Hello, " ++ "λ\n"; }
 ```
 
-`run` still prints the value of `main`, including quotes and escapes for strings.
-It does not yet execute `IO`. Integer `div` and `mod` are curried built-in
-functions with floor semantics. For example, `div 7 (-3)` is `-3`, and `mod 7 (-3)` is `-2`.
-The old calculator's truncating division fixture changes accordingly.
+`run` 仍然只打印 `main` 的值，打印字符串时会带上引号和转义符。它还不能执行 `IO`。做整数运算的 `div` 和 `mod` 是经过柯里化的内置函数，商向下取整，余数也按这个商计算。例如，`div 7 (-3)` 的结果是 `-3`，`mod 7 (-3)` 的结果是 `-2`。原先计算器里有一条测试用例，假定商向零取整，现在也得跟着改。
 
-## Theory
+## 原理 {#theory}
 
-A source program and an executable intermediate language serve different
-purposes. The source tree keeps spelling, syntax, and source spans. Core keeps
-only the operations needed for evaluation. Elaborating one into the other makes
-language conveniences explicit. Later we add types to Core so that a separate
-checker can validate each transformation [@pierce2002].
+源程序和可执行的中间语言各有各的用途。源码语法树保留名字的原有拼写、语法形式和源码区间，Core 则只保留求值所需的操作。把源码语法树转换成 Core 的这一步叫作 elaboration。源语言为方便我们编程而省去的细节，在这一步都要显式写出来。后面我们还会给 Core 加上类型，这样就能用一个独立的检查器验证每一次转换 [@pierce2002]。
 
-Strictness remains a semantic requirement. The function is evaluated before its
-argument, operator operands are evaluated left to right, and a conditional
-selects only one branch. Top-level values are initialized once, in declaration
-order in this snapshot, before the final value of `main` is selected. Even an
-unused failing initializer stops the program. Top-level function bodies wait
-until application.
+Fun 仍然采用严格求值。应用函数时，先对函数求值，再对实参求值；运算符的操作数从左到右依次求值；条件表达式只选一个分支求值。每个顶层值都只初始化一次。这一版按声明顺序逐一初始化，全部完成后才取出 `main` 的值作为最终结果。哪怕某个顶层值根本没人用，只要计算它时出了错，程序就会停下来。顶层函数的函数体则要等到函数应用时才求值。
 
-The current type system remains Hindley–Milner, using the level-based checker
-from Chapter 6 [@damas1982; @kiselyov2013]. The recursive-binding restriction
-avoids constructing a value before its own initialization has completed.
-Recursive functions instead refer to their own closure when entered. Ordinary
-name scopes still use spelling-based maps here. Unique binding identities become
-operational in Chapter 9.
+这一版的类型系统仍然是 Hindley–Milner，用的还是第 6 章那个基于层级的类型检查器 [@damas1982; @kiselyov2013]。我们限制递归绑定，是为了避免在构造一个值时就用到这个尚未初始化完毕的值。递归函数则要等到进入函数体时才会引用自己的闭包。管理普通名字的作用域时，我们仍然使用以名字的拼写为键的映射表。到了第 9 章，每个绑定的唯一标识才会真正派上用场。
 
-## Implementation
+## 实现 {#implementation}
 
-### Source and session state
+### 源码与会话状态 {#source-and-session-state}
 
-`source.rs` gives a file its own identity and stores a line-start table. Spans
-are half-open byte ranges, matching the lexer, while displayed columns count
-Unicode scalar values. The file identity prevents equal offsets in different
-files from being confused.
+`source.rs` 为每个文件分配一个独立的标识，并用一张表记录各行的起始位置。和词法分析器一样，这里也用左闭右开的字节区间表示源码区间；显示列号时，则按 Unicode 标量值计数。有了文件标识，不同文件里偏移量相同的位置就不会混淆了。
 
 ```rust
 {{#include ../../crates/ch07_fun/src/source.rs:source}}
 ```
 
-`names.rs` supplies a handwritten interner and fresh-name supply. Repeated
-spellings share a `Symbol`. Repeated calls to the supply produce distinct
-`Name` identities. These definitions establish the interface for the later
-renamer without changing lexical scoping prematurely.
+`names.rs` 提供了我们自己写的字符串驻留表和新名字生成器。拼写相同的名字共享一个 `Symbol`，而每次调用生成器得到的 `Name` 都有不同的标识。这样就为后面要写的 Renamer 定好了接口，又不必现在就改动词法作用域的实现。
 
-A session owns these facilities along with options and a diagnostic sink:
+这些设施都归编译会话所有。会话还持有编译选项和一个用来收集诊断信息的容器：
 
 ```rust
 {{#include ../../crates/ch07_fun/src/session.rs:session}}
 ```
 
-Each pass takes `&mut Session` and returns `Result<Output, Stop>`. A `Stop` carries
-no second copy of the diagnostics. The driver renders the accumulated structured
-errors and exits before calling the next pass. Lexing and duplicate-definition
-checks collect errors. Inference stops where a type error prevents a meaningful
-result.
+每个编译阶段都接受 `&mut Session`，返回 `Result<Output, Stop>`。`Stop` 本身不另带一份诊断信息。收到它时，编译器的驱动程序会把积累下来的结构化错误信息格式化输出，随即退出，不再调用下一个阶段。词法分析和重复定义检查都会收集多处错误。类型推断则不同：如果遇到的类型错误使推断无法得出有意义的结果，检查器就会停下来。
 
-`diagnostics/codes.rs` is the stable registry for errors and warnings, including
-codes reserved for upcoming features. A diagnostic has a severity, message,
-source labels, and notes. Ariadne renders it. The first two stderr lines remain
-the stable code and primary source location used by the corpus runner.
+`diagnostics/codes.rs` 统一登记错误和警告的固定编号，其中也包括为后续功能预留的编号。每条诊断信息都包含严重程度、消息、源码标注和附注，由 Ariadne 负责排版输出。标准错误输出的前两行仍固定为诊断编号和主要源码位置，供测试集运行器读取。
 
-### Surface checking and Core
+### 源语言检查与 Core {#surface-checking-and-core}
 
-`lexer.rs` uses logos, including callbacks for nested comments and literal
-escapes. Its reserved-word and operator tables also generate the HTML and PDF
-syntax definitions through `cargo xtask syntax`. The book build checks these
-outputs for drift.
+`lexer.rs` 使用 logos，并通过回调函数处理嵌套注释和字面量中的转义序列。运行 `cargo xtask syntax`，还可以根据词法分析器中的保留字表和运算符表生成 HTML 和 PDF 所用的语法定义。构建本书时，会检查这些生成的文件是否仍与表中的定义一致。
 
-`parser.lalrpop` builds spanned expressions and top-level bindings. Equation
-parameters become nested lambdas, and duplicate parameters are rejected. The
-checker processes declarations in source order. For a self-dependent binding,
-it introduces a provisional monotype while checking the lambda, unifies the
-result, then generalizes as in the previous chapter.
+`parser.lalrpop` 构造带有源码区间的表达式和顶层绑定。函数定义等式左侧的形参会转换成一层层嵌套的 lambda 表达式，形参重名则会报错。类型检查器按声明在源码中出现的顺序逐一检查。遇到引用自身的绑定时，检查器会先给它一个临时单型，用来检查右侧的 lambda 表达式，再把检查所得的类型与这个单型合一，最后像上一章那样做泛化。
 
-`elaborate.rs` lowers the checked tree into a separate Core representation:
+`elaborate.rs` 把检查过的语法树转换成一套独立的 Core 表示：
 
 ```rust
 {{#include ../../crates/ch07_fun/src/core.rs:core}}
 ```
 
-Operators become saturated primitive calls. Negation becomes subtraction from
-zero. The initial built-in environment provides curried wrappers for `div` and
-`mod`. `--no-prelude` removes those wrappers for isolated tests. The source
-Prelude arrives with datatypes. Source names beginning with `prim_` are rejected
-with `E0111` outside that future Prelude path.
+运算符转换成实参齐备的原语调用，取负则改写成用零减去操作数。初始的内置环境为 `div` 和 `mod` 提供了经过柯里化的包装函数。要做隔离测试，可以用 `--no-prelude` 去掉这两个包装函数。等到引入数据类型时，我们还会引入用 Fun 源码写的 Prelude。除了将来专供 Prelude 使用的那条路径，编译器都会拒绝源码中以 `prim_` 开头的名字，并报错 `E0111`。
 
-`--lint` currently checks Core scope, primitive saturation, and the recursive
-lambda invariant. It is structural lint, not a type checker. Chapter 10 will
-replace it with the full System F check. The golden harness enables it on every
-run.
+目前，`--lint` 会检查 Core 中的名字是否都在作用域内、原语调用是否饱和，以及递归绑定的右侧是否始终是 lambda 表达式。它只检查结构是否一致，不检查类型。第 10 章会用完整的 System F 类型检查取代它。每次运行黄金测试时，测试框架都会启用这项检查。
 
-### Reference evaluation
+### 作为参考实现的求值器 {#reference-evaluation}
 
-`eval.rs` interprets Core directly. A recursive closure stores its self name
-without creating a cyclic Rust environment. Application inserts that closure
-into its captured environment before the parameter:
+`eval.rs` 直接解释执行 Core。递归闭包记下自己的名字，这样就不用在 Rust 里构造一个带环的环境。应用递归函数时，求值器先复制闭包捕获的环境，在副本中把这个名字绑定到闭包本身，再把形参绑定到实参的值：
 
 ```rust
 {{#include ../../crates/ch07_fun/src/eval.rs:application}}
 ```
 
-The program runner initializes every top-level binding in order and retains
-those values in its environment. Integers normalize to 63 bits after arithmetic,
-and division checks zero before computing its floor quotient and matching
-remainder. Character and string printing share the source literal escape rules.
+程序运行器依次初始化每个顶层绑定，并把所得的值保存在环境中。每次算术运算后，整数结果都归一化到 63 位。做除法时，先检查除数是否为零，再计算向下取整的商和对应的余数。打印字符和字符串时，沿用源码中字面量的转义规则。
 
-This reference evaluator is a recursive tree walker on a 512 MiB thread stack.
-It has a fuel limit for experiments, but no constant-stack guarantee. The explicit
-machine from Chapter 5 returns as an ANF oracle in Chapter 18. Keeping Core's
-reference interpreter direct makes the forthcoming elaboration passes easier
-to inspect.
+这个参考求值器递归遍历语法树，运行它的线程有 512 MiB 的栈空间。为了方便做实验，求值器设有求值步数上限，但不保证栈空间的用量恒定。到了第 18 章，第 5 章那台显式状态机会再次登场，供我们比对 ANF 的求值结果。Core 的参考解释器写得直截了当，接下来几个 elaboration 阶段做了什么，也就更容易看清了。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch07_fun
@@ -193,23 +124,16 @@ main : a -> a
 fun> :quit
 ```
 
-Try the `tokens`, `parse`, `types`, and `core` dumps on the same small program.
-Each shows a different stage of the journey. You can use `dump --pass=...` or
-the common `--dump=...` option. The REPL evaluates individual expressions for
-now. Persistent definitions will arrive with the JIT.
+选一个小程序，分别查看 `tokens`、`parse`、`types` 和 `core` 的输出，看看这个程序在编译的各个阶段是什么样子。可以用 `dump --pass=...`，也可以用通用选项 `--dump=...`。目前，REPL 只能对单个表达式求值。等到有了 JIT，就能在多次输入之间保留定义了。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Easy.** Use `--dump=tokens` to compare a nested comment with the operator `-->`.
-2. **Medium.** Add an unused top-level initializer that divides by zero. Explain why `main` never produces a value.
-3. **Medium.** Inspect Core for a local recursive function and explain where the self reference becomes bound.
-4. **Hard.** Construct an invalid Core program that passes source parsing but could only be produced by a faulty compiler transformation. Extend a lint test to reject it.
+1. **入门** 用 `--dump=tokens` 看看词法分析器对嵌套注释和运算符 `-->` 的处理有什么不同。
+2. **进阶** 添加一个顶层绑定，用一个除以零的表达式来初始化它，但不要在程序中用到这个绑定。解释为什么程序不会给出 `main` 的值。
+3. **进阶** 查看局部递归函数对应的 Core，解释函数对自身的引用是在哪里绑定的。
+4. **挑战** 构造一个无效的 Core 程序：对应的源码能通过语法分析，但只有编译器在转换时出了错，才可能生成这样的 Core。扩充一项一致性检查测试，确保检查器能拒绝这个程序。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Haskell 2010 Language Report** [@haskell2010], chapters 2 and 3. These
-  chapters define the lexical structure and expressions that Fun adopts, which
-  later chapters extend with layout, patterns, and classes.
-- **Types and Programming Languages** [@pierce2002], section 11.3. This section
-  provides background on derived forms, which are surface constructs that
-  elaborate into a smaller core language the way Fun elaborates into Core.
+- **Haskell 2010 Language Report** [@haskell2010]，第 2 章和第 3 章。这两章定义了 Fun 所采用的词法结构和表达式。后面的章节还会在此基础上加入布局规则、模式和 type class。
+- **Types and Programming Languages** [@pierce2002]，第 11.3 节。这一节介绍了派生形式的来龙去脉。派生形式是源语言中的语法构造。通过 elaboration，我们可以把这些构造转换成一门更小的核心语言里的构造，就像我们把 Fun 转换成 Core 那样。

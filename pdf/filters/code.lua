@@ -16,12 +16,29 @@ function CodeBlock(block)
   return block
 end
 
--- Roadmap tables use stable column proportions and compact, ragged-right text.
 function Table(t)
-  if #t.colspecs ~= 3 or #t.head.rows == 0 then return nil end
+  -- Match mdBook's handling of escaped pipes inside inline code in tables.
+  t = t:walk({ Code = function(c)
+    c.text = c.text:gsub('\\|', '|')
+    return c
+  end })
+  if #t.head.rows == 0 then return t end
   local cells = t.head.rows[1].cells
-  if pandoc.utils.stringify(cells[1].contents) ~= 'No.' then return nil end
-  t.colspecs = {{pandoc.AlignRight, 0.09}, {pandoc.AlignLeft, 0.28}, {pandoc.AlignLeft, 0.63}}
+  if #cells == 2 and pandoc.utils.stringify(cells[1].contents) == '代码' then
+    local body = pandoc.write(pandoc.Pandoc({t}), 'typst')
+    return pandoc.RawBlock('typst', '#block(breakable: true)[\n#show figure: set block(breakable: true)\n#set table(inset: (x: 6pt, y: 3pt))\n' .. body .. '\n]')
+  end
+  if #cells == 4 and pandoc.utils.stringify(cells[2].contents) == 'ID' then
+    t.colspecs = {{pandoc.AlignLeft, 0.15}, {pandoc.AlignRight, 0.09},
+                  {pandoc.AlignLeft, 0.48}, {pandoc.AlignLeft, 0.28}}
+  end
+  -- Keep the short de Bruijn comparison on one page.
+  if #cells == 3 and pandoc.utils.stringify(cells[2].contents):match('索引') then
+    local body = pandoc.write(pandoc.Pandoc({t}), 'typst')
+    return pandoc.RawBlock('typst', '#block(breakable: false)[\n' .. body .. '\n]')
+  end
+  if #cells ~= 3 or pandoc.utils.stringify(cells[1].contents) ~= '章号' then return t end
+  t.colspecs = {{pandoc.AlignRight, 0.10}, {pandoc.AlignLeft, 0.28}, {pandoc.AlignLeft, 0.62}}
   local body = pandoc.write(pandoc.Pandoc({t}), 'typst')
   return pandoc.RawBlock('typst', '#block(breakable: true)[\n#show figure: set block(breakable: true)\n#set text(size: 9.2pt, hyphenate: false)\n#set par(justify: false, leading: 0.5em)\n' .. body .. '\n]')
 end

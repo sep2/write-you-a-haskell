@@ -1,126 +1,98 @@
-# Appendix D: Runtime ABI
+# 附录 D　运行时 ABI {#appendix-d-runtime-abi}
 
-This appendix describes the final native compiler and `fun-rt-24`. Supported
-hosts use 64-bit words and pointers: Apple Silicon macOS and x86-64/AArch64 Linux.
-The ABI is internal to this compiler edition. There is no user-written FFI.
+本附录介绍最终版的本机代码编译器和 `fun-rt-24`。支持的宿主平台有 Apple Silicon 上的 macOS，以及 x86-64 和 AArch64 上的 Linux。这些平台的机器字和指针都是 64 位。这里的 ABI 仅供本版编译器内部使用，不支持用户自行编写外部函数接口（FFI）。
 
-## Words and Objects
+## 机器字与对象 {#words-and-objects}
 
-Every source value crossing a call boundary is an LLVM `i64` and a Rust `u64`.
-A low bit of one denotes an immediate. A low bit of zero denotes an aligned
-object address, except for temporary zero placeholders during initialization.
+函数调用时，源语言的值无论用作实参还是返回值，在 LLVM 中都表示为 `i64`，在 Rust 中都表示为 `u64`。最低位为 1，表示这是立即值；最低位为 0，表示这是一个按要求对齐的对象的地址。唯一的例外是初始化期间临时用来占位的零值。
 
-| Value               | Encoding                                         |
+| 值 | 编码 |
 | :------------------ | :----------------------------------------------- |
-| `Int`               | `(n << 1) \| 1`, signed 63-bit two's complement  |
-| `Char`              | Unicode scalar shifted left one bit, low bit set |
-| Nullary constructor | `(tag << 1) \| 1`                                |
-| Heap value          | Address of its header, aligned to eight bytes    |
+| `Int` | `(n << 1) \| 1`，其中 n 用 63 位有符号补码表示 |
+| `Char` | Unicode 标量值左移一位，再将最低位设为 1 |
+| 零元构造器 | `(tag << 1) \| 1` |
+| 堆上的值 | 对象头的地址，按 8 字节对齐 |
 
-The expected type determines the interpretation. Thus `False`, `[]`, `Nothing`,
-and `()` may all have word value `1` without being interchangeable.
+一个机器字该怎么解读，取决于预期的类型。因此，`False`、`[]`、`Nothing` 和 `()` 的机器字值都可以是 `1`，却不能互换。
 
 ```text
 header:  [ payload size: 32 bits | constructor tag: 24 bits | kind: 8 bits ]
 object:  [ header ][ payload word 0 ][ payload word 1 ] ...
 ```
 
-Size counts payload words. Constructor tags are local to their data type and
-follow declaration order. Fixed Prelude tags are `False=0`, `True=1`, `[]=0`,
-`(:)=1`, `Nothing=0`, `Just=1`, `()=0`, and `LT=0`, `EQ=1`, `GT=2`.
+大小字段记录的是有效载荷占用的机器字数。构造器标签按声明顺序分配，只在各自所属的数据类型内有意义。Prelude 中固定的标签有 `False=0`、`True=1`，`[]=0`、`(:)=1`，`Nothing=0`、`Just=1`，`()=0`，以及 `LT=0`、`EQ=1`、`GT=2`。
 
-| Kind      | ID | Payload                                      | Traced fields         |
+| 对象类别 | ID | 有效载荷 | GC 追踪的字段 |
 | :-------- | -: | :------------------------------------------- | :-------------------- |
-| `CON`     |  0 | Constructor fields                           | All                   |
-| `CLOSURE` |  1 | Slow code address, raw arity, captures       | Captures              |
-| `PAP`     |  2 | Closure word, raw argument count, arguments  | Closure and arguments |
-| `DOUBLE`  |  3 | Binary64 bits                                | None                  |
-| `STRING`  |  4 | Raw byte length, UTF-8 bytes padded to words | None                  |
-| `FORWARD` |  5 | Destination address during collection        | Collector-only marker |
+| `CON` | 0 | 构造器的字段 | 全部字段 |
+| `CLOSURE` | 1 | 慢速入口的代码地址、未编码的元数、捕获的值 | 捕获的值 |
+| `PAP` | 2 | 表示闭包的机器字、未编码的实参数量、各个实参 | 闭包和实参 |
+| `DOUBLE` | 3 | binary64 格式的位模式 | 无 |
+| `STRING` | 4 | 未编码的字节数、填充到整数个机器字的 UTF-8 字节序列 | 无 |
+| `FORWARD` | 5 | 回收期间对象移到的新地址 | 仅供回收器使用的标记 |
 
-There is no heap allocation for a nullary constructor. Every movable object
-therefore has room for a forwarding address. Strings count bytes in storage and
-Unicode scalars in `length`-style primitives.
+零元构造器不在堆上分配空间。因此，每个可移动的对象都有足够的空间存放转发地址。存储字符串时，长度按字节数计算；`length` 这类原语则按 Unicode 标量值的个数计算长度。
 
-## Entries and Application
+## 入口点与函数应用 {#entries-and-application}
 
-| Entry                   | Convention and signature                                      |
+| 入口点 | 调用约定与签名 |
 | :---------------------- | :------------------------------------------------------------ |
-| Known function          | `tailcc i64 f(i64 env, i64 a1, ..., i64 an)`                  |
-| Slow adapter            | C: `u64 slow(u64 closure, const u64 *args)`                   |
-| General apply           | C: `u64 rt_apply(u64 closure, usize n, const u64 *args)`      |
-| Small apply             | C: `u64 rt_applyN(u64 closure, u64 a1, ..., u64 aN)`, N=1..4  |
-| PAP construction        | C: `u64 rt_make_pap(u64 closure, usize n, const u64 *args)`   |
-| Recursive capture patch | C: `void rt_closure_set(u64 closure, usize index, u64 value)` |
+| 已知函数 | `tailcc i64 f(i64 env, i64 a1, ..., i64 an)` |
+| 慢速适配器 | C：`u64 slow(u64 closure, const u64 *args)` |
+| 通用函数应用 | C：`u64 rt_apply(u64 closure, usize n, const u64 *args)` |
+| 少量实参的函数应用 | C：`u64 rt_applyN(u64 closure, u64 a1, ..., u64 aN)`，N=1..4 |
+| 构造 PAP | C：`u64 rt_make_pap(u64 closure, usize n, const u64 *args)` |
+| 回填递归闭包捕获的值 | C：`void rt_closure_set(u64 closure, usize index, u64 value)` |
 
-The slow adapter receives exactly the function's syntactic arity. The general
-apply routine flattens PAP arguments, invokes exact calls, or applies remaining
-arguments to a returned function. Only known tail calls have a guaranteed native
-tail transfer. Crossings between C and `tailcc` retain their ABI adapter frame.
+慢速适配器接收的实参数量必须恰好等于函数定义中写出的形参数量。通用函数应用例程会展开 PAP，把其中的实参与这次传入的实参合并成一个序列。实参数量恰好等于函数的元数时，就调用该函数；如果还有多余的实参，就把这次调用返回的函数应用于这些实参。只有在尾调用的目标已知时，编译器才保证在本机代码中用尾跳转实现这次调用。在 C 和 `tailcc` 两种调用约定之间切换时，ABI 适配器的栈帧会保留下来。
 
-All arguments are strict and already evaluated. Raw argument arrays must remain
-readable for the call. A collector may relocate their _values_, so persistent
-buffers belong to a root owner. A slow entry loads its arguments and establishes
-its generated root frame before any allocation.
+所有实参都严格求值，传入时已经算出了值。存放实参的原始数组在调用期间必须始终可读。回收器可能会重定位数组中的*值*，因此需要长期保留的缓冲区必须由负责管理根的对象持有。慢速入口必须在分配任何内存之前加载实参，并按编译器生成的代码建立根栈帧。
 
-## Allocation and Roots
+## 内存分配与根 {#allocation-and-roots}
 
-| Export                                    | Contract                                                     |
+| 导出函数 | 接口约定 |
 | :---------------------------------------- | :----------------------------------------------------------- |
-| `void rt_init()`                          | Initialize Boehm and register the calling runtime thread     |
-| `u64 *rt_alloc(usize words)`              | Reserve scanned storage, including header                    |
-| `u8 *rt_alloc_atomic(usize bytes)`        | Reserve pointer-free storage                                 |
-| `void rt_use_copying()`                   | Select the single-threaded moving heap before initialization |
-| `void rt_roots_push(u64 *slots, usize n)` | Register a writable, initialized generated root range        |
-| `void rt_roots_pop()`                     | Remove the current generated root range                      |
-| `void rt_global_root(u64 *slot)`          | Register a static global for the process lifetime            |
+| `void rt_init()` | 初始化 Boehm GC，并注册调用此函数的运行时线程 |
+| `u64 *rt_alloc(usize words)` | 预留 GC 会扫描的存储空间，大小包括对象头 |
+| `u8 *rt_alloc_atomic(usize bytes)` | 预留不含指针的存储空间 |
+| `void rt_use_copying()` | 在初始化之前选用单线程堆，堆中的对象可以移动 |
+| `void rt_roots_push(u64 *slots, usize n)` | 注册一段根区间。该区间由编译器生成的代码提供，必须可写且已初始化 |
+| `void rt_roots_pop()` | 移除编译器生成的代码所注册的当前根区间 |
+| `void rt_global_root(u64 *slot)` | 将静态全局变量注册为根，注册在进程的整个生命周期内有效 |
 
-Allocation can collect before returning. The caller initializes the entire new
-object before any further allocation. Native startup registers globals before
-installing functions or evaluating values. Static string objects are immutable
-and stationary. The Boehm backend also retains their address table.
+内存分配函数在返回之前可能会触发垃圾回收。调用方必须先把新对象完整地初始化，才能再次分配内存。本机程序启动时，先注册全局变量，再设置函数或对值求值。静态字符串对象不可变，位置也固定不动。Boehm GC 后端还会保留这些对象的地址表。
 
-Rust's `Roots` and `GlobalRoot` owners register stable buffers until drop.
-The moving collector updates their cells. Borrowed string slices and unrooted
-copies of pointer words must not survive an allocation. Primitive exports decode
-strings into owned Rust values before allocating their result.
+在 Rust 中，`Roots` 和 `GlobalRoot` 持有地址固定的缓冲区，并将其注册为根，直到自身被销毁时才注销。移动式回收器会更新缓冲区中各个槽位的内容。借用的字符串切片和未注册为根的指针机器字副本都不得跨越一次内存分配而继续存活。原语的导出函数会先把字符串解码成拥有自身数据的 Rust 值，再为结果分配内存。
 
-## Primitives, Errors, and Exit
+## 原语、错误与退出 {#primitives-errors-and-exit}
 
-Every `prim_*` operation has a C export named `rt_prim_*`. Each argument and the
-return value is a word, including a unit result. Integer and Double arithmetic
-may instead be emitted inline. Nontrivial operations share their safe Rust
-implementation with the interpreters.
+每个 `prim_*` 操作都有一个名为 `rt_prim_*` 的 C 导出函数。每个实参和返回值都占一个机器字，即使返回的是单元值也不例外。对于整数和 Double 的算术运算，编译器也可以直接生成内联代码。对于较复杂的操作，运行时和各个解释器共用同一份用安全 Rust 编写的实现。
 
-| Primitive family                      | Arguments                       | Result                   |
+| 原语族 | 实参 | 结果 |
 | :------------------------------------ | :------------------------------ | :----------------------- |
-| `intAdd/Sub/Mul/Quot/Rem/Div/Mod`     | Two Int words                   | Int word                 |
-| `intNeg`                              | Int                             | Int                      |
-| `intEq/Lt/Le`                         | Two Int words                   | Bool immediate           |
-| `dblAdd/Sub/Mul/Div/Pow`              | Two boxed Doubles               | Boxed Double             |
-| `dblNeg/Sqrt/Exp/Log/Sin/Cos`         | Boxed Double                    | Boxed Double             |
-| `dblEq/Lt/Le`                         | Two boxed Doubles               | Bool immediate           |
-| `intToDbl`, `dblFloor/Round/Truncate` | Source numeric value            | Converted numeric value  |
-| `chrOrd`, `chrChr`, `chrEq/Lt`        | Character/integer operands      | Integer/character/Bool   |
-| `strAppend/Length/Eq/Compare`         | One or two Strings              | String/Int/Bool/Int      |
-| `strUnpack`, `strPack`                | String or character list        | Character list or String |
-| `showInt/Double/Char/String`          | One value of the named type     | String                   |
-| `readInt`                             | String                          | `Maybe Int`              |
-| `putStr`, `getLine`                   | String or unit                  | Unit or String           |
-| `trace`                               | String message, arbitrary value | The same value           |
-| `error`, `exit`                       | String or Int                   | Does not return          |
+| `intAdd/Sub/Mul/Quot/Rem/Div/Mod` | 两个 Int 机器字 | Int 机器字 |
+| `intNeg` | Int | Int |
+| `intEq/Lt/Le` | 两个 Int 机器字 | Bool 立即值 |
+| `dblAdd/Sub/Mul/Div/Pow` | 两个装箱的 Double 值 | 装箱的 Double 值 |
+| `dblNeg/Sqrt/Exp/Log/Sin/Cos` | 装箱的 Double 值 | 装箱的 Double 值 |
+| `dblEq/Lt/Le` | 两个装箱的 Double 值 | Bool 立即值 |
+| `intToDbl`, `dblFloor/Round/Truncate` | 转换前的数值 | 转换后的数值 |
+| `chrOrd`, `chrChr`, `chrEq/Lt` | 字符或整数操作数 | 整数／字符／Bool |
+| `strAppend/Length/Eq/Compare` | 一个或两个 String 值 | String／Int／Bool／Int |
+| `strUnpack`, `strPack` | String 或字符列表 | 字符列表或 String |
+| `showInt/Double/Char/String` | 一个对应类型的值 | String |
+| `readInt` | String | `Maybe Int` |
+| `putStr`, `getLine` | String 或单元值 | 单元值或 String |
+| `trace` | 一条 String 消息、一个任意类型的值 | 原样返回该值 |
+| `error`, `exit` | String 或 Int | 不返回 |
 
-Integer results wrap modulo 2⁶³. Floating conversion saturates to the Int range,
-with NaN becoming zero. Zero division, invalid characters, EOF on `getLine`, and
-failed matches are runtime errors.
+整数运算的结果按模 2⁶³ 回绕。浮点数转换为 Int 时采用饱和转换，超出范围的值取 Int 相应的上限或下限，NaN 则转换为零。除数为零、字符无效、`getLine` 遇到文件末尾以及模式匹配失败，都会引发运行时错误。
 
-| Export                                                 | Behavior                                   |
+| 导出函数 | 行为 |
 | :----------------------------------------------------- | :----------------------------------------- |
-| `rt_error(u64 string)`                                 | Flush stdout, write `fun: MESSAGE`, exit 1 |
-| `rt_pattern_fail(const char *file, u32 line, u32 col)` | Report source location, exit 1             |
-| `rt_div_zero()`                                        | Report `fun: divide by zero`, exit 1       |
-| `rt_exit(i32 code)`                                    | Flush stdout and terminate                 |
+| `rt_error(u64 string)` | 刷新标准输出，写出 `fun: MESSAGE`，以状态码 1 退出 |
+| `rt_pattern_fail(const char *file, u32 line, u32 col)` | 报告源码位置，以状态码 1 退出 |
+| `rt_div_zero()` | 报告 `fun: divide by zero`，以状态码 1 退出 |
+| `rt_exit(i32 code)` | 刷新标准输出并终止进程 |
 
-Generated C `main` initializes the runtime, evaluates globals in dependency
-order, applies source `main` to unit word `1`, and exits successfully. A runtime
-panic aborts rather than unwinding through generated code.
+编译器生成的 C 函数 `main` 先初始化运行时，按依赖顺序对全局变量求值，再把源程序中的 `main` 应用于表示单元值的机器字 `1`，最后以成功状态退出。运行时一旦发生 panic，就会直接中止进程，而不会沿编译器生成的代码展开调用栈。

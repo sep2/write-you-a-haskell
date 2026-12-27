@@ -1,12 +1,12 @@
-# Chapter 22: JIT and the REPL
+# 第 22 章　JIT 与 REPL {#chapter-22-jit-and-the-repl}
 
-> **New files**
+> **新增文件**
 >
 > - `src/jit.rs`
 > - `src/repl.rs`
 > - `src/bin/fun.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/llvm/mod.rs`
 > - `src/llvm/control.rs`
@@ -21,27 +21,17 @@
 > - `src/lib.rs`
 > - `src/main.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-An executable can run after its compiler has exited. With a JIT, we keep the
-compiler around and run the generated code inside its process. This gives us
-something rather fun to build next, a REPL that compiles the definitions we type.
+编译器退出后，它生成的可执行文件照样能运行。有了 JIT，我们就能让编译器继续运行，在编译器自己的进程里执行生成的代码。这样一来，我们就能做个挺有意思的东西了：一个 REPL，随手输入一个定义，它就能编译。
 
-LLVM already knows how to produce machine instructions. The tricky part is
-keeping them alive for as long as the program needs them. Enter `saved = make 40`,
-then call `saved 2` on the next line. That closure might hold both a captured
-integer and an address in the previous input's code. We must retain both.
+LLVM 早就知道怎么生成机器指令了。难的是，只要程序还用得着这些指令，我们就得把它们留着。试着输入 `saved = make 40`，再在下一行调用 `saved 2`。这个闭包里可能既有捕获的整数，又有一个代码地址，指向上一次输入时生成的机器代码。两样我们都得保留。
 
-We'll keep the compiler pipeline and calling convention from Chapter 21. Around
-them we'll build a session that remembers accepted definitions and leaves them
-intact when a new input fails. A typo on the next line shouldn't destroy the
-work we've already done.
+我们会沿用第 21 章的编译流程和调用约定，在此基础上实现一个能记住已接受定义的会话。即使新输入有误，这些定义也会原样保留。总不能因为下一行打错了一个字，就让前面的工夫全白费了。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-There is no new Fun syntax. The REPL accepts expressions and declarations.
-Explicit braces put several declarations into one input. A file loaded with
-`:load` can use ordinary multiline layout.
+Fun 的语法没有变化。REPL 既接受表达式，也接受声明。显式写出花括号，就能一次输入多条声明。用 `:load` 加载的文件则可以照常用布局规则书写多行代码。
 
 ```fun
 make x = \y -> x + y
@@ -49,173 +39,91 @@ make x = \y -> x + y
 saved = make 40
 ```
 
-Entering `saved 2` prints `42`. A pure expression is wrapped in the Prelude's
-`print`, so its type must have a `Show` instance. An `IO` expression executes its
-action and discards the result. Inspect a function with `:t` rather than trying
-to print it.
+输入 `saved 2`，就会打印出 `42`。对于纯表达式，REPL 会在外面套上 Prelude 的 `print`，所以表达式的类型必须有 `Show` 实例。对于 `IO` 表达式，REPL 会执行相应的动作，丢弃结果。要查看函数的类型，用 `:t` 就好，别试着把函数打印出来。
 
-| Command                                 | Meaning                                                           |
+| 命令                                    | 含义                                                             |
 | :-------------------------------------- | :---------------------------------------------------------------- |
-| `:t EXPR`                               | Infer the principal qualified type. `:type` is an alias.          |
-| `:k TYPE`                               | Infer the kind of a constructor or type application.              |
-| `:core EXPR`, `:anf EXPR`, `:llvm EXPR` | Inspect an intermediate program without executing it.             |
-| `:load FILE`                            | Replace definitions after successful checking and initialization. |
-| `:reset`                                | Release retained code, roots, and definitions.                    |
-| `:engine NAME`                          | Choose `jit`, `core`, `anf`, or `flat`. Preserve definitions.     |
-| `:quit`                                 | Leave the session. `:q` is an alias.                              |
+| `:t EXPR`                               | 推断带约束的主类型。也可以用 `:type`。 |
+| `:k TYPE`                               | 推断类型构造器或类型应用的 kind。 |
+| `:core EXPR`、`:anf EXPR`、`:llvm EXPR` | 查看程序的中间表示，不执行程序。 |
+| `:load FILE`                            | 检查和初始化都成功后，替换现有定义。 |
+| `:reset`                                | 释放保留的代码、根和定义。 |
+| `:engine NAME`                          | 选择 `jit`、`core`、`anf` 或 `flat`，保留现有定义。 |
+| `:quit`                                 | 结束会话。也可以用 `:q`。 |
 
-Loading a file does not execute its `main`. Enter `main` explicitly to run it.
-Duplicate user definitions are errors, as in a source file. Reset or load a
-replacement to change them. A compiler error leaves accepted definitions intact. Put Prelude overrides in
-the first declaration block or a loaded file. Later inputs cannot change the
-names visible to earlier definitions. A fixity must accompany its operator
-definition in the same input.
+加载文件时不会执行其中的 `main`。要运行它，得显式输入 `main`。和在源文件里一样，用户重复定义同一个名字会报错。要修改已有的定义，可以重置会话，也可以加载文件来替换它们。遇到编译错误，已经接受的定义会原样保留。要遮蔽 Prelude 中的定义，请把新定义放在第一个声明块里，或者写在加载的文件里。先前的定义能看到哪些名字，不能由后来的输入改变。运算符的优先级和结合性声明必须和运算符的定义一起输入。
 
-## Theory
+## 原理 {#theory}
 
-A closure is a pair of code and environment, even when our representation stores
-several captured fields [@marlow2004]. Reachability of the environment is only
-half the lifetime problem. The code address must remain executable too. The
-Boehm collector understands heap reachability, but does not own LLVM's machine
-code or know when an execution engine can be discarded [@boehm1988].
+闭包由代码和环境两部分组成。即使像我们这样，用好几个字段来存放闭包捕获的值，也不例外 [@marlow2004]。要解决闭包的生命周期问题，光是保证环境可达，还只做了一半。代码地址处的指令也必须仍然可以执行。Boehm 回收器知道哪些堆对象可达，却不拥有 LLVM 生成的机器代码，也不知道什么时候可以丢弃执行引擎 [@boehm1988]。
 
-Let's follow the `saved` example through three inputs. After accepting
-`make`, we retain its code. After accepting `saved = make 40`, we also retain
-the resulting function value and everything it references. A later `saved 2`
-needs both. Keeping the heap object while discarding the earlier machine code
-would leave us with a function whose entry address is unusable.
+我们跟着 `saved` 的例子，看看三次输入时各发生了什么。接受 `make` 后，我们保留它的代码。接受 `saved = make 40` 后，我们还要保留求得的函数值，以及它引用的一切。后来调用 `saved 2` 时，先前的代码和这个函数值都用得上。要是只留下堆对象，却丢掉了先前生成的机器代码，函数倒是还在，入口地址却已经不能用了。
 
-Now enter `broken = missingName`. Renaming fails, so we discard the candidate
-and can still call `saved 2`. This recovery concerns compiler errors. A native
-runtime failure still terminates the session.
+现在输入 `broken = missingName`。Renamer 无法解析这个名字，于是我们丢弃这个候选定义，仍然可以调用 `saved 2`。遇到编译错误，我们可以这样恢复。可要是本机代码在运行时出错，会话仍会终止。
 
-We give a session ownership of all its execution engines. Each engine owns one
-input's module. A separate table holds global words in registered root slots.
-Earlier modules can therefore remain immutable, and later modules import their
-values through external global declarations. Reset destroys the engines before
-unregistering the slots. The enclosing LLVM Context outlives both.
+会话拥有所有执行引擎，每个引擎又拥有一次输入对应的模块。另有一张表，里面的槽位都已注册为根，用来存放表示全局值的机器字。这样，先前的模块就可以保持不变，后来的模块通过外部全局变量声明导入先前模块的值。重置会话时，先销毁引擎，再注销槽位。外层的 LLVM Context 比两者都活得久。
 
-Typing a bad definition shouldn't destroy the good ones we've already entered.
-We therefore prepare a candidate separately and retain it only after checking
-and initialization succeed. Inspection commands stop before initialization.
-Asking for the type of `error "x"` is safe. Running it is another matter.
-Keeping those paths separate lets us explore programs without accidentally
-executing them [@pierce2002].
+输错一个定义，不该把先前输对的定义也毁了。所以我们另备一份候选源码，等检查和初始化都成功了才把它留下来。查看信息的命令则在初始化之前就停下来。想知道 `error "x"` 是什么类型，尽管放心问。运行它嘛，那就是另一回事了。把这两条路径分开，我们就能放心探究程序，不会一不留神就执行了它 [@pierce2002]。
 
-## Implementation
+## 实现 {#implementation}
 
-### A returning entry
+### 能返回的入口点 {#a-returning-entry}
 
-A native executable starts with `main`, initializes globals, executes the IO
-action, and exits. A REPL cannot exit after every successful input. JIT lowering
-instead emits a C-callable `void fun_entry(void)`. We initialize new globals,
-apply the query action to unit, then return. Fast entries still use `tailcc`.
-Closure calls still use the same C eval/apply path. Calls across that ABI
-boundary are explicitly `notail`. A wide-call regression caught LLVM inferring
-a tail transfer from a `tailcc` function into C apply, which corrupted the
-callee-pop return frame on AArch64. Verification did not catch this target-level
-failure. Executing the same program on both backends did. The fix also applies
-to Chapter 21.
+本机可执行文件从 `main` 开始运行，初始化全局变量，执行 IO 动作，然后退出。REPL 可不能每成功处理一次输入就退出。为此，JIT 在把程序转换成更低层的表示时，改为生成一个可从 C 调用的入口点 `void fun_entry(void)`。我们先初始化新增的全局变量，再把查询动作应用于单元值，然后返回。快速入口点仍然使用 `tailcc`。调用闭包时，仍然走原来那条用 C 实现的 eval/apply 路径。跨越这道 ABI 边界的调用都显式标为 `notail`。我们用一个带有很多实参的调用做回归测试时发现，LLVM 会把从 `tailcc` 函数到 C apply 的调用推断为尾调用。在 AArch64 上，这会破坏本该由被调用方弹出的返回栈帧。验证器没能发现这个目标平台层面的问题。把同一个程序交给两个后端各跑一遍，倒是发现了。这个修复也适用于第 21 章。
 
-`Backend::for_jit` selects this entry and external global storage. It reuses
-Chapter 21's worklist emission, verifier, and pass manager. We run O1 for the
-interactive path. Native `build` retains its O0–O3 choice.
+`Backend::for_jit` 选用这个入口点，并把全局变量存放在模块外部。它沿用第 21 章基于工作表的代码生成方式、验证器和编译阶段管理器。交互执行时，我们用 O1。用 `build` 命令生成本机代码时，仍然可以在 O0 到 O3 之间选择。
 
 ```rust
 #![function!("../../crates/ch22_jit/src/llvm/mod.rs", Backend::for_jit)]
 ```
 
-### Resolve symbols before execution
+### 执行前先解析符号 {#resolve-symbols-before-execution}
 
-The system linker resolves a native object's runtime calls. MCJIT needs the
-same addresses inside the compiler. `runtime_symbols` takes the addresses of
-the linked runtime's C exports, keeping them in the binary. `map_symbols` checks
-every external function and installs its address with `add_global_mapping`.
-Earlier fast and slow entries are mapped to their retained engines in the same
-step. LLVM intrinsics remain LLVM's responsibility.
+本机目标文件中对运行时函数的调用由系统链接器解析。MCJIT 在编译器进程里也需要这些函数的地址。`runtime_symbols` 从已链接的运行时中取出通过 C 接口导出的函数的地址，这样这些函数就会保留在二进制文件里。`map_symbols` 检查每个外部函数，用 `add_global_mapping` 注册它的地址。在这一步，我们还要映射先前的快速入口点和慢速入口点。它们的地址就在各自所属的执行引擎里，这些引擎我们都保留了下来。LLVM 内建函数仍由 LLVM 自己负责。
 
 ```rust
 #![function!("../../crates/ch22_jit/src/jit.rs", map_symbols)]
 ```
 
-An unrecognized import is an error before execution. We do not depend on the
-host executable exporting symbols by name. String operations, formatting,
-application, errors, and IO all reach the Chapter 22 runtime rlib, whose ABI
-matches the static library used by native executables.
+遇到不认识的导入符号，我们在执行前就报错。我们不依赖宿主可执行文件按名称导出符号。字符串操作、格式化、函数应用、错误处理和 IO 最终调用的都是第 22 章运行时 rlib 中的函数。这个 rlib 的 ABI 与本机可执行文件所用静态库的 ABI 一致。
 
-### Keep code and roots together
+### 把代码和根一起保留下来 {#keep-code-and-roots-together}
 
-The session's ownership is explicit:
+会话拥有哪些资源，定义里写得很清楚：
 
 ```rust
 #![struct!("../../crates/ch22_jit/src/jit.rs", Jit)]
 ```
 
-A global slot uses the runtime's `GlobalRoot` owner. Its boxed storage stays
-at a stable address and is registered with Boehm. `UnsafeCell` permits generated
-code to write the slot without conflicting with Rust's reference rules. Mapping an LLVM global to that
-address makes both generated loads and the collector see the same word. A Rust
-container alone would not provide this guarantee. Boehm does not scan Rust's
-ordinary heap transitively.
+全局槽位由运行时的 `GlobalRoot` 管理。槽位的存储空间由 Box 分配，地址固定不变，并已向 Boehm 注册。借助 `UnsafeCell`，生成的代码可以写入槽位，又不违反 Rust 的引用规则。把 LLVM 全局变量映射到这个地址，生成的加载指令和回收器看到的就是同一个机器字。单靠 Rust 容器可没有这样的保证。Boehm 不会沿着引用逐层扫描 Rust 的普通堆。
 
-The source group order distinguishes Prelude globals from user globals that
-shadow their spelling. Session-local renamer uniques identify LLVM declarations
-within a compilation, but adding declarations may change their numbers. We
-need something else for persistent keys. Accepted slots are reused and their initializers are
-skipped. Before importing a value, an alpha-normalized type fingerprint checks that
-rechecking has not changed its type, and the saved syntactic arity checks the
-fast entry's argument count. Erasure preserves this flat metadata. The
-fingerprint traversal uses an explicit worklist. Query slots are fresh and retained with their engines, so no surviving
-relocation points into freed storage.
+根据各组定义在源码中出现的先后次序，我们可以区分哪些全局变量来自 Prelude，哪些是用户定义的、遮蔽了 Prelude 中的同名变量。Renamer 在会话内分配的唯一标识可以用来区分一次编译中的 LLVM 声明，但添加声明后，这些编号可能会变。要找一个能一直用下去的键，我们得另想办法。已经接受的定义会沿用原来的槽位，跳过初始化。导入值之前，我们用经过 α 规范化的类型指纹确认重新检查源码后该值的类型没有变化，并用保存下来的语法元数核对快速入口点的参数个数。擦除阶段会保留这些扁平的元数据。遍历类型、计算指纹时，我们用的是显式工作表。每次查询，我们都分配新槽位，把它们和相应的引擎一起保留下来。这样，仍然有效的重定位引用就不会指向已经释放的存储空间。
 
-`Jit::run` finishes all mappings before retrieving a typed callable. Its unsafe
-call relies on a few facts we check beforehand. The backend emits exactly the C
-signature requested from Inkwell. All runtime imports are resolved, and the
-engine and roots remain alive throughout the call. The callable is used
-immediately. We never add code to that engine afterward. Inkwell documents that
-later additions can invalidate a previously retrieved function pointer.
+`Jit::run` 先完成所有映射，再取得一个带类型的可调用对象。接下来的不安全调用依赖几个条件，我们事先逐一核实。后端生成的 C 函数签名与我们向 Inkwell 请求的签名完全一致。从运行时导入的符号都已解析，调用期间引擎和根始终存活。可调用对象一拿到手就用，此后我们绝不再往这个引擎里添加代码。Inkwell 的文档说得很清楚，后来添加的代码可能会让先前取得的函数指针失效。
 
 ```rust
 #![function!("../../crates/ch22_jit/src/jit.rs", call_entry)]
 ```
 
-### Commit definitions after success
+### 成功后才提交定义 {#commit-definitions-after-success}
 
-`Repl::line` dispatches commands in a loop. Declarations are added to a candidate
-source list, checked with a private `$repl` entry, and initialized before the
-list replaces the accepted one. The private name cannot be written in Fun and
-does not collide with a loaded `main`. A load similarly constructs a replacement
-session before swapping it in.
+`Repl::line` 在循环里分派命令。我们把声明加入候选源码列表，连同一个私有的 `$repl` 入口点一起检查。等初始化完成后，才用这份列表替换原来的列表。这个私有名字在 Fun 里写不出来，也不会和加载进来的 `main` 冲突。加载文件时也一样，先构造一个新会话，再用它替换当前会话。
 
-Expression execution uses ordinary language operations:
+执行表达式用的都是语言里现成的操作：
 
 ```rust
 #![function!("../../crates/ch22_jit/src/repl.rs", action_query)]
 ```
 
-The resulting query passes through inference and elaboration again. The wrapper
-does not bypass class solving or IO abstraction. Type, kind, and IR commands
-stop before execution. All new traversal and command control uses loops. No
-larger Rust stack or stack-growth library is introduced. Recursive frontend
-passes inherited from earlier chapters retain their existing limits.
+这样构造出来的查询会再经过一次类型推断和 elaboration。套上这层包装，并没有绕过 type class 约束求解，也没有打破 IO 抽象。查看类型、kind 和 IR 的命令都在执行前停下来。新增的遍历和命令控制逻辑全部用循环实现。我们既没有加大 Rust 的栈，也没有引入让栈动态增长的库。前端有些编译阶段沿用了前几章的递归实现，原来的限制也依然存在。
 
-We recheck accepted source and lower a candidate module on each input. Existing
-global values and fast/slow function entries are imported, preserving both
-initialization and code identity. Unused regenerated local bodies are removed
-by optimization, but compilation
-work and retained machine code grow with the session. This makes ownership easy
-to inspect. Incremental checking and code reclamation would require additional
-dependency and lifetime machinery.
+每次收到输入，我们都会重新检查已经接受的源码，并将候选程序转换成一个更低层的模块。已有的全局值和函数的快速、慢速入口点都直接导入。这样既保留了原先的初始化结果，用的也还是原来那份代码。重新生成的局部函数体如果没用上，优化时就会被删掉。不过，随着会话中积累的内容越来越多，编译的工作量也越来越大，保留下来的机器代码也越来越多。这样做的好处是，很容易看清各项资源归谁所有。要做增量检查和代码回收，还得另加一套机制来管理依赖关系和生命周期。
 
-> **Note.** Runtime errors and `exitWith` retain native process-exit semantics,
-> including in the JIT REPL. We never unwind or jump across generated frames.
-> Compiler errors are recoverable. If creation of the execution engine fails,
-> the REPL selects Flat. Verifier failures are reported rather than hidden by
-> fallback. Explicit `run --engine=jit` reports setup failure.
+> **注意** 即使在 JIT REPL 中，遇到运行时错误或调用 `exitWith` 时，进程也会像运行本机可执行文件时一样退出。我们绝不会通过栈展开或跳转来越过生成的代码所建立的栈帧。编译错误则可以恢复。如果创建执行引擎失败，REPL 会选用 Flat。验证器发现错误时，我们会如实报告，不会切换引擎来掩盖错误。显式指定 `run --engine=jit` 时，如果 JIT 的准备工作失败，就会报错。
 
-## Running It
+## 运行示例 {#running-it}
 
-Build with the LLVM 22 and Boehm setup from Chapter 21:
+沿用第 21 章配置好的 LLVM 22 和 Boehm 环境来构建：
 
 ```text
 $ python3 scripts/build_runtime.py 22
@@ -243,48 +151,23 @@ True
 $ target/debug/fun dump --pass=llvm crates/ch22_jit/tests/programs/jit/returned-function.fun > build/jit-example.ll
 ```
 
-`fun` and `fun-ch22` share one driver. The CLI keeps Flat as its default `run`
-engine. The REPL defaults to JIT. `--fuel` and the test-only `--print-value`
-remain interpreter facilities. Redirected REPL input omits prompts and the
-banner so transcripts can be compared byte for byte.
+`fun` 和 `fun-ch22` 共用同一个驱动程序。命令行的 `run` 仍然默认用 Flat 执行，REPL 则默认用 JIT。`--fuel` 和仅供测试的 `--print-value` 仍然只供解释器使用。重定向 REPL 的输入时，REPL 不显示提示符和开场信息，方便我们逐字节比对会话记录。
 
-The JIT should give the same answers as the interpreters and standalone
-executables. It also needs to survive long known-call recursion and allocation
-under a bounded heap. Known calls keep Chapter 21's tail-call guarantee. Calls
-through C apply still have the limitation we discussed there.
+JIT 给出的结果应该和各个解释器以及独立的可执行文件一致。调用目标已知时，它还得能应付深度递归；堆大小受限时，也得能应付内存分配。对于目标已知的调用，第 21 章给出的尾调用保证仍然有效。经由 C apply 的调用也仍然有我们在那一章讨论过的限制。
 
-Try defining a closure, entering more definitions, and then calling the old
-closure again. The lifetime tests push this further by forcing collections
-between modules. A value remaining in scope isn't enough on its own. Both the
-captured data and the machine code it points to must still be there.
+试着定义一个闭包，再输入几个定义，然后回过头来调用原来的闭包。生命周期测试还要更进一步，在处理完一个模块、开始处理下一个模块之前强制执行垃圾回收。光是值还在作用域里可不够。它捕获的数据和它指向的机器代码都得还在。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Warm-up.** Trace the owners of `saved = make 40` across two inputs. Identify
-   which owner protects its environment and which protects its code address.
-2. **Intermediate.** Remove one runtime mapping and inspect the failure. Explain
-   why it must be detected before calling the generated entry.
-3. **Intermediate.** Add a regression where a user definition shadows a Prelude
-   name. Show why spelling alone cannot identify its persistent slot.
-4. **Advanced.** Design an isolated worker protocol that recovers from runtime
-   errors while retaining accepted definitions. Specify what must be replayed.
-5. **Advanced.** Propose a module-reclamation scheme. Account for closures inside
-   constructors, partial applications, global values, and captured environments.
+1. **入门** 追踪两次输入中 `saved = make 40` 所涉及的资源，看看它们各归谁所有。指出谁负责让闭包的环境保持存活，谁负责让它的代码地址保持有效。
+2. **进阶** 删掉一项运行时符号映射，看看会出什么错。解释为什么必须在调用生成的入口点之前发现这个错误。
+3. **进阶** 添加一项回归测试，让用户定义遮蔽 Prelude 中的一个名字。说明为什么只看名字的拼写，无法确定这个定义对应的持久槽位。
+4. **挑战** 为隔离运行的工作进程设计一套通信协议，使系统能从运行时错误中恢复，同时保留已经接受的定义。明确指出哪些操作必须重放。
+5. **挑战** 设计一种模块回收方案。考虑构造器、部分应用、全局值和捕获的环境中存放的闭包。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **[Inkwell
-  ExecutionEngine](https://thedan64.github.io/inkwell/inkwell/execution_engine/struct.ExecutionEngine.html)**.
-  This documentation defines the JIT interface we use, which includes symbol
-  mappings and the safety contract of `get_function`.
-- **[Inkwell in Compiler
-  Crates](https://sdiehl.github.io/compiler-crates/inkwell.html)**. This chapter
-  provides background on the Rust bindings we use, which build the module that
-  the execution engine compiles.
-- **Making a Fast Curry** [@marlow2004]. This paper provides background on how
-  closures and partial applications are entered, which explains why a saved
-  function needs its machine code to stay loaded.
-- **Garbage Collection in an Uncooperative Environment** [@boehm1988]. This
-  paper devised the conservative collection technique behind our collector,
-  which finds the heap values a session retains but knows nothing about its
-  machine code.
+- **[Inkwell ExecutionEngine](https://thedan64.github.io/inkwell/inkwell/execution_engine/struct.ExecutionEngine.html)**。这份文档定义了我们使用的 JIT 接口，包括符号映射和 `get_function` 的安全契约。
+- **[Inkwell in Compiler Crates](https://sdiehl.github.io/compiler-crates/inkwell.html)**。这一章介绍了我们所用的 Rust 绑定。执行引擎编译的模块，就是用这些绑定构建的。
+- **Making a Fast Curry** [@marlow2004]。这篇论文介绍了调用闭包和部分应用时，控制权是怎样转入相应代码的。读过就能明白，为什么保存了函数，还得让它的机器代码一直留在内存里。
+- **Garbage Collection in an Uncooperative Environment** [@boehm1988]。这篇论文提出了我们的回收器所用的保守式垃圾回收技术。回收器能在堆上找出会话保留的值，却对会话里的机器代码一无所知。

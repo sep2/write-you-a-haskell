@@ -10,7 +10,7 @@ pub fn collect(root: &Path) -> Result<()> {
     );
     let mut chapters = 0;
     for line in summary.lines() {
-        if let Some(part) = line.strip_prefix("# ").filter(|p| *p != "Summary") {
+        if let Some(part) = line.strip_prefix("# ").filter(|p| *p != "目录") {
             book.push_str(&format!("\n::: {{.part}}\n{part}\n:::\n\n"));
         }
         if let Some((_, rest)) = line.split_once("](") {
@@ -27,10 +27,27 @@ pub fn collect(root: &Path) -> Result<()> {
             {
                 return Err(format!("unresolved include in {path}").into());
             }
+            // KaTeX accepts the space before the closing $ in Appendix B;
+            // Pandoc otherwise prints that same kind as literal Markdown.
+            let text = text.replace("$* $", "$*$");
             let chapter = path.trim_end_matches(".md");
+            // mdBook needs the original, page-local IDs. Pandoc checks for
+            // duplicate explicit IDs before the link filter gets to run.
             book.push_str(&format!(
-                "\n::: {{.chapter-source data-chapter=\"{chapter}\"}}\n{text}\n:::\n\n"
+                "\n::: {{.chapter-source data-chapter=\"{chapter}\"}}\n"
             ));
+            for line in text.lines() {
+                if line.starts_with('#')
+                    && line.ends_with('}')
+                    && let Some((heading, id)) = line.rsplit_once(" {#")
+                {
+                    book.push_str(&format!("{heading} {{#{chapter}--{id}\n"));
+                } else {
+                    book.push_str(line);
+                    book.push('\n');
+                }
+            }
+            book.push_str("\n:::\n\n");
             chapters += 1;
         }
     }

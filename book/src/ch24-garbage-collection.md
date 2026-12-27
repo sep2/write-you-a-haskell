@@ -1,12 +1,12 @@
-# Chapter 24: A Precise Garbage Collector
+# 第 24 章　精确式垃圾回收器 {#chapter-24-a-precise-garbage-collector}
 
-> **New files**
+> **新增文件**
 >
 > - `rt/src/copying.rs`
 > - `src/liveness.rs`
 > - `src/llvm/roots.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/llvm/control.rs`
 > - `src/llvm/values.rs`
@@ -19,28 +19,17 @@
 > - `rt/src/lib.rs`
 > - `src/lib.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-Boehm has let us allocate objects without telling the collector where every
-live pointer is. That was useful while we were building the language. Now our
-compiler knows which values may be used again, and our runtime knows which
-fields contain them. We have enough information to build a precise collector
-of our own.
+有了 Boehm，我们就能分配对象，不必告诉回收器每个活跃指针都存在哪里。在我们一步步实现这门语言的过程中，这省了不少事。如今，编译器知道哪些值以后还可能用到，运行时也知道哪些字段里存着这些值。凭这些信息，我们就能自己写一个精确式垃圾回收器了。
 
-We'll use a copying collector. Live objects move into fresh space, and the old
-space becomes available for reuse. The idea is wonderfully compact. The catch
-is that every reference to a moved object has to follow it.
+我们要写的是复制式回收器。把存活对象移到一块新空间，原来的空间就可以重新利用了。这个想法简洁得很。麻烦在于，对象一搬家，指向它的每个引用都得跟着改。
 
-Suppose a closure captures a list. Updating the closure's field after moving
-the list won't help a caller that still holds the old address in a register.
-We'll need cooperation between the generated code and the runtime to keep those
-references current [@henderson2002]. You can stay with Boehm and skip this chapter,
-but building the collector is a great way to see the whole memory story come
-together.
+假设一个闭包捕获了一个列表。移动列表后，我们更新了闭包里相应的字段，可要是调用者的寄存器里还存着旧地址，光改这个字段就无济于事了。要让这些引用始终指向对象的当前位置，生成的代码和运行时就得相互配合 [@henderson2002]。你大可以继续用 Boehm，跳过这一章。不过，要想看清内存管理的各个环节是怎么配合起来的，亲手写个回收器是个再好不过的办法。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-There is no new Fun syntax. Select the collector when building an executable:
+Fun 没有增加新语法。构建可执行文件时，可以这样选择回收器：
 
 ```text
 $ cd crates/ch24_gc
@@ -55,24 +44,15 @@ $ FUN_GC_STRESS=1 ../../build/partial
 {{#include ../../crates/ch24_gc/tests/programs/gc/partial.fun}}
 ```
 
-The ordinary `--gc=boehm` mode remains the default. Interpreters retain their Rust
-representations, and the JIT retains its Boehm roots. Copying collection is a
-native executable option. Its heap belongs to one thread, matching Fun's lack of
-concurrency. Selecting a collector happens before global initialization.
+默认模式仍是 `--gc=boehm`。各个解释器继续用原来的 Rust 数据结构表示值，JIT 也保留了原来为 Boehm 设置的根。本机可执行文件可以选用复制式 GC。复制式 GC 的堆归单个线程所有，这也符合 Fun 不支持并发的特点。回收器在全局初始化之前选定。
 
-## Theory
+## 原理 {#theory}
 
-### Copy the Reachable Graph
+### 复制可达对象图 {#copy-the-reachable-graph}
 
-Split the heap into two regions. Allocation advances a pointer in the active
-region, called _from-space_. At collection, copy objects reachable from roots
-into _to-space_. Replace each evacuated object's old header with a forwarding
-marker and its first payload word with the new address. A second reference to
-that object follows the forwarding address, preserving sharing and cycles.
+把堆分成两个区域。分配对象时，我们在当前使用的区域里向前移动一个指针。这个区域叫作 *from-space*。回收时，把从根可达的对象复制到另一个区域，也就是 *to-space*。每搬走一个对象，就把原来的对象头替换成转发标记，再把新地址写进原来有效载荷的第一个机器字。再遇到指向同一对象的引用时，顺着转发地址就能找到它。这样，共享关系和环都能保留下来。
 
-Here is the beautiful part of Cheney's algorithm. The copied objects themselves
-form the work queue, so we don't need a separate stack to walk the graph
-[@cheney1970]. Two pointers are enough to track our progress.
+Cheney 算法的妙处就在这里：复制过来的对象本身就排成了一个工作队列，遍历对象图时不必另设一个栈 [@cheney1970]。只要两个指针，就能记下我们处理到了哪里。
 
 ```text
 from-space                         to-space
@@ -84,118 +64,68 @@ from-space                         to-space
                                    start      scan          free
 ```
 
-Everything before `scan` has been inspected. Between `scan` and `free` are
-objects we've copied but haven't inspected yet. When we scan one, its fields
-may lead us to more objects, which we append at `free`. Eventually `scan` catches
-up. We've found the whole live graph!
+`scan` 之前的对象都已经检查过了。`scan` 和 `free` 之间的对象已经复制过来，但还没检查。扫描其中一个对象时，我们也许会顺着它的字段找到更多尚未复制的对象。这时就从 `free` 所指的位置开始，把这些对象复制到队尾。最终，`scan` 会追上队尾。这时，整张存活对象图就都找到了！
 
-Let's trace sharing with two roots pointing to the same one-field object A.
-A's field points to B, which has no pointer fields.
+我们来一步步看看共享是怎么保留下来的。假设有两个根，都指向同一个对象 A。A 只有一个字段，指向 B，而 B 没有指针字段。
 
-| Step                        | Roots                                      | Copied objects awaiting inspection |
+| 步骤 | 根 | 已复制、待检查的对象 |
 | --------------------------- | ------------------------------------------ | ---------------------------------- |
-| Copy through the first root | First root points to A′, second still to A | A′                                 |
-| Follow the second root      | Both now point directly to A′              | A′                                 |
-| Scan A′                     | Both still point to A′                     | B′, after updating A′'s field      |
-| Scan B′                     | Both still point to A′                     | None                               |
+| 沿第一个根找到对象并复制 | 第一个根指向 A′，第二个根仍指向 A | A′ |
+| 沿第二个根查找 | 两个根现在都直接指向 A′ | A′ |
+| 扫描 A′ | 两个根仍指向 A′ | 更新 A′ 的字段后，队列里只剩 B′ |
+| 扫描 B′ | 两个根仍指向 A′ | 无 |
 
-We copied A only once. Its forwarding address let the second root find the
-existing copy. The same mechanism handles a field pointing back to an object
-we have already copied, so a cycle doesn't send us around forever.
+我们只复制了一次 A。凭着 A 的转发地址，第二个根找到了已有的副本。如果某个字段指回我们已经复制过的对象，同样的办法也管用，所以即使遇到环，我们也不会没完没了地兜圈子。
 
-Now swap the spaces and resume allocation after `free`. Sharing and cycles are
-handled by forwarding addresses, and the scan itself never recurses through
-Rust's call stack.
+现在，交换两个区域的角色，从 `free` 所指的位置继续分配。共享和环都靠转发地址来处理，扫描过程本身则从不借助 Rust 的调用栈递归遍历对象图。
 
-Object kinds tell the collector what to inspect. Constructor payloads contain
-values. Closures begin with an untraced code address and arity, followed by
-captures. PAPs contain a closure, a raw argument count, and arguments. Doubles
-and strings contain no pointers. Nullary constructors and integers have their low
-bit set, so the tracer skips them. Static string addresses lie outside from-space
-and remain stationary.
+回收器根据对象的类别来判断该检查哪些字段。构造器的有效载荷里存的是值。闭包开头是代码地址和元数，这两项都不用追踪，后面才是捕获的值。部分应用（PAP）对象里依次存着闭包、未经编码的实参数量和各个实参。双精度浮点数和字符串里没有指针。零元构造器和整数的最低位都是 1，追踪时会跳过它们。静态字符串的地址在 from-space 之外，不会移动。
 
-### Make Roots Writable
+### 让回收器能改写根 {#make-roots-writable}
 
-A _shadow stack_ is an explicit stack of root ranges, maintained alongside the
-machine stack. Each generated function owns an array of tagged-word slots.
-Native integer and floating-point intermediates need no root. A tagged result
-that might be a pointer is stored in a slot, and subsequent uses reload it.
-Collection changes the slot, so a reload sees the new address.
+除了机器栈，我们还显式维护一个*影子栈*（shadow stack），栈里记录着存放根的各段内存区间。生成的每个函数都有一个槽位数组，每个槽位能存放一个带标记的机器字。如果中间结果是用机器原生格式表示的整数或浮点数，就不必把它注册为根。如果一个带标记的结果可能是指针，就把它存进槽位，以后每次用到时都从槽位重新加载。回收时，回收器会更新槽位里的内容，这样重新加载时拿到的就是新地址。
 
-Suppose a local `xs` holds address A and the next allocation moves that list
-to A′. Updating a root slot from A to A′ is only half the job. If we kept A
-in a register and used it afterward, we'd still read the abandoned space.
-We must reload `xs` from its updated slot after the allocation. Rooting and
-reloading together preserve the reference.
+假设局部变量 `xs` 里存的是列表的地址 A，下一次分配时，回收器把这个列表移到了 A′。把根槽位里的 A 改成 A′，事情还只做了一半。如果我们把 A 留在寄存器里，分配完还接着用它，就仍然会去那块已经弃用的空间里读数据。分配之后，我们必须从更新过的槽位里重新加载 `xs`。既要把引用存入根槽位，又要从中重新加载，才能保证引用始终有效。
 
-Arguments need the same care. Boxing a later Double argument may move an earlier
-argument. Codegen first saves converted arguments in scratch roots, then reloads
-all of them for the call. Constructor allocation protects its fields across the
-allocator call before storing their relocated addresses in the new object.
-Rust-owned argument buffers use the same registration contract. Their API
-returns copied words or raw ABI pointers, never a shared Rust slice into cells
-that collection may update.
+处理实参也得一样小心。给后面的某个 Double 实参装箱时，前面实参所指的对象可能会被移走。生成的代码先把转换好的实参存入临时根槽位，等到要调用函数时，再把所有实参重新加载一遍。分配构造器对象时，也要在调用分配器期间保护好各个字段的值，等调用返回，再把搬移后的地址存进新对象。由 Rust 管理的实参缓冲区也遵守同一套根注册约定。缓冲区的 API 返回的是机器字的副本或 ABI 使用的裸指针，绝不会把回收器可能改写的那片内存作为 Rust 共享切片返回。
 
-A returning function removes its frame. A known tail call removes the frame
-_before_ entering its callee. There is no allocation between the final argument
-loads and the callee's registration of its parameters. Thus tail recursion does
-not accumulate shadow frames. Unknown calls still have the eval/apply limitation
-from Chapter 21.
+函数返回时，会从影子栈上移除自己的栈帧。如果尾调用的目标已知，就在进入被调用函数*之前*移除当前栈帧。从最后一次加载实参到被调用函数把形参注册为根，这之间不会在 Fun 的堆上分配对象。因此，尾递归不会在影子栈上累积栈帧。调用目标未知时，仍然有第 21 章讲过的 eval/apply 限制。
 
-### Retain Only Live Values
+### 只保留活跃的值 {#retain-only-live-values}
 
-Keeping every value until return would be safe for addresses, but could retain a
-large dead structure inside a loop. Backward liveness determines which bindings
-may be read again. Each Flat node contributes its operands. Its successors
-contribute their live variables, excluding bindings defined on that edge.
-A jump's successor is its join body, with the join parameters removed.
+把所有值都保留到函数返回，地址固然不会出错，却可能让循环里一个早已用不着的大型数据结构迟迟得不到回收。我们从后往前分析活跃性，找出以后还可能被读取的绑定。要算出每个 Flat 节点的活跃变量集合，先把该节点的操作数中用到的变量都计入集合。然后逐一查看后继节点，从各自的活跃变量集合中去掉在当前节点通往该后继节点的边上定义的绑定，再把余下的变量并入当前节点的集合。跳转节点的后继是相应 join point 的主体，取主体的活跃变量时要去掉 join point 的形参。
 
-The equations are monotone. Begin with empty sets and revisit predecessors when
-a successor changes. The least fixed point handles join back-edges as well as
-ordinary branches. Before emitting a computation, codegen clears slots for dead
-bindings and clears the scratch range. Liveness is conservative about control
-flow, but every nonzero traced slot contains a tagged value, never an unboxed
-numeric intermediate.
+这些方程是单调的。我们从空集开始，每当后继节点的集合发生变化，就重新处理它的前驱节点。这样求出最小不动点，既能处理普通分支，也能处理跳回 join point 的回边。每次为一项计算生成代码时，代码生成器都会先生成指令，清空不再活跃的绑定所占的槽位以及整个临时槽位区。活跃性分析对控制流的判断是保守的，但在回收器要追踪的槽位里，只要内容非零，存的就一定是带标记的值，绝不会是未装箱的数值中间结果。
 
-## Implementation
+## 实现 {#implementation}
 
-`liveness.rs` builds its control-flow graph with an explicit worklist. The solver
-is another worklist, so source nesting does not become Rust recursion:
+`liveness.rs` 用一个显式工作表构建控制流图。求解器用的是另一个工作表，这样，源程序里的嵌套就不会变成 Rust 里的递归调用：
 
 ```rust
 {{#include ../../crates/ch24_gc/src/liveness.rs:live-worklist}}
 ```
 
-`llvm/roots.rs` assigns root slots and changes pointer-bearing locations from SSA
-words into reloadable slots. These addresses remain stable for the activation:
+`llvm/roots.rs` 负责分配根槽位。对于可能存放指针的位置，原先用 SSA 机器字表示，现在改用可重新加载的槽位。在本次函数调用期间，这些槽位的地址始终不变：
 
 ```rust
 {{#include ../../crates/ch24_gc/src/llvm/roots.rs:root-binding}}
 ```
 
-The runtime's evacuation step either preserves a stationary word, follows a
-forwarding address, or copies one object. The header's size includes only payload
-words, so the allocation also reserves its header:
+运行时搬移对象时，要分三种情况处理传入的机器字：如果它的内容不随对象搬移而变，就原样返回；如果它指向的对象已经有了转发地址，就返回这个地址；否则就复制该对象。对象头里记录的大小只算有效载荷占用的机器字数，所以分配空间时还得给对象头留出位置：
 
 ```rust
 {{#include ../../crates/ch24_gc/rt/src/copying.rs:evacuate}}
 ```
 
-The collector scans roots, then consumes the queue in to-space. The heap grows
-when necessary, allocating the destination before moving any object. Existing
-addresses are never invalidated by resizing active from-space.
+回收器先扫描根，再逐个处理 to-space 队列里的对象。需要扩充堆时，先分配好目标空间，再开始搬移对象。我们绝不会去调整正在使用的 from-space 的大小，以免已有的地址失效。
 
 ```rust
 {{#include ../../crates/ch24_gc/rt/src/copying.rs:cheney}}
 ```
 
-We can make stale-pointer bugs much easier to reproduce by setting
-`FUN_GC_STRESS=1`, which collects before every allocation. A closure or PAP must
-survive even if collection happens between the steps that construct it. Shared
-references must still point to one object, cycles must remain cycles, and raw
-Double bits must never be mistaken for a field to trace.
+设置 `FUN_GC_STRESS=1` 后，每次分配之前都会进行一次回收，这样一来，因指针仍指向旧地址而引发的错误就容易复现多了。即使在构造闭包或 PAP 的两个步骤之间发生回收，正在构造的对象也必须能存活下来。原本共享一个对象的引用必须仍指向同一个对象，环必须仍然是环，Double 的原始位模式也绝不能被误当成需要追踪的字段。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch24_gc
@@ -205,53 +135,25 @@ $ cargo test -p fun-rt-24 --test copying
 $ cargo test --test copying
 ```
 
-The dump shows the root protocol before LLVM optimization. Stress collection is
-intentionally expensive. Repeatedly copying a growing live list takes quadratic
-work. Use it to expose stale addresses, then measure normal collection separately.
-Neither backend promises recovery from operating-system allocation failure.
+转储结果展示了 LLVM 优化之前的代码是怎样遵守根管理约定的。压力测试模式下的回收开销很大，这是有意为之。反复复制一个不断增长的存活列表，工作量会随列表长度呈平方增长。先用这种模式找出哪些地方还在用旧地址，再单独测量正常回收的性能。如果操作系统无法分配内存，两个后端都不保证能从这种失败中恢复。
 
-Native copying executables link a separate `copying-only` runtime archive.
-That build excludes the Boehm imports and link flag. The ordinary runtime rlib
-still supports the JIT's Boehm heap. `just build` prepares both archives and
-records each one's native link flags. A test checks the executable's dynamic
-dependencies as well as its output under collection stress.
+采用复制式 GC 的本机可执行文件链接的是单独构建的 `copying-only` 运行时静态库。构建这个版本时，既不导入 Boehm 的符号，也不加链接 Boehm 的选项。常规的运行时 rlib 仍然支持 JIT 使用的 Boehm 堆。`just build` 会构建两个版本的运行时静态库，并分别记下它们所需的本机链接选项。有个测试既检查可执行文件的动态链接依赖，也检查它在 GC 压力测试下的输出。
 
-### Heap Growth
+### 堆扩容 {#heap-growth}
 
-Correct tracing is not enough. If almost all of a semispace remains live, each
-collection can copy a large graph while recovering only a few words. After a
-capacity-triggered collection we grow the space when live data and the pending
-allocation would occupy more than half of it. Stress collection still runs on
-every allocation, but does not itself force growth. A regression test holds
-seven eighths of a space live and bounds the total words copied during churn.
-The bound measures collector work without relying on a machine-specific timer.
+光是追踪得准确还不够。如果一个半空间里几乎全是存活对象，每次回收都可能复制一张很大的对象图，却只腾出几个机器字的空间。因容量不足而触发回收后，如果存活数据量与本次申请分配的空间之和超过这个半空间容量的一半，我们就给它扩容。压力测试模式下，每次分配仍会触发回收，但不会仅仅因为这次回收是压力测试触发的就扩容。有个回归测试让存活数据始终占一个半空间容量的八分之七，在反复分配和回收的过程中，检查复制的机器字总数是否超过设定的上限。这样衡量回收器的工作量，就不必依赖特定机器上的计时器了。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Warm-up.** Trace two roots that point to the same object. Explain why only
-   one copy is made and where each root ends up.
-2. **Intermediate.** Draw a closure/PAP graph and mark every payload word the
-   collector must skip. Explain why low-bit testing alone is insufficient for
-   raw metadata and Double bits.
-3. **Intermediate.** Give a join back-edge that needs more than one liveness
-   iteration. Show the sets as they grow.
-4. **Advanced.** Reuse root slots whose live ranges do not overlap. Preserve the
-   existing stress tests and compare generated frame sizes.
-5. **Advanced.** Design a generational extension. Identify the write barrier
-   required by recursive closure patching before implementing it.
+1. **入门** 从两个指向同一对象的根出发，走一遍追踪过程。解释为什么这个对象只会被复制一次，以及最后两个根各指向哪里。
+2. **进阶** 画一张由闭包和 PAP 构成的对象图，标出有效载荷中回收器必须跳过的每个机器字。解释为什么遇到未经编码的元数据和 Double 的原始位模式时，单看最低位还不够。
+3. **进阶** 举一个包含回边的例子，让这条边跳回 join point，要求活跃性分析至少迭代两次。写出各个集合逐步扩大的过程。
+4. **挑战** 让活跃区间互不重叠的绑定复用根槽位。保留现有的压力测试，比较改动前后生成的栈帧大小。
+5. **挑战** 设计一种扩展方案，让回收器支持分代回收。动手实现之前，先弄清楚回填递归闭包的字段时需要什么样的写屏障。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **A Nonrecursive List Compacting Algorithm** [@cheney1970]. This paper defines
-  the copying algorithm we use, which treats the copied objects as its own work
-  queue and needs no separate stack.
-- **Accurate Garbage Collection in an Uncooperative Environment**
-  [@henderson2002]. This paper defines the shadow stack technique we use, which
-  records the location of every live pointer where the collector can find and
-  update it.
-- **The Garbage Collection Handbook** [@gc2023], chapters 4 and 9. These
-  chapters provide further reading on copying and generational collection, which
-  extend the simple two-space design we build.
-- **Garbage Collection in an Uncooperative Environment** [@boehm1988]. This
-  paper describes the conservative alternative we used until now, which needs no
-  root information but cannot move an object it is unsure about.
+- **A Nonrecursive List Compacting Algorithm** [@cheney1970]。我们用的复制算法就出自这篇论文。算法把复制过来的对象本身当作工作队列，不必另设一个栈。
+- **Accurate Garbage Collection in an Uncooperative Environment** [@henderson2002]。我们用的影子栈技术就出自这篇论文。影子栈记下每个活跃指针存放的位置，好让回收器找到并更新这些指针。
+- **The Garbage Collection Handbook** [@gc2023]，第 4 章和第 9 章。想在我们实现的简单双空间方案上再往前走一步，可以读读这两章，进一步了解复制式回收和分代回收。
+- **Garbage Collection in an Uncooperative Environment** [@boehm1988]。这篇论文介绍了我们此前一直采用的保守式回收方案。它不需要根信息，但只要不能确定某个对象是否可以移动，就不能移动它。

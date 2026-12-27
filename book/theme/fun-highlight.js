@@ -12,7 +12,10 @@
           {className: 'type', begin: '\\b[A-Z][A-Za-z0-9_\\\']*'}]};
     });
     document.querySelectorAll('code.language-fun').forEach(function (block) {
-      block.removeAttribute('data-highlighted'); hljs.highlightElement(block);
+      block.removeAttribute('data-highlighted');
+      // mdBook 0.5.3 still bundles highlight.js 10.
+      if (hljs.highlightElement) hljs.highlightElement(block);
+      else hljs.highlightBlock(block);
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', register);

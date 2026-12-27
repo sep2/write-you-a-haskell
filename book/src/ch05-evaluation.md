@@ -1,11 +1,11 @@
-# Chapter 5: Evaluation
+# 第 5 章　求值 {#chapter-5-evaluation}
 
-> **New files**
+> **新增文件**
 >
 > - `src/cek.rs`
 > - `src/cbn.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/eval.rs`
 > - `src/types.rs`
@@ -16,29 +16,17 @@
 > - `src/names.rs`
 > - `src/normal.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-A recursive evaluator is a lovely way to explain evaluation. Each Rust call
-follows one more piece of the program. Unfortunately, each call can also use
-another piece of Rust's stack. Our little language has inherited a limit we
-never intended to give it. A bigger stack buys us time, but the problem is
-still there.
+要讲清楚求值是怎么回事，递归求值器再合适不过了。求值器每递归调用一次，就顺着程序的结构往下走一步。可惜，每次调用也可能多占用一点 Rust 的栈空间。这样一来，我们这门小语言也就受到了 Rust 栈大小的限制，而我们从没打算给它加上这个限制。把栈调大些，倒是能多撑一会儿，可问题还在。
 
-We'll fix this by writing down what the evaluator needs to do next. Instead
-of leaving that information in Rust call frames, we'll store it in a data
-structure and drive the whole evaluator with a loop. This is the idea behind
-an abstract machine.
+要解决这个问题，我们来把求值器接下来要做的事记下来。这些信息不再留在 Rust 的栈帧里，而是存进一个数据结构，整个求值器则由一个循环驱动。这就是抽象机背后的思路。
 
-The machine we'll use is called CEK. The C tells us what we're evaluating, the
-E records the current variable bindings, and the K records what comes next
-[@felleisen1986]. The name is more intimidating than the idea. We're turning
-the evaluator's implicit bookkeeping into something we can inspect.
+我们要用的抽象机叫作 CEK。C 告诉我们当前在对什么求值，E 记录当前的变量绑定，K 记录接下来要做的事 [@felleisen1986]。名字听着吓人，想法倒很简单。求值器原本在暗中记着一笔账，我们不过是把这笔账摊开来，好看个明白。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-A recursive binding gives its type before its right-hand side. That right-hand
-side must be syntactically a lambda. A value such as `let rec x : Int = x in x`
-is rejected with `E0120`.
+写递归绑定时，要在等号前标明绑定的类型。等号右侧在语法上必须是一个 lambda 表达式。像 `let rec x : Int = x in x` 这样的写法会被拒绝，错误码为 `E0120`。
 
 ```fun
 let rec sum : Int -> Int -> Int =
@@ -47,133 +35,81 @@ let rec sum : Int -> Int -> Int =
 in sum 0 100
 ```
 
-The self name is available inside the function and its enclosing `let` body.
-Its annotation is checked against the inferred right-hand-side type. `fix` is
-also an explicit term form, binding tighter than application:
+在函数体内和外层 `let` 的主体中，都可以用函数自己的名字来引用它。类型检查器会检查为这个名字标注的类型与从右侧表达式推断出的类型是否一致。我们还可以直接用 `fix` 构造项，它的优先级高于函数应用：
 
 ```fun
 fix (\(self : Int -> Int) -> \(n : Int) ->
   if n == 0 then 1 else n * self (n - 1)) 6
 ```
 
-Both examples are well typed, but only the sum is tail recursive. Multiplication
-must wait for each recursive factorial call to return.
+两个例子都符合类型规则，但只有求和函数是尾递归的。算阶乘时，每一层的乘法都得等递归调用返回后才能做。
 
-## Theory
+## 原理 {#theory}
 
-A fixed point of a function satisfies an unfolding equation. `fix f` behaves
-as `f (fix f)`. Its type rule requires the argument to return the same type
-that it accepts [@pierce2002].
+函数的不动点满足一个展开等式：`fix f` 展开后就是 `f (fix f)`。下面的类型规则要求，作为实参传入的函数必须有相同的参数类型和返回值类型 [@pierce2002]。
 
 $$
 \frac{\Gamma \vdash f : \tau \to \tau}
 {\Gamma \vdash \mathsf{fix}\ f : \tau}\;\text{(Fix)}
 $$
 
-With `fix`, a well-typed program can run forever. Try
-`fix (\(x : Int) -> x)` and watch it use up any fuel budget you give it.
-The type checker hasn't failed us. It never promised this recursive program
-would terminate. Recursive `let` uses the same fixed-point idea, but requires
-a function on the right-hand side so we know how to initialize it. Fun will
-keep that restriction.
+有了 `fix`，即便程序通过了类型检查，也可能永远运行下去。试试 `fix (\(x : Int) -> x)`，看看不管你给它多少燃料，它是不是都能用光。类型检查器可没辜负我们。它从没保证过这个递归程序一定会终止。递归 `let` 用的也是不动点这个思路，不过它要求等号右侧是个函数，这样我们才知道该如何初始化这个绑定。Fun 会保留这项限制。
 
-Call-by-value evaluates a function and its argument before entering its body.
-Call-by-name substitutes an unevaluated argument each time it is used and stops
-at a lambda. Call-by-need additionally shares the argument's result, requiring
-a suspended computation and a memoized result. Our small comparison interpreter
-implements call-by-name without memoization. Its substitution code makes the absence
-of sharing explicit. Chapter 3's full normal-order reducer also enters lambda
-bodies, unlike this weak call-by-name evaluator.
+采用 call-by-value 时，先对函数和实参求值，再进入函数体。采用 call-by-name 时，形参每出现一次，就用尚未求值的实参代换一次；求值到 lambda 表达式就停下来。call-by-need 还会让各处共享实参的求值结果，因此既要能把计算挂起，又要能把结果缓存起来。我们用来做比较的小解释器实现的是 call-by-name，不缓存结果。从代换代码里可以清楚地看出，各处并不共享计算结果。第 3 章的完整正则序归约器还会进入 lambda 表达式的函数体继续归约，而这里的弱 call-by-name 求值器不会这么做。
 
-Fun chooses call-by-value to make order and allocation easier to follow through
-its intermediate languages. Constructors will also be strict. A lambda remains
-a value, so the language can represent an action without performing it yet.
-Chapter 15 uses this property for `IO`. Laziness would require another runtime
-representation and another account of effects and space usage, beyond this
-book's chosen compiler.
+Fun 选择 call-by-value，是为了让我们在逐一查看程序在各个中间语言中的表示时，更容易看清求值顺序和内存分配情况。构造器也会采用严格求值。lambda 表达式本身仍然是值，所以我们可以用它来表示一个动作，暂不执行。第 15 章会利用这一点来实现 `IO`。若要采用惰性求值，就得另设计一套运行时表示，还得另行说明副作用和空间占用。这些都超出了本书打算实现的编译器的范围。
 
-## Implementation
+## 实现 {#implementation}
 
-The parser checks the recursive-binding restriction and lowers an accepted
-binding through this constructor:
+语法分析器用下面这个构造函数检查递归绑定是否符合上述限制，并把符合要求的绑定转换成更基本的形式：
 
 ```rust
 {{#include ../../crates/ch05_eval/src/ast.rs:recursive}}
 ```
 
-`Value::Recursive` stores the function used to construct a fixed point. Reading
-that recursive variable applies the stored function to its recursive reference.
-For a recursive function this rebuilds the closure in its original environment.
-It does not form a Rust ownership cycle. Entering `fix` evaluates its defining
-function immediately, so errors in that initialization are still strict.
-This is a teaching implementation of explicit recursion, not a general lazy
-binding mechanism.
+`Value::Recursive` 保存的是用来构造不动点的函数。读取递归变量时，求值器会把这个递归引用本身作为实参传给所保存的函数。对于递归函数，这一步会在原来的环境中重新构造闭包，不会在 Rust 中形成所有权环。求值器一遇到 `fix`，就会立即对用来定义不动点的函数求值。因此，初始化时如果出了错，错误仍会当即暴露出来。这个实现是为了演示显式递归的工作原理，并不是通用的惰性绑定机制。
 
-### Write Down the Waiting Work
+### 记下还没做完的事 {#write-down-the-waiting-work}
 
-Let's evaluate `1 + (2 * 3)`. After finding `1`, we still owe an addition,
-but first we need the right operand. While finding that operand, we also owe
-a multiplication. We can write these obligations down, with the next one first.
-This is a sketch of the arithmetic steps, not the machine's full trace.
+我们来算算 `1 + (2 * 3)`。算出 `1` 之后，还有一次加法没做，不过得先算出右操作数。算右操作数时，又有一次乘法等着我们做。我们可以把这些待办的事记下来，把接下来要做的那件排在最前面。下表只列出了算术运算的大致步骤，并不是抽象机完整的执行轨迹。
 
-| Current work | Waiting work                                 |
+| 当前在做的事 | 等着做的事 |
 | ------------ | -------------------------------------------- |
-| Evaluate `1` | Evaluate `2 * 3`, then add                   |
-| Evaluate `2` | Evaluate `3`, then multiply, then add to `1` |
-| Evaluate `3` | Multiply by `2`, then add to `1`             |
-| Return `6`   | Add to `1`                                   |
-| Return `7`   | Nothing                                      |
+| 对 `1` 求值 | 对 `2 * 3` 求值，再做加法 |
+| 对 `2` 求值 | 对 `3` 求值，再做乘法，最后把结果加到 `1` 上 |
+| 对 `3` 求值 | 乘以 `2`，再把结果加到 `1` 上 |
+| 返回 `6` | 加到 `1` 上 |
+| 返回 `7` | 无 |
 
-We can perform this work in a loop once we represent the obligations as data.
-`Left` remembers an unevaluated right operand and its environment. `Right`
-remembers the left integer while we finish the right side. We've taken the
-information hidden in Rust's call stack and given it names.
+把待办的事表示成数据之后，我们就能用一个循环来做这些事了。`Left` 记下尚未求值的右操作数及其环境。等我们算右边时，`Right` 记着左边已经算出的整数。原先藏在 Rust 调用栈里的这些信息，现在我们都给它们起了名字。
 
-`cek.rs` separates control from continuation frames. The frame variants are the
-places where the tree evaluator would otherwise wait for a recursive call.
+`cek.rs` 把控制状态和 continuation 帧分开表示。看看树遍历求值器中哪些地方要等递归调用返回，就能找到每种帧对应的位置。
 
 ```rust
 {{#include ../../crates/ch05_eval/src/cek.rs:machine}}
 ```
 
-An application first pushes an `Argument` frame while evaluating its function.
-That frame then becomes an `Apply` frame while evaluating the argument. Once
-both values are available, the machine enters the body in the closure's captured
-environment extended with the parameter. The application frames have already
-been popped:
+对函数应用求值时，抽象机先把一个 `Argument` 帧压栈，然后对函数求值。接下来对实参求值时，这个帧就换成了 `Apply` 帧。两个值都拿到后，抽象机就在闭包捕获的环境中加入形参到实参值的绑定，再用扩展后的环境进入函数体。此时，这次应用用到的帧都已经出栈了：
 
 ```rust
 {{#include ../../crates/ch05_eval/src/cek.rs:tail-transfer}}
 ```
 
-Look at the sum again. Its recursive call already produces the answer, so
-there's nothing to remember for the caller. Factorial still has a multiplication
-to finish. That pending work needs a frame.
+再看看求和函数。递归调用给出的就是答案，调用方没什么事需要记着。算阶乘可还有一次乘法没做完，得用一个帧把这件事记下来。
 
-Both versions now avoid growing Rust's call stack. Only the tail-recursive
-version avoids growing our explicit continuation stack as well. We check this
-by comparing the maximum continuation depth of a short run with a million-call
-run. Finishing on one generously sized machine wouldn't tell us nearly as much.
+现在，无论是求和还是算阶乘，Rust 的调用栈都不会再随着递归加深而增长。不过，我们显式维护的 continuation 栈只有在尾递归版本中才不会随之增长。为了检验这一点，我们把一次较短的运行与一次包含一百万次调用的运行各自达到的最大 continuation 深度作比较。要是只知道程序在一台资源充裕的机器上能算完，我们可得不出这么多信息。
 
-The complete transition loop follows the expression forms and pops one frame
-when a value returns. `max_continuations` is measured before every transition,
-and a fuel counter makes divergent examples safe to inspect. Fuel counts
-machine transitions, so its numerical value differs from the tree evaluator's
-count of expression visits.
+在完整的状态转移循环中，抽象机根据表达式的形式分别处理，每当有值返回，就弹出一个帧。每次转移前，抽象机都会测量当前的 continuation 深度，更新 `max_continuations`。有了燃料计数器，我们也能放心地观察那些不会终止的例子。抽象机按状态转移次数计算燃料消耗，树遍历求值器则按访问表达式的次数计算，所以两者消耗的燃料数不同。
 
-The tiny call-by-name evaluator uses substitution instead of an environment
-for its application and `let` cases:
+在处理函数应用和 `let` 时，那个小小的 call-by-name 求值器用的是代换，而不是环境：
 
 ```rust
 {{#include ../../crates/ch05_eval/src/cbn.rs:call-by-name}}
 ```
 
-A call-by-need variant would replace this substitution with a shared cell whose
-first demand computes and saves the argument. We leave that implementation for
-future work. The production path here remains the strict machine, and the
-comparison interpreter is selected explicitly.
+如果改用 call-by-need，就要用一个共享的存储单元取代这里的代换。第一次需要实参的值时，才对实参求值并保存结果。这个实现就留待以后再写了。这里正式运行程序用的仍是严格求值的抽象机。要改用那个供比较的解释器，得显式选择。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch05_eval
@@ -188,32 +124,17 @@ $ cargo run -q -- run --engine=cbn tests/programs/strict-argument.fun
 $ cargo test -q a_million_tail_calls_use_bounded_continuations
 ```
 
-The default engine is `cek`. `core` selects the recursive closure evaluator,
-`cbn` selects the comparison interpreter, and `normal` retains the earlier
-full reducer. `--fuel=N` bounds execution. Use a modest fuel budget for the
-tree interpreters. CEK is the one that removes their dependence on the host stack.
-The two strict engines should agree on both answers and failures. The
-call-by-name comparison deliberately differs when an unused argument would
-fail. Try it before reading the implementation and predict which error, if
-any, you'll see.
+默认引擎是 `cek`。选择 `core`，用的是递归实现的闭包求值器；选择 `cbn`，用的是供比较的解释器；`normal` 则保留了先前的完整归约器。用 `--fuel=N` 可以限制执行步数。使用树遍历解释器时，燃料别给得太多。只有换成 CEK，才能摆脱对宿主调用栈的依赖。两个严格求值引擎算出的答案应该相同，遇到的错误也应该一致。如果有个用不到的实参一求值就会出错，供比较的 call-by-name 解释器表现就不同了，这是有意为之的。先别看实现，猜猜会不会报错、会报什么错，再动手试试。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Easy.** Draw the continuation frames for `1 + 2 * 3` as each operand returns.
-2. **Medium.** Change the tail sum into a non-tail sum and measure both maximum continuation depths.
-3. **Medium.** Explain why a closure must capture its definition environment rather than its caller's environment.
-4. **Hard.** Give an expression for which call-by-name repeats substantial work that call-by-value computes once. Explain what sharing would change.
+1. **入门** 对 `1 + 2 * 3` 求值时，每个操作数的值一返回，就画出此时的 continuation 帧。
+2. **进阶** 把尾递归求和改成非尾递归求和，分别测量两个版本的最大 continuation 深度。
+3. **进阶** 解释为什么闭包必须捕获定义时的环境，而不能用调用方的环境。
+4. **挑战** 举出一个表达式，让 call-by-name 反复做一番相当费工夫的计算，而 call-by-value 只做一次。解释共享计算结果会带来什么变化。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Control Operators, the SECD-Machine, and the Lambda-Calculus**
-  [@felleisen1986]. This paper devised the formulation and theory of the CEK
-  machine we use, which evaluates a term by stepping an explicit control,
-  environment, and continuation.
-- **Types and Programming Languages** [@pierce2002], section 11.11. This section
-  defines the typing and evaluation rules for the `fix` operator we use, which
-  adds general recursion to a typed language at the cost of guaranteed
-  termination.
-- **Compiling with Continuations** [@appel1992], chapter 2. This chapter
-  provides further reading on continuation-passing style, which makes the
-  remaining work explicit in the program instead of in the machine.
+- **Control Operators, the SECD-Machine, and the Lambda-Calculus** [@felleisen1986]。我们用的 CEK 机，其形式化描述和理论都出自这篇论文。CEK 机显式表示控制状态、环境和 continuation，通过一步步更新这三者来对项求值。
+- **Types and Programming Languages** [@pierce2002]，第 11.11 节。这一节定义了我们用到的 `fix` 运算符的类型规则和求值规则。有了这个运算符，带类型的语言就能支持一般递归，代价是不再保证程序一定终止。
+- **Compiling with Continuations** [@appel1992]，第 2 章。想进一步了解 continuation 传递风格，可以读读这一章。采用这种风格，剩下要做的事就显式写在程序里，而不是记在抽象机里。

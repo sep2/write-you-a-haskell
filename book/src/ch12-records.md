@@ -1,10 +1,10 @@
-# Chapter 12: Records
+# 第 12 章　记录 {#chapter-12-records}
 
-> **New files**
+> **新增文件**
 >
-> None.
+> 无。
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/typecheck.rs`
 > - `src/data.rs`
@@ -21,25 +21,15 @@
 > - `src/rename.rs`
 > - `src/renamed.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-What does the third argument to a constructor mean? With a small point or pair,
-you can probably remember. With a configuration value containing half a dozen
-integers, it becomes a small memory test every time you read the code. Let's
-give those fields names.
+构造器的第三个实参表示什么？要是构造一个简单的点或二元组，你大概还记得各个实参的含义。可要是构造一个含有六个整数的配置值，每读一次代码，就得考一回记性。我们还是给这些字段取个名字吧。
 
-Fun's records build on the datatypes we already have. We'll use dot syntax to
-read a field and require every record type to have just one constructor. This
-avoids two awkward properties of traditional Haskell selectors. Access cannot
-fail because we picked the wrong constructor, and field names don't consume
-ordinary function names. Two record types can both have an `x` field
-[@haskell2010; @recorddot].
+Fun 的记录建立在已有的数据类型之上。我们用点号语法读取字段，并且规定每个记录类型有且只有一个构造器。这样就避开了 Haskell 传统字段选择器的两处麻烦：访问字段时，不会因为选错了构造器而失败；字段名也不会占用普通函数的名字。两个记录类型都可以有名为 `x` 的字段 [@haskell2010; @recorddot]。
 
-The interesting work is in inference. When we see `p.x`, how much do we know
-about `p`? We'll arrange for information elsewhere in the expression to help
-answer that question.
+有意思的是类型推断。看到 `p.x` 时，我们对 `p` 了解多少？要回答这个问题，我们还会用到表达式中其他地方提供的信息。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
 ```fun
 data Point = Point { x :: Int, y :: Int }
@@ -49,15 +39,9 @@ move p = p { x = p.x + 1 }
 main = move (Point { y = 4, x = 3 })
 ```
 
-Construction must supply every field exactly once. Its expressions run in written
-order, even when that differs from declaration order. Positional construction and
-patterns remain available. A record pattern may omit fields, which become
-wildcards. For example, `Point { x = n }` binds only the first coordinate.
+构造记录时，每个字段都必须给出一次，不能多也不能少。各字段的表达式按书写顺序求值，即使这个顺序与声明顺序不同也一样。我们仍然可以按位置构造记录，也可以按位置写模式。记录模式可以省略字段，省略的字段一律视为通配符。例如，`Point { x = n }` 只绑定第一个坐标。
 
-Projection and update bind more tightly than application. Thus `f p.x` means
-`f (p.x)`, and `f p { x = 3 }` means `f (p { x = 3 })`. The section `(.x)` is
-shorthand for a lambda. Chained access such as `shape.origin.x` projects twice.
-An update preserves the receiver's complete type, including its type arguments.
+投影和更新的优先级都高于函数应用。因此，`f p.x` 表示 `f (p.x)`，`f p { x = 3 }` 表示 `f (p { x = 3 })`。投影的 operator section `(.x)` 是一个 lambda 表达式的简写。像 `shape.origin.x` 这样的链式访问会做两次投影。更新会完整保留接收者的类型，包括它的类型实参。
 
 ```fun
 data Label = Label { x :: String }
@@ -66,130 +50,79 @@ coordinate :: Point -> Int
 coordinate p = p.x
 ```
 
-The signature identifies which `x` is meant. The parenthesized expression
-annotation `(p :: Point).x` works too. If only one record declares a field, the
-checker can infer its receiver type without an annotation.
+有了类型签名，就知道这里的 `x` 指的是哪个字段了。像 `(p :: Point).x` 这样给括号里的表达式加上类型标注也行。如果只有一种记录声明了某个字段，即使没有标注，类型检查器也能推断出接收者的类型。
 
-## Theory
+## 原理 {#theory}
 
-Two declarations with identical fields still describe different types. That
-is what _nominal_ means here. A `Point` doesn't become some other record merely
-because both happen to contain `x` and `y`. A structural or row-polymorphic
-system could instead let a function accept any record with the fields it needs
-[@pierce2002]. We're choosing the nominal design so field access can resolve
-to a particular constructor and slot before runtime.
+即使两条声明列出的字段完全相同，它们描述的仍是两个不同的类型。这里说的*名义*就是这个意思。另一种记录即使碰巧也有 `x` 和 `y` 两个字段，`Point` 也不会因此就和它成为同一个类型。换用结构类型系统或支持行多态的类型系统，函数就可以接受任何具备所需字段的记录 [@pierce2002]。我们选择名义记录类型，是为了在程序运行前就能确定每次字段访问对应的构造器和字段槽位。
 
-Projection introduces a wanted constraint linking the receiver and result types:
+投影会引入一个待解约束，把接收者的类型和结果类型联系起来：
 
 $$
 \frac{\Gamma \vdash e : \tau \quad \mathsf{Has}(\tau,x,\alpha)}{\Gamma \vdash e.x : \alpha}\;\text{(Projection)}
 $$
 
-`Has` is an internal checking obligation. It is never generalized into a scheme.
-For a unique field name, the checker immediately unifies the receiver with that
-record type, using fresh parameters. Otherwise it waits for the receiver's nominal
-head to become known. Before generalizing a binding group it repeats resolution
-to a fixpoint. Any remaining field wanted produces `E0245` and an annotation hint.
+`Has` 是类型检查器内部需要验证的条件，泛化时绝不会把它纳入 type scheme。如果字段名唯一，检查器就为相应的记录类型引入一组全新的类型参数，立即将接收者的类型与这个记录类型合一。否则，检查器就等到能确定接收者类型最外层的名义类型构造器时，再求解约束。在泛化一个绑定组之前，检查器会反复求解，直到达到不动点，也就是再也解不出新的约束为止。如果这个绑定组还有未解的字段约束，检查器就会报出 `E0245`，并提示你添加类型标注。
 
-Suppose both `Point` and `Size` declare an `x` field. In `\p -> p.x`, the
-field name alone cannot tell us which record we mean. Now give that lambda
-the signature `Point -> Int`. Checking the signature identifies `p` as a
-`Point`, so the waiting field obligation can resolve to its `x` slot.
-Without such information, we report ambiguity. We don't export a function
-that accepts every record with an `x` field. That would require a different
-type system.
+假设 `Point` 和 `Size` 都声明了字段 `x`。在 `\p -> p.x` 里，单凭字段名看不出我们指的是哪种记录。现在给这个 lambda 表达式加上类型签名 `Point -> Int`。检查签名时，我们就能确定 `p` 的类型是 `Point`，于是也就能解出先前搁置的字段约束，确定字段 `x` 在这条记录中的槽位。没有这类信息，我们就会报告歧义，而不会导出一个能接受任意带有 `x` 字段的记录的函数。要做到后者，得换一套类型系统。
 
-GHC's record-dot proposal is useful prior art for the surface syntax. Its
-`HasField` mechanism supports a different form of overloaded access. Fun's field
-solver always chooses a concrete nominal record before elaboration [@recorddot].
+设计表层语法时，GHC 的记录点号语法提案给了我们很好的参考。GHC 的 `HasField` 机制支持另一种形式的字段访问重载。Fun 的字段约束求解器则总会在 elaboration 之前选定一个具体的名义记录类型 [@recorddot]。
 
-## Implementation
+## 实现 {#implementation}
 
-### Classifying the dot
+### 区分点号的用法 {#classifying-the-dot}
 
-Whitespace is significant for this token. `f.g` means projection, while `f . g`
-uses the ordinary composition operator. The post-pass compares original token
-spans before trivia capture and layout can obscure adjacency:
+点号两边有没有空白很要紧。`f.g` 表示投影，`f . g` 用的却是普通的函数复合运算符。等到收集完注释等附属信息、处理完布局规则，可能就看不出哪些 token 原本紧挨着了。因此，我们在词法分析的后处理阶段，先比较各个 token 在源码中的原始区间，再收集附属信息、处理布局规则：
 
 ```rust
 {{#include ../../crates/ch12_records/src/lexer.rs:projection-dots}}
 ```
 
-The token preceding a projection must be an identifier, literal, or closing
-delimiter. A dot immediately following `(` and preceding a variable identifier is
-a projection-section token. Other dots remain operators. In particular, the
-same rule leaves `x .y` as an ordinary operator occurrence.
+表示投影的点号前一个 token 必须是标识符、字面量或右定界符。如果点号紧跟在 `(` 之后，后面又是一个变量标识符，就把这个点号归为投影 operator section 的专用 token。其余点号仍是运算符。特别要注意，按这条规则，`x .y` 中的点号仍是普通运算符。
 
-`E0004` diagnoses malformed recognized sections such as `(.x y)`. The formatter
-keeps dot and label tokens adjacent and moves attached comments outside that
-sequence. Both decisions are tested because a whitespace-only rewrite could
-otherwise change the program's meaning.
+如果已经识别出投影 operator section，但写法有误，例如 `(.x y)`，就会报出 `E0004`。格式化工具会让点号和字段名这两个 token 紧挨着，把附在它们上面的注释移到这两个 token 之外。这两项处理都有测试覆盖，否则，哪怕只改动空白，也可能改变程序的含义。
 
-### Keeping field metadata nominal
+### 按名义记录类型保存字段元数据 {#keeping-field-metadata-nominal}
 
-Each record constructor retains field labels alongside its field types. Datatype
-validation rejects a record mixed with other constructors (`E0240`) and repeated
-declaration labels (`E0104`). Named construction checks missing, duplicate, and
-unknown fields with `E0241`, `E0242`, and `E0243` respectively.
+每个记录构造器除了保存字段类型，还保存相应的字段名。验证数据类型时，如果同一类型既有记录构造器又有其他构造器（`E0240`），或是声明中有重名的字段（`E0104`），检查器都会拒绝这条声明。按字段名构造记录时，检查器还会检查是否遗漏字段、重复指定字段或指定了未知字段，对应的错误码分别是 `E0241`、`E0242` 和 `E0243`。
 
-Record patterns are converted to positional constructor patterns during renaming.
-The renamer looks up each label's slot and fills every omitted slot with a wildcard.
-Consequently the pattern checker and Core lint need no new record-pattern rule.
-No field is added to the value environment.
+在重命名阶段，Renamer 会把记录模式转换成按位置匹配的构造器模式。它查出每个字段名对应的槽位，再用通配符填满所有省略的槽位。这样一来，模式检查器和 Core Lint 都不需要为记录模式另加规则。字段也不会加入值环境。
 
-### Solving field obligations
+### 求解字段约束 {#solving-field-obligations}
 
-A wanted records the receiver type, label, fresh field type, source site, and
-inference level. Sites distinguish individual fields within an update:
+一条待解约束记录了接收者的类型、字段名、为字段新建的类型变量、源码位置和推断层级。凭借位置信息，我们可以区分同一次更新中的各个字段：
 
 ```rust
 {{#include ../../crates/ch12_records/src/typecheck.rs:field-wanted}}
 ```
 
-The projection inference branch creates that obligation and returns its fresh
-result type. Successful resolution later unifies the result with the instantiated
-field declaration:
+推断投影类型时，检查器会创建这条约束，并返回为投影结果新建的类型变量。稍后，如果约束求解成功，检查器就会将这个结果类型与字段声明中的类型实例化后得到的类型合一：
 
 ```rust
 {{#include ../../crates/ch12_records/src/typecheck.rs:field-wanted-generation}}
 ```
 
-`solve_field` either identifies a constructor and field slot, reports a type with
-no such field (`E0244`), or leaves an unknown receiver unresolved. The surrounding
-loop repeats because one resolved field may identify the receiver of another:
+`solve_field` 要么确定构造器和字段槽位，要么报告某个类型没有这个字段（`E0244`），要么在接收者的类型还不明确时暂时搁置这条约束。外层之所以要循环求解，是因为解出一个字段的约束，可能就能确定另一个字段的接收者类型：
 
 ```rust
 {{#include ../../crates/ch12_records/src/typecheck.rs:field-solver}}
 ```
 
-Signature-directed checking supplies lambda parameter types before their bodies
-are visited. This matters when a local binding accesses a shared field. The
-outer signature must be available before that local group is generalized. The
-existing rigid signature check still rejects an annotation that claims too much
-polymorphism.
+按类型签名检查时，检查器还没进入 lambda 表达式的函数体，就已经从签名中得到了形参的类型。如果局部绑定中访问的字段在多种记录里都出现过，这个先后次序就很重要。检查器必须在泛化这个局部绑定组之前，就得到外层签名提供的信息。如果类型标注要求的多态性超出了实际所能支持的范围，原有的刚性签名检查仍会拒绝这个标注。
 
-### Elaborating strict construction and access
+### 严格求值下记录构造与字段访问的 elaboration {#elaborating-strict-construction-and-access}
 
-Field order in source is independent of field order in memory. Construction
-therefore introduces a strict let for each supplied expression, then builds a
-constructor using those variables in declaration order:
+源码中字段的书写顺序和内存中字段的排列顺序彼此独立。因此，处理记录构造时，我们先按书写顺序为每个字段表达式引入一个严格求值的 let 绑定，再按字段声明的顺序把绑定的变量传给构造器：
 
 ```rust
 {{#include ../../crates/ch12_records/src/elaborate.rs:record-construction}}
 ```
 
-Projection evaluates its receiver once, matches its sole constructor, and returns
-the selected field binder. Update uses the same match, evaluates replacement
-expressions in source order, and rebuilds the constructor with unchanged fields
-in their original slots. The result type equals the receiver type, so an update
-cannot turn `Box Int` into `Box Bool`.
+投影先对接收者求值一次，再用唯一的构造器做模式匹配，返回所选字段对应的 binder。更新也做同样的匹配，接着按源码顺序对指定字段新值的各个表达式求值，再用构造器重新构造记录，没改动的字段仍放在原来的槽位里。结果类型与接收者类型相同，所以更新不能把 `Box Int` 变成 `Box Bool`。
 
-Core sees only constructs introduced in [Chapter 11](ch11-datatypes.md). Independent lint checks their
-types, and the interpreter executes ordinary matches and constructors. Its value
-printer consults the constructor's labels to print `Point {x = 3, y = 4}` in
-declaration order. Later native projection will become a field load.
+Core 见到的全是[第 11 章](ch11-datatypes.md)引入的语法构造。Core Lint 独立检查它们的类型，解释器执行的也只是普通的模式匹配和构造器应用。打印值时，解释器会查阅构造器保存的字段名，按声明顺序打印出 `Point {x = 3, y = 4}`。等到后面生成本机代码时，投影就会变成一次字段加载。
 
-## Running It
+## 运行示例 {#running-it}
 
 ```text
 $ cd crates/ch12_records
@@ -200,34 +133,18 @@ main : Int
 $ cargo test --test records
 ```
 
-Try giving a second record an `x` field and remove the annotation from a
-projection. The ambiguity error shows why field names alone aren't always
-enough. Another useful experiment is to put different errors in a receiver and
-an updated field. The first error should follow source evaluation order, even
-though the final fields are stored in declaration order.
+试着给另一种记录也加上字段 `x`，再去掉一处投影的类型标注。看到歧义错误，你就明白为什么有时光凭字段名还不够了。还有个实验值得一试：让接收者表达式和给字段指定新值的表达式分别引发不同的错误。尽管字段最终按声明顺序存放，先报出哪个错误，应该取决于源码规定的求值顺序。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Introductory.** define a polymorphic `Box a` record and infer the type of
-   its projection section.
-2. **Intermediate.** Add another record with the same field label, observe the
-   ambiguity error, and resolve it with a signature.
-3. **Intermediate.** Explain why another uniquely named field can disambiguate
-   an earlier unresolved access in the same binding group.
-4. **Advanced.** Write a construction whose source field order differs from its
-   declaration order and whose first failure reveals the evaluation order.
-5. **Advanced.** Identify the parts of inference and generalization that would
-   need to change to support row-polymorphic access. Do not add that feature here.
+1. **入门** 定义一个多态记录类型 `Box a`，推断它的投影 operator section 的类型。
+2. **进阶** 再加一种记录，给它一个同名字段，观察歧义错误，再用类型签名消除歧义。
+3. **进阶** 解释为什么在同一个绑定组里，另一个名称唯一的字段有可能消除先前某处尚未解出的字段访问的歧义。
+4. **挑战** 写一个记录构造表达式，让字段的书写顺序与声明顺序不同，并让人从最先发生的错误看出求值顺序。
+5. **挑战** 指出要支持行多态的字段访问，类型推断和泛化分别有哪些地方需要改动。这一章先不要实现这个功能。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **Record Dot Syntax** [@recorddot]. This proposal defines the GHC extension
-  our surface syntax resembles, which resolves `r.x` through an overloaded
-  `HasField` constraint where Fun picks a concrete record.
-- **Haskell 2010 Language Report** [@haskell2010], section 3.15. This section
-  defines the record construction, update, and selection that Fun departs from,
-  which turns every field into a top-level selector function.
-- **Types and Programming Languages** [@pierce2002], sections 11.8 and 19.3.
-  These sections provide background on record types and on nominal and
-  structural typing, which is the distinction behind our choice of nominal
-  records.
+- **Record Dot Syntax** [@recorddot]。这项提案定义了 GHC 的一项扩展，Fun 的表层语法与之相似。处理 `r.x` 时，GHC 用的是可重载的 `HasField` 约束，Fun 则会选定一种具体的记录类型。
+- **Haskell 2010 Language Report** [@haskell2010]，第 3.15 节。这一节介绍了 Haskell 如何构造记录、更新记录和选取字段。在 Haskell 中，每个字段都有一个同名的顶层选择器函数。Fun 的做法与此不同。
+- **Types and Programming Languages** [@pierce2002]，第 11.8 节和第 19.3 节。这两节介绍了记录类型，以及名义类型系统与结构类型系统的区别。我们选择名义记录类型，考虑的正是这一区别。

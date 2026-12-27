@@ -1,4 +1,13 @@
+@import url("../katex/katex.min.css");
+
 .content { max-width: 850px; }
+main { font-family: "Open Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; }
+main p, main li, main td { line-height: 1.8; }
+main pre { line-height: 1.45; }
+main .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25em 0; }
+main footer { margin-top: 3em; padding-top: 1em; font-size: .85em; border-top: 1px solid var(--table-border-color); }
+main table { display: block; max-width: 100%; overflow-x: auto; }
+main h1, main h2, main h3 { line-break: strict; }
 blockquote { border-left: 3px solid #648294; padding: .35em 1em; }
 pre { border-radius: 3px; }
 

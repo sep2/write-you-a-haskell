@@ -1,6 +1,6 @@
-# Chapter 21: LLVM Code Generation
+# 第 21 章　LLVM 代码生成 {#chapter-21-llvm-code-generation}
 
-> **New files**
+> **新增文件**
 >
 > - `src/llvm/mod.rs`
 > - `src/llvm/control.rs`
@@ -8,7 +8,7 @@
 > - `src/llvm/primitives.rs`
 > - `src/native.rs`
 >
-> **Changed files**
+> **修改的文件**
 >
 > - `src/flat.rs`
 > - `build.rs`
@@ -16,58 +16,35 @@
 > - `src/lib.rs`
 > - `src/main.rs`
 
-## Motivation
+## 本章要解决的问题 {#motivation}
 
-We can now run Fun programs, but they still need our interpreter to do the
-work. In this chapter we'll produce an executable you can launch from the shell.
-That's a pretty satisfying destination for a project that began with a calculator!
+现在我们已经能运行 Fun 程序了，不过干活的还是解释器。这一章，我们要生成一个可执行文件，让你能直接从 shell 启动它。想想这个项目最初不过是个计算器，能走到这一步，还真有成就感！
 
-Much of the preparation is already behind us. Pattern matching has become
-branches, closures have explicit environments, and Flat IR tells us where calls
-and tail transfers belong. LLVM will handle instruction selection, register
-allocation, and machine optimization.
+大部分准备工作我们都已经做完了。模式匹配变成了分支，闭包有了显式的环境，Flat IR 也指明了哪里要调用函数，哪里要做尾转移。至于指令选择、寄存器分配和机器码优化，就交给 LLVM 了。
 
-We still have to tell it how our values fit in memory and how our functions
-call one another. If those decisions disagree with the runtime, LLVM can
-efficiently compile the wrong program. We'll work through that boundary carefully,
-using the representations we already understand to keep the new work manageable.
+我们还得告诉 LLVM，Fun 的值在内存里怎么存放，函数之间怎么相互调用。要是这些约定跟运行时对不上，LLVM 就能高效地编译出一个错误的程序。我们会仔细梳理编译器和运行时之间的接口，沿用已经熟悉的表示方式，好让接下来的工作不至于太繁重。
 
-## The Language, Now
+## 现在能写些什么 {#the-language-now}
 
-The language is unchanged. `fun-ch21 build FILE -o OUT` produces an executable.
-`run` still selects an interpreter. `-O0` through `-O3` control optimization,
-with `-O2` the default. `--dump=llvm` shows the module before optimization and
-`--dump=llvm-opt` shows it afterward.
+语言本身没有变化。`fun-ch21 build FILE -o OUT` 生成可执行文件。`run` 选用的仍是解释器。`-O0` 到 `-O3` 控制优化级别，默认为 `-O2`。`--dump=llvm` 显示优化前的模块，`--dump=llvm-opt` 显示优化后的模块。
 
-The acceptance program brings together records, dictionaries, higher-order
-functions, IO, and a strict accumulator loop:
+下面这个验收程序把记录、字典、高阶函数、IO 和一个对累加器严格求值的循环放在了一起：
 
 ```fun
 {{#include ../../crates/ch21_llvm/tests/programs/native/acceptance.fun}}
 ```
 
-The final call performs ten million iterations. Getting the number right is
-only part of the challenge. The native stack should stay bounded too, just as
-it does for a tail call in our explicit machines.
+最后一次调用要迭代一千万次。光把数算对还不够。本机栈的用量也应该有上界，就像在我们显式实现的抽象机上执行尾调用时一样。
 
-## Theory
+## 原理 {#theory}
 
-LLVM uses _static single assignment_, or SSA. Each instruction result has one
-definition, so a name always identifies the same computed value. Our unique
-Flat binders already fit this idea. A `Let` associates a binder with an LLVM
-value, while a `Join` becomes a basic block that several paths can enter.
+LLVM 采用*静态单赋值*形式，简称 SSA。每条指令的结果都只有一处定义，所以同一个名字始终指向同一个计算结果。Flat 里的 binder 各有唯一标识，正好符合这个思路。`Let` 把一个 binder 和一个 LLVM 值关联起来，`Join` 则变成一个基本块，多条路径都可以进入这个块。
 
-The interesting question is how those paths pass values to the block. LLVM
-uses _phi nodes_. Each join parameter becomes a phi, and a `Jump` supplies its
-incoming value before branching to the block. The join points we've already
-built give this translation a natural shape [@maurer2017].
+有意思的问题是，这几条路径怎么把值传给基本块？LLVM 用的是 *phi 节点*。join point 的每个形参都变成一个 phi 节点，`Jump` 则在跳转到基本块之前，为各个 phi 节点提供相应的传入值。我们先前构造的 join point 很自然地就能转换成这种形式 [@maurer2017]。
 
-Imagine two paths that meet at a join. One supplies `10`, the other `20`.
-The phi takes the value associated with whichever path we arrived from. It
-doesn't test the original condition again.
+设想有两条路径在一个 join point 会合，一条传来 `10`，另一条传来 `20`。我们沿哪条路径到达，phi 节点就取那条路径对应的值。它不会再检查一遍原来的条件。
 
-We can write that merge as a tiny LLVM fragment. Assume the condition is
-already an `i1`. We use raw integers here only to isolate the control flow.
+用一小段 LLVM 代码就能写出这两条路径是怎么合并的。假设条件已经是 `i1` 类型。这里用不带标签的整数，只是为了把注意力放在控制流上。
 
 ```llvm
 left:
@@ -79,180 +56,90 @@ merge:
   ret i64 %value
 ```
 
-An earlier conditional branch chooses `left` or `right`. When we enter
-`merge`, the predecessor selects the incoming value. Our real translation
-supplies tagged Fun words, but the correspondence is the same. A join
-parameter becomes `%value`, and each jump contributes one incoming pair.
+前面有一条条件分支指令，负责在 `left` 和 `right` 之间做选择。进入 `merge` 时，取哪个传入值就由前驱块决定了。实际转换时，我们传入的是 Fun 中带标签的机器字，不过对应关系不变。join point 的形参变成了 `%value`，每次跳转都提供一对信息：传入的值和跳转所来自的前驱块。
 
-There is an easy codegen mistake here. Emitting one Flat operation can create
-several LLVM blocks. Division, for example, adds a zero check. The phi's incoming
-edge must name the block we actually leave after that check, not the block
-where we started emitting the expression. Record the builder's **current**
-block after emitting the jump arguments.
+生成代码时，这里很容易出错。为一个 Flat 操作生成代码，可能会创建好几个 LLVM 基本块。比如，除法会多出一步检查，看看除数是不是零。给 phi 节点添加入边时，必须指明检查之后实际从哪个块跳转过来，而不是在哪个块里开始为表达式生成代码。要等跳转实参的代码都生成完了，再记下构建器的**当前**基本块。
 
-| Flat construct  | LLVM translation                                  |
+| Flat 构造 | 对应的 LLVM 代码 |
 | --------------- | ------------------------------------------------- |
-| `Let`           | Instructions and a name-to-value entry            |
-| `Case`          | Tag inspection and `switch`                       |
-| `Join`          | A block with phi parameters                       |
-| `Jump`          | Phi incoming values and `br`                      |
-| Known tail call | `tail call tailcc`, immediately followed by `ret` |
-| Unknown call    | C-convention runtime apply                        |
+| `Let` | 指令，以及一条从名字到值的映射 |
+| `Case` | 检查标签，再用 `switch` 分支 |
+| `Join` | 以 phi 节点为形参的基本块 |
+| `Jump` | phi 节点的传入值和 `br` |
+| 目标已知的尾调用 | `tail call tailcc`，紧接着是 `ret` |
+| 目标未知的调用 | 按 C 调用约定调用运行时的 apply |
 
-Tail position alone is insufficient for bounded native stack use. LLVM requires
-compatible calling conventions and a suitable return sequence. We give every
-fast entry `tailcc`, mark known tail calls, and immediately return the call's
-result. Internal linkage also meets the visibility requirement for x86-64
-position-independent code. These choices follow LLVM's
-[tail-call rules](https://llvm.org/docs/CodeGenerator.html#tail-call-optimization).
-The guarantee applies to known saturated calls, including mutual recursion.
-It does not extend across the runtime's C eval/apply boundary.
+调用处于尾位置，并不足以保证本机栈用量有上界。LLVM 要求调用双方的调用约定彼此兼容，返回时的指令序列也要符合要求。我们给每个快速入口都指定 `tailcc`，给目标已知的尾调用加上标记，调用后立即返回调用结果。采用内部链接，也就满足了 x86-64 位置无关代码对符号可见性的要求。这些做法都遵循 LLVM 的[尾调用规则](https://llvm.org/docs/CodeGenerator.html#tail-call-optimization)。对于目标已知且饱和的尾调用，即便是相互递归，我们也能保证栈用量有上界。一旦跨过运行时的 C eval/apply 接口，就没有这项保证了。
 
-## Implementation
+## 实现 {#implementation}
 
-### Establish the target first
+### 先确定编译目标 {#establish-the-target-first}
 
-`llvm/mod.rs` owns the module, builder, target machine, and symbol tables. Its
-LLVM values borrow a `Context` owned by the caller. This makes the lifetime
-boundary explicit and avoids a self-referential Rust structure. All function
-entries and global slots are declared before bodies, so forward and mutually
-recursive calls need no special case.
+`llvm/mod.rs` 持有模块、构建器、目标机器和符号表。其中的 LLVM 值借用的是调用方持有的 `Context`。这样一来，生命周期的界限就很清楚，也不必在 Rust 里构造自引用结构。我们先声明所有函数入口和全局槽位，再为函数体生成代码，因此无论是调用后面才定义的函数，还是函数之间相互递归，都不用特殊处理。
 
-The chapter pins Inkwell 0.10.0 with `llvm22-1-prefer-dynamic` and LLVM 22. Target initialization runs once. The target machine uses the host
-triple, the generic CPU, and position-independent relocation. Its triple and
-data layout are installed on the module **before** emission. A 32-bit pointer
-target is rejected. For a smaller introduction to the bindings, see the examples
-in [Compiler Crates](https://sdiehl.github.io/compiler-crates/inkwell.html).
+本章固定使用 Inkwell 0.10.0 和 LLVM 22，并为 Inkwell 启用 `llvm22-1-prefer-dynamic`。目标初始化只执行一次。目标机器采用宿主机的目标三元组、通用 CPU 和位置无关的重定位模式。我们在生成代码**之前**，就用目标机器的三元组和数据布局设置好模块的相应属性。如果目标平台的指针是 32 位的，编译器就拒绝为它生成代码。想先用小一点的例子熟悉这套绑定，可以看看 [Compiler Crates](https://sdiehl.github.io/compiler-crates/inkwell.html) 里的示例。
 
-Builder operations return errors. Flat lint checks the input, and LLVM's verifier
-checks every completed module, regardless of `--lint`. Optimization uses the
-new pass manager and verifies again:
+构建器的操作出错时会返回错误。不管有没有指定 `--lint`，我们都会对输入做 Flat 一致性检查，并用 LLVM 验证器检查每个生成完毕的模块。优化时我们使用 LLVM 的新编译阶段管理器，优化后再验证一次：
 
 ```rust
 #![function!("../../crates/ch21_llvm/src/llvm/mod.rs", Backend::optimize)]
 ```
 
-The verifier can catch a missing terminator, an invalid phi, or a call with
-the wrong type. It's an excellent first line of defence. But perfectly valid
-LLVM can still be a wrong translation of Fun, perhaps evaluating arguments
-in the wrong order or mishandling integer overflow. We catch those mistakes by
-running the same programs through the interpreters and native code.
+缺少终结指令、phi 节点不合法、调用的类型不对，验证器都能发现。作为第一道防线，它相当出色。不过，即便 LLVM 代码完全合法，也可能译错了 Fun 程序，比如弄错了实参的求值顺序，或是没处理好整数溢出。为了找出这类错误，我们把同一批程序交给各个解释器运行，再编译成本机代码运行，比较两边的结果。
 
-### Traverse with a worklist
+### 用工作表遍历 {#traverse-with-a-worklist}
 
-The emitter never recursively descends the Flat tree. Pending blocks live in a
-vector, and a loop consumes each straight-line `Let` spine. The terminal handler
-emits a return or transfer, or queues the bodies of joins and alternatives.
+代码生成器遍历 Flat 树时从不用递归。待处理的基本块放在一个向量里，遇到一串顺序执行的 `Let`，就用循环逐个处理。到了末尾，代码生成器根据终结操作，要么生成返回或转移指令，要么把 join point 的主体和各个分支的主体加入工作表。
 
-The environment is a table of unique SSA definitions. Lexical scope was checked
-by Flat lint, so emission does not clone a scope map at each branch. A join's
-phis are created before its callers are visited. Incoming edges can be added
-as those callers are emitted. Each completed block has exactly one terminator.
+环境是一张表，记录着各个名字唯一的 SSA 定义。Flat 一致性检查已经核对过词法作用域，所以生成代码时不必在每个分支处都复制一份作用域映射。我们先为 join point 建好 phi 节点，再访问跳转到这里的各处代码。为这些跳转生成代码时，就可以逐一添上入边。每个生成完毕的基本块都恰好有一条终结指令。
 
-The worklist approach also applies to lint, printing, and cleanup. That last
-one is easy to forget. Rust's generated destructors can recursively free a deep
-`Rc` tree after compilation has apparently succeeded. We drain those edges with
-a worklist too. Deep Flat trees are checked, printed, emitted, verified, and
-released on a small Rust stack. This checks our Flat traversals, rather than
-assuming a successful code-generation loop makes every other pass safe.
+一致性检查、打印和清理也都用得上工作表。最后这项很容易忘。编译看起来已经成功了，Rust 自动生成的析构函数却可能在释放一棵很深的 `Rc` 树时一路递归下去。我们也用工作表来逐一解除这些引用。测试时，我们只用很小的 Rust 栈，就能检查、打印很深的 Flat 树，为这些树生成代码，验证生成的代码，最后释放这些树。这样做是为了检验我们遍历 Flat 树的代码，而不是看代码生成循环顺利结束，就假定其他编译阶段也都不会出问题。
 
 ```rust
 #![function!("../../crates/ch21_llvm/src/llvm/control.rs", Backend::body)]
 ```
 
-### Preserve the word representation
+### 沿用机器字表示 {#preserve-the-word-representation}
 
-Every Fun value is an LLVM `i64`, using Chapter 20's shared `runtime_layout`.
-Loads convert a word to a pointer and index an array of words. Inkwell's opaque
-pointers require the accessed element type explicitly:
+每个 Fun 值都用 LLVM 的 `i64` 表示，沿用第 20 章共享的 `runtime_layout` 中定义的布局。加载数据时，先把一个机器字转换成指针，再按下标访问机器字数组。Inkwell 用的是不透明指针，必须显式指定所访问的元素类型：
 
 ```rust
 #![function!("../../crates/ch21_llvm/src/llvm/values.rs", Backend::slot)]
 ```
 
-The `unsafe` boundary constructs LLVM. It does not dereference a Rust pointer.
-The generated access still depends on checked constructor arity and the runtime
-layout. We use ordinary GEP rather than claiming additional `inbounds`
-guarantees. A constructor field is one word past the header. A closure capture
-also skips the slow-entry address and arity.
+这段 `unsafe` 代码构造的是 LLVM 指令，并不解引用 Rust 指针。生成的访问指令是否正确，仍取决于先前对构造器元数的检查和运行时布局。我们用普通的 GEP，不额外承诺满足 `inbounds` 的要求。构造器的字段从头部之后的第一个机器字开始存放。要访问闭包捕获的值，还得跳过慢速入口的地址和元数。
 
-Nullary constructors are immediates. Other constructors are allocated with
-`rt_alloc`, then initialized in slot order. A case on a type containing both
-forms tests the low bit before loading a header. Types containing only one
-form need no such branch. Integer and character literal cases switch directly
-on tagged words. String equality has already become primitive tests during
-match compilation.
+零元构造器用立即值表示。其他构造器先用 `rt_alloc` 分配空间，再按槽位顺序初始化。如果同一个类型的值有这两种表示，做模式匹配时就要先检查最低位，再决定是否加载头部。只用一种表示的类型不需要这个分支。匹配整数和字符字面量时，直接根据带标签的机器字做多路分支。至于字符串判等，编译模式匹配时就已经把它转换成了原语测试。
 
-String literals are aligned, read-only objects containing their header, byte
-length, and padded UTF-8 bytes. A retained data table records their root words.
-`llvm.used` keeps that table through optimization and linking. These static
-objects are never moved or freed. Heap strings and doubles use atomic allocation
-because they contain no pointers. Generated globals and live machine
-registers/stack slots remain visible to Boehm [@boehm1988].
+字符串字面量是按对齐要求存放的只读对象，里面依次是头部、字节长度和补齐后的 UTF-8 字节序列。我们专门保留一张数据表，存放指向这些对象的机器字，作为 GC 的根。`llvm.used` 确保这张表在优化和链接后仍会保留下来。这些静态对象既不会移动，也不会释放。堆上的字符串和双精度浮点数不含指针，所以采用原子分配。Boehm 仍能看到生成的全局变量，以及机器寄存器和栈槽里的活跃值 [@boehm1988]。
 
-Integer operations decode with arithmetic shift, compute in `i64`, and retag.
-We attach neither `nsw` nor `nuw`, since wrapping is defined behavior. A zero divisor
-branches to `rt_div_zero` before division. The smallest Fun integer divided by
-minus one fits in the wider intermediate `i64`. Retagging supplies the required
-63-bit wrap. `div` and `mod` adjust truncating quotient and remainder when their
-signs require flooring.
+做整数运算时，先用算术移位解码，再用 `i64` 计算，最后重新打上标签。溢出时回绕是规定好的行为，所以我们既不加 `nsw`，也不加 `nuw`。如果除数为零，就在执行除法前跳转到 `rt_div_zero`。Fun 的最小整数除以负一，结果仍在位宽更大的中间类型 `i64` 的表示范围内。重新打标签时，结果自然会按要求做 63 位回绕。`div` 和 `mod` 先按向零截断的方式算出商和余数。如果被除数和除数异号且余数不为零，就分别调整商和余数，使结果符合向下取整的规则。
 
-Double operations unbox, use IEEE instructions without fast-math flags, and
-rebox. Ordered comparisons preserve NaN behavior. Transcendentals, saturating
-conversions, text, formatting, and IO call the same runtime used by the
-interpreters. LLVM optimization must not replace those language-level choices.
+做双精度浮点运算时，先拆箱，用不带 fast-math 标志的 IEEE 指令计算，再重新装箱。有序比较保留了遇到 NaN 时应有的行为。超越函数、饱和转换、文本处理、格式化和 IO 都交给解释器所用的那套运行时来处理。LLVM 不能在优化时擅自改掉语言在这些地方规定的行为。
 
-### Separate fast calls from closure application
+### 区分快速调用和闭包应用 {#separate-fast-calls-from-closure-application}
 
-Each lifted function has two entries. The fast entry receives an environment
-word followed by ordinary word arguments, with `tailcc`. A top-level function
-receives zero for its unused environment. Known calls set the convention on
-the **call instruction** as well as on the callee:
+每个提升后的函数都有两个入口。快速入口采用 `tailcc` 调用约定，接收的第一个机器字是环境，后面是普通实参，每个实参占一个机器字。顶层函数用不到环境，传零就行。调用目标已知时，不仅要给被调用函数指定调用约定，还要给**调用指令**指定同样的约定：
 
 ```rust
 #![function!("../../crates/ch21_llvm/src/llvm/values.rs", Backend::known)]
 ```
 
-The slow entry uses the C ABI, taking the closure word and an argument-array
-pointer. It unpacks exactly the function's syntactic arity and enters fast code.
-Closures store this slow address. Unknown calls use `rt_apply1` through
-`rt_apply4`, or the general `rt_apply` for wider batches. General argument arrays
-are allocated in the function's entry block, not repeatedly at a control-flow
-site. The runtime handles partial and oversaturated applications using the
-existing eval/apply protocol [@marlow2004].
+慢速入口采用 C ABI，接收表示闭包的机器字和一个指向实参数组的指针。函数定义里写了几个形参，它就从数组里取出几个实参，然后转入快速入口。闭包里存的就是这个慢速入口的地址。调用目标未知时，使用 `rt_apply1` 到 `rt_apply4`；一次传入的实参更多时，就用通用的 `rt_apply`。通用调用所需的实参数组在函数的入口块里分配，不必每次执行到调用处都重新分配。运行时沿用已有的 eval/apply 协议，处理部分应用和过饱和调用 [@marlow2004]。
 
-The C adapter is not a guaranteed tail transfer, nor is an unknown tail call
-through `rt_apply`. Higher-order recursion can therefore grow the native stack.
-Extending the guarantee requires an LLVM-emitted apply path with a compatible
-calling convention. Keeping this boundary explicit is more useful than treating
-an optional optimizer transformation as a language guarantee.
+经由 C 适配器转移控制权时，我们不能保证这次转移是尾转移。目标未知的尾调用经过 `rt_apply` 后，也不一定还是尾转移。因此，高阶递归可能使本机栈不断增长。要把保证扩展到这类调用，就得用 LLVM 生成一条采用兼容调用约定的 apply 路径。与其把优化器可做可不做的转换当成语言的保证，不如明明白白地划出这条界线。
 
-### Initialize, emit, and link
+### 初始化、生成代码和链接 {#initialize-emit-and-link}
 
-`fun_init` installs global function closures first, then evaluates strict value
-initializers in dependency order. The generated C `main` initializes the runtime,
-calls `fun_init`, applies the source `main` to unit, and exits through `rt_exit`
-to flush output. This order preserves which top-level error occurs first and
-ensures merely constructing an IO action performs no effects.
+`fun_init` 先把全局函数的闭包放到位，再按依赖顺序初始化那些需要严格求值的全局值，逐一求出相应初始化表达式的值。生成的 C `main` 先初始化运行时，调用 `fun_init`，再把源码里的 `main` 应用于单元值，最后通过 `rt_exit` 退出，以便刷新输出缓冲区。按这个顺序执行，最先出现的顶层错误就不会变，也能保证仅仅构造一个 IO 动作不会产生任何副作用。
 
-`native.rs` writes an object with the target machine, then invokes the system
-`cc` directly. It links `libfun_rt_21.a`, Boehm, and the native library flags
-reported by rustc. `FUN_RT` selects an installed archive. Otherwise it is found
-beside the compiler. `just build` prepares the runtime and flags first. Linking
-uses a temporary directory beside the destination and installs the executable
-only on success. There is no shell interpolation and a failed link leaves an
-existing output intact.
+`native.rs` 先用目标机器写出目标文件，再直接调用系统的 `cc`。链接时用到 `libfun_rt_21.a`、Boehm 和 rustc 给出的本机库链接选项。可以用 `FUN_RT` 指定已安装的静态库，否则就在编译器所在的目录里查找。`just build` 会先准备好运行时和链接选项。链接工作在输出文件所在目录下的临时目录里完成，只有链接成功，才会把可执行文件放到指定位置。整个过程不经过 shell 插值，链接失败也不会损坏已有的输出文件。
 
-Calls crossing between `tailcc` and the C runtime are explicitly `notail`.
-Otherwise LLVM can infer a tail transfer across the two conventions and get
-stack cleanup wrong for a wide call. This is a particularly unpleasant bug
-because the IR can pass verification. Marking this boundary doesn't interfere
-with our guaranteed tail calls between known Fun functions.
+凡是跨越 `tailcc` 和 C 运行时边界的调用，我们都显式标为 `notail`。否则，LLVM 可能推断出这两种调用约定之间可以做尾转移，结果在实参很多时出错，没能正确清理栈。这种错误尤其讨厌，因为 IR 完全可能通过验证。标明这条边界，并不影响我们在目标已知的 Fun 函数之间已经能保证的那些尾调用。
 
-## Running It
+## 运行示例 {#running-it}
 
-Install LLVM 22 and Boehm as described in the repository README. Set
-`LLVM_SYS_221_PREFIX` to the LLVM installation prefix, then build from the root:
+按仓库 README 的说明安装 LLVM 22 和 Boehm。把 `LLVM_SYS_221_PREFIX` 设为 LLVM 的安装前缀，然后在仓库根目录下构建：
 
 ```text
 $ just build
@@ -268,47 +155,22 @@ $ target/debug/fun-ch21 dump --pass=llvm crates/ch21_llvm/tests/programs/native/
 $ target/debug/fun-ch21 dump --pass=llvm-opt crates/ch21_llvm/tests/programs/native/acceptance.fun > build/acceptance-opt.ll
 ```
 
-Run the examples through both native code and the interpreters. Compare errors
-as well as successful answers, since evaluation-order bugs often reveal
-themselves in which error appears first. It's also worth trying all optimization
-levels. A calling-convention mistake can hide until LLVM decides to make a
-particular transformation.
+把示例编译成本机代码运行一遍，再用各个解释器运行一遍。不仅要比较成功时算出的结果，也要比较出错时的报错信息。求值顺序出了差错，往往会从哪个错误最先出现这一点上暴露出来。各个优化级别也都值得试一试。调用约定出了差错，可能要等到 LLVM 决定做某个特定的转换时才会暴露出来。
 
-Separate stress tests execute the native recursion programs with a 512 KiB
-stack. Another loop allocates at least 100 million words under a 64 MiB Boehm
-heap limit. Together these test two different obligations. Tail transfers must
-release call frames, and dead heap objects must remain collectible. Passing
-LLVM verification alone establishes neither.
+另有几项压力测试，专门把递归程序编译成本机代码，放在 512 KiB 的栈上运行。还有一个循环，在 Boehm 堆大小上限为 64 MiB 的条件下，累计分配至少 1 亿个机器字。这些测试合起来检验的是两件不同的事：尾转移必须释放调用方的栈帧，不再存活的堆对象必须能被回收。单凭通过 LLVM 验证，哪一件都保证不了。
 
-## Exercises
+## 练习 {#exercises}
 
-1. **Warm-up.** Trace a field load from a tagged word through `inttoptr`, GEP,
-   and `load`. State which earlier check justifies the field index.
-2. **Intermediate.** Draw the blocks for a join with two callers. Add division
-   in one caller and identify the correct phi predecessor afterward.
-3. **Intermediate.** Explain why adding `nsw` to integer multiplication would
-   change Fun's semantics, even if most examples still pass.
-4. **Advanced.** Compare unoptimized and optimized IR for `sumTo`. Check the
-   calling convention at both ends of its recursive transfer.
-5. **Advanced.** Design an unknown-call stress test that exposes the C apply
-   boundary. Describe the ABI change needed to make it a guaranteed tail call.
+1. **入门** 从一个带标签的机器字出发，沿着 `inttoptr`、GEP 和 `load` 追踪加载字段的全过程。指出先前的哪项检查保证了字段下标合法。
+2. **进阶** 画出有两处代码跳转到同一个 join point 时的基本块。在其中一处加入除法，指出这时哪个块才是 phi 节点正确的前驱块。
+3. **进阶** 解释为什么给整数乘法加上 `nsw` 会改变 Fun 的语义，即使大多数示例仍能通过测试。
+4. **挑战** 比较 `sumTo` 优化前后的 IR。检查递归转移两端的调用约定。
+5. **挑战** 为目标未知的调用设计一项压力测试，让经由 C apply 接口调用时的限制显现出来。说明要怎样修改 ABI，才能保证这次调用按尾调用执行。
 
-## Further Reading
+## 延伸阅读 {#further-reading}
 
-- **[LLVM Language Reference](https://llvm.org/docs/LangRef.html)**. This manual
-  defines the intermediate language we generate, which includes the rules for
-  phi nodes, calls, and integer overflow.
-- **[LLVM Tail Call
-  Optimization](https://llvm.org/docs/CodeGenerator.html#tail-call-optimization)**.
-  This section defines the conditions behind our bounded-stack claim, which
-  depend on the calling convention and the target.
-- **[Inkwell in Compiler
-  Crates](https://sdiehl.github.io/compiler-crates/inkwell.html)**. This chapter
-  provides background on the Rust bindings we use, which wrap the LLVM API in
-  safer types.
-- **Compiling without Continuations** [@maurer2017]. This paper devised the
-  formulation and theory of the join points we lower here, which become basic
-  blocks with their parameters as phi nodes.
-- **Making a Fast Curry** [@marlow2004]. This paper describes the eval/apply
-  calling convention behind our unknown calls, which reach the runtime while
-  known calls jump straight to fast code.
+- **[LLVM Language Reference](https://llvm.org/docs/LangRef.html)**。这本手册定义了我们生成的中间语言，其中包括 phi 节点、调用和整数溢出的规则。
+- **[LLVM Tail Call Optimization](https://llvm.org/docs/CodeGenerator.html#tail-call-optimization)**。我们说栈用量有上界，是有条件的。这一节列出了这些条件，具体取决于调用约定和编译目标。
+- **[Inkwell in Compiler Crates](https://sdiehl.github.io/compiler-crates/inkwell.html)**。这一章介绍了我们所用的 Rust 绑定的背景。这些绑定用更安全的类型封装了 LLVM API。
+- **Compiling without Continuations** [@maurer2017]。我们这里采用的 join point 表示法及其理论就出自这篇论文。我们把 join point 转换成基本块，把形参转换成 phi 节点。
+- **Making a Fast Curry** [@marlow2004]。这篇论文介绍了我们在调用目标未知时采用的 eval/apply 调用约定。这样的调用会进入运行时，而目标已知的调用则直接跳到快速入口的代码。

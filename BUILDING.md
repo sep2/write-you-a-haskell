@@ -27,7 +27,7 @@ just pdf       # build/write-you-a-haskell.pdf
 
 `just` adds `.tools/bin` to PATH. The book toolchain is mdBook 0.5.3,
 mdbook-katex 0.10.0, mdbook-bib 0.5.3, the author's pinned mdbook-include-rs
-fork, pandoc 3.12.1 and Typst 0.15.1. Fonts and licenses are vendored.
+fork, pandoc 3.12.1 and Typst 0.15.1. The Simplified Chinese branch also uses `just bootstrap` to fetch pinned Noto CJK SC fonts and offline KaTeX assets. Font licenses are in `pdf/fonts/`.
 Apple Silicon macOS and Linux on x86-64 or AArch64 are supported. A C compiler is needed
 for Rust dependencies. Chapter 20 requires Boehm: install `libgc-dev` on
 Debian/Ubuntu or `bdw-gc` with Homebrew before building the workspace. Set
