@@ -1,192 +1,208 @@
 # 《Write You a Haskell》简体中文翻译指南
 
-**像一位熟悉 Haskell 和 Rust 的程序员那样，用中文给读者讲编译器。** 读者不看英文原文也能跟上推导，转去读源码、文档和论文时，又能认出书里讲过的概念。
+**用中文带读者写一遍编译器。** 读者不看英文原书，也应该能跟着译文推导类型、读懂代码、解释程序为什么这样运行。等他们翻开论文或去查 Rust 和 Haskell 的文档，又能认出刚才学过的概念。
 
-翻译一段话，分三步：
+判断一段译文好不好，先问：“如果我和读者正看着同一段代码，我会怎么讲？”再问：“这样讲，作者会同意吗？”
 
-1. **读懂。** 连同前后的代码、公式和例子一起读。作者在回答什么问题？结论在什么条件下成立？
-2. **讲清。** 暂时不看英文，想想你会怎样用中文把这个例子讲给另一位程序员听。保留领域里惯用的英文术语，句子按中文习惯组织。
-3. **核对。** 回到原文，逐项检查条件、因果、执行顺序和结论。可以换说法，不能换论点。
+## 1. 两种写法都有道理时，怎么选
 
-## 1. 怎么判断一个词要不要翻译
+按以下顺序取舍。排在前面的要求不能为了后面的要求让步。
 
-术语表约定的是**概念的写法**，不是单词的替换规则。先看这个词在句中指什么，再查第 2 节。遇到新词，按下面的顺序判断。
+1. **技术准确。** 谁绑定了哪个变量，哪一步先执行，结论在哪些条件下成立，都要经得起代码和推导的检验。
+2. **忠实于作者。** 保留作者的问题、论据、例子、判断和语气。即使另有一种讲法也正确，也不要替作者换一套论证。
+3. **中文自然。** 让读者顺着中文就能理解，不必在心里还原英文句子。
+4. **术语可辨认。** 读者能把书中的概念和源码、论文、诊断信息里的名称对应起来。
+5. **全书一致。** 同一概念沿用同一名称。语境变了，先重新判断含义，再决定是否沿用。
+6. **原文句式。** 前五项都满足时，才考虑是否保留原句的结构和节奏。
 
-1. **代码和专名原样保留。** 命令、路径、标识符、选项和实际输出一字不改。语言、工具、算法和形式系统用原名，如 Fun、Rust、LLVM、Algorithm W、System F。
-2. **领域里习惯用英文讨论的概念，保留英文。** 例如 kind、type class、continuation、occurs check。保留完整术语，不把 type class 拆成“类型 class”，也不因为有中文译名就在后文改用中文。
-3. **中文读者熟悉的基础概念，直接用中文。** 写“编译器”“闭包”“类型推断”“模式匹配”，不必逐个附上英文。一个词是不是专业术语，不能单独决定它该用哪种语言。
-4. **普通叙述按中文习惯重写。** 动作、因果、条件和说明用中文表达。*Compare two snapshots* 可以写成“对照两个版本的代码”，而不是“比较两个 snapshot”。
+如果原文和实现看起来矛盾，先核对版本、章节和执行引擎。仍有疑问，就在审校记录中写明原句、源码位置和分歧，请另一人复核。**不要悄悄改正原著，也不要把存疑的结论当作已经核实的事实交稿。**
 
-第一次正式讲解一个陌生术语时，结合原文的例子说明它解决什么问题。比如“函数返回后，接下来还要做什么？这部分工作就是 continuation。”后文直接用 continuation，不反复加括号，也不在几个译名之间来回切换。目录里提前出现的术语不必当场解释。
+## 2. 以段落为单位翻译
 
-## 2. 本书常用词与术语
+### 动笔前，先读到例子结束
 
-保留英文时，只保留表达概念所需的部分。例如 *type class instance* 写成“type class 的实例”，*perform an occurs check* 写成“做一次 occurs check”。中文里通常用英文单数形式，如“两个 join point”。代码中的名称、大小写和单复数一律不改。
+读完这一小节，连同引入的源码、输出以及紧接着的解释一起看。弄清三件事：读者此刻已经知道什么？眼前的例子暴露了什么问题？作者准备在哪一步揭晓答案？
 
-### 工程与日常叙述
+然后暂时移开英文，照着例子用中文讲一遍。可以拆句、合句、调换句内次序，也可以把代词还原成具体名称。保留原有的段落分工，不把代码之后的结论挪到代码之前，更不要提前解答作者留给读者的练习。
 
-| 英文 | 推荐写法 | 使用说明 |
+最后把两版并排读。先看原文里的每个判断在译文中能否找到，再反过来检查：译文里的每个技术结论，原文都说过吗？
+
+### 示范一：让读者先遇到问题，再认识术语
+
+[第 14 章开头](book/src/ch14-type-classes.md#motivation)用三段话引出字典传递。读第一段时，读者还不知道编译器能帮上什么忙。
+
+**原文**
+
+> How do we compare two lists? We compare their elements, which means we need to know how to compare those elements. We could pass an equality function into every list comparison. That works, but we'd soon spend a lot of our time passing around the same handful of operations.
+>
+> Type classes let the compiler do that plumbing. We describe the operations in a class and provide implementations in instances. The compiler works out which implementation a call needs and passes it along.
+>
+> The lovely part is that we don't need a mysterious new runtime feature. A class becomes a record of functions, usually called a _dictionary_. Once we've made those arguments explicit, our existing Core interpreter can run the result. In this chapter we'll follow that translation all the way through.
+
+**译文**
+
+> 怎么判断两个列表是否相等？得逐个比较它们的元素。可我们又怎么知道两个元素是否相等呢？一个办法是，每次比较列表时，都传入一个判断元素是否相等的函数。这样做当然可以，不过很快你就会发现，自己花了不少工夫，传来传去的总是那么几个函数。
+>
+> 有了 type class，就可以让编译器代劳了。我们在 type class 里声明需要哪些操作，再在各个实例中给出实现。每次调用时，编译器会选出所需的实现，传给被调用的函数。
+>
+> 妙就妙在，我们根本不用给运行时添什么神秘的新功能。编译器把每个 type class 转换成一条记录，里面存放着一组函数。这样的记录通常叫作*字典*。只要把这些字典作为实参显式传进去，现有的 Core 解释器就能运行转换后的程序。这一章，我们就来看看这个转换从头到尾是怎么做的。
+
+**为什么这样写？** 第一段的 *equality function* 说明这里的 *compare* 是判等，不是比较大小。第二段的 *that plumbing* 指的正是上一段反复传递函数的麻烦。第三段的 *translation* 指编译器做的转换。三个词都得读过上下文才能定下来。若第一句就写“本章介绍基于字典传递的多态实现”，技术上未必错，却把作者精心安排的三个步骤压成了一句摘要。
+
+### 示范二：对着代码讲清先后顺序
+
+[第 18 章](book/src/ch18-anf.md#theory)讨论调用目标未知时，怎样把 `f (g x) (h y)` 拆成几个步骤。先看作者给出的顺序：
+
+```text
+let gx = g x
+let next = f gx
+let hy = h y
+let result = next hy
+return result
+```
+
+**原文**
+
+> Notice where `f gx` sits. If that call fails, we never evaluate `h y`. Naming both arguments first would quietly change our strict language.
+
+**译文**
+
+> 留意 `f gx` 在哪一步执行。要是这次调用失败了，程序就根本不会对 `h y` 求值。如果先把两个实参都算出来，分别给它们取个名字，我们就不知不觉地改变了这门严格求值语言的语义。
+
+这里的 *naming* 不是给变量换个名字。在这段代码里，引入绑定也决定了何时求值。校译时做个小实验：假设第二行失败，第三行还会执行吗？如果读完中文反而觉得要先算出两个实参，译文就错了。
+
+## 3. 什么用中文，什么留英文
+
+不要先给每个单词找译名。先判断读者在这里需要的是**认出一个名称**，还是**理解一个动作**。有时一句话里两者都有。
+
+| 语境 | 本书的写法 | 例子 |
 | --- | --- | --- |
-| repository / workspace | 代码仓库（仓库）／工作区 | `--workspace` 等命令行选项不变。 |
-| snapshot / diff | 快照、某一阶段的完整版本／代码差异、改动 | 讲阅读方法时，可直接写“对照上一章，看看改了什么”。 |
-| build / build system / toolchain | 构建／构建系统／工具链 | `just build` 原样保留。 |
-| command runner / recipe | 命令执行工具／任务 | 例如：“`just` 用来执行仓库里预先定义好的任务。” |
-| package / crate | 软件包、包／crate | Rust 中两者不是同一概念。首次出现可写“Rust 的编译单元 crate”。 |
-| source file / source tree | 源文件／源码目录结构 | source language 则是“源语言”。 |
-| implementation / feature | 实现、实现方式／功能、语言特性 | 能直接说“怎么写”“加了什么”，就不必堆名词。 |
-| release / dependency / regression test | 发布版本／依赖项／回归测试 | 界面中需要按名称查找的标签可保留原文。 |
+| 读者需要照抄、运行或在源码里搜索 | 保留原文和大小写 | 运行 `cargo test --workspace`；查看 `Expr::App` 的定义。 |
+| 语言、工具、算法、形式系统或中间语言的名称 | 沿用原名 | 用 Rust 实现 Algorithm W；把 Fun 转换成 Core；用 LLVM 生成本机代码。 |
+| 读者会用英文讨论或检索的领域概念 | 保留完整术语，周围用中文 | 为这个 type class 定义实例；检查类型构造器的 kind；做一次 occurs check。 |
+| 已有自然、明确的中文说法 | 直接用中文，不逐个附英文 | 编译器、解释器、表达式、闭包、模式匹配、类型推断、类型检查、垃圾回收。 |
+| 工程操作和普通叙述 | 讲清读者要做的事 | *Read a chapter together with its diff.* → 读每一章时，不妨对照上一章的代码，看看改了什么。 |
 
-### 保留英文的领域术语
+例如，原书第 14 章用 `unwrap :: f a -> a` 说明 *Class parameters may have higher kinds.*
 
-下表中的写法适用于正文、标题、目录、图表和练习。讲概念用普通字体，引用代码中的具体名称才用反引号。
+- 过度汉化：类型类的形参可以有高阶种类。
+- 英文过多：type class 的 parameter 可以有 higher kind。
+- 推荐：type class 的参数也可以有高阶 kind。
 
-| 推荐写法 | 使用说明 |
-| --- | --- |
-| kind / type class | 区分 type（类型）和 kind。写“类型构造器的 kind”“为这个 type class 定义实例”。普通叙述中的 *a kind of error* 仍译为“一类错误”。 |
-| Monad | 讲概念时写“Monad 定律”；指 Prelude 中的具体声明时写“`Monad` 的实例”。 |
-| operator section | 可以用 `(40 +)` 说明：只给出一个操作数，就得到了一个等着接收另一个操作数的函数。 |
-| occurs check | 例如，把 `a` 和 `a -> b` 合一时，occurs check 会失败，因为 `a` 本身就出现在 `a -> b` 里。 |
-| continuation / join point | 前者指接下来要做的计算，后者是控制流可以跳转到的局部目标。不要把两者混为一谈。 |
-| ANF | 首次讲解可写“ANF（A-normal form）”，此后用 ANF。第 18 章标题写“ANF 与 join point”。 |
-| Renamer | 指本书的编译阶段或组件时用 Renamer；描述动作仍写“给变量改名”“解析名称引用”。 |
-| GC | 讲具体回收器或机制时用“Boehm GC”“精确式 GC”“复制式 GC”。描述动作时可以说“回收不再使用的对象”。 |
+### 本书约定保留的名称
 
-### 通常用中文的基础概念
+- **类型系统与函数式编程**：kind、type class、Monad、occurs check、operator section。写“type class 的参数”，不写“类型 class 的 parameter”。`Monad` 指代码中的声明时保留反引号；泛谈 Monad 定律时用普通字体。
+- **求值与控制流**：thunk、continuation、join point、call-by-value、call-by-name、call-by-need。讲策略时保留名称，讲行为时直接说“先求出实参的值”“用到时再求值”“后续使用共享同一个结果”。不要把延迟计算和缓存结果混为一谈。
+- **编译器组件与表示**：Renamer、Core、ANF、Flat、Prelude。写“Renamer 为每个绑定分配唯一标识”，但 *rename a variable* 就是“给变量改名”。第 18 章可题作“ANF 与 join point”。
+- **缩写与工程名称**：AST、IR、JIT、REPL、GC、ABI、crate。写“精确式 GC”“Rust 工具链”“构建整个工作区”。Rust 的 package 和 crate 不是同一个概念。
 
-| 英文 | 推荐写法 |
-| --- | --- |
-| compiler / interpreter / code generator | 编译器／解释器／代码生成器 |
-| functional language / functional compiler | 函数式语言／函数式语言编译器 |
-| native code / machine code / runtime | 本机代码／机器码／运行时 |
-| compiler pass / compiler pipeline | 编译阶段／编译流程 |
-| input language / output language | 输入语言／输出语言 |
-| parsing / parser / syntax | 语法分析／语法分析器／语法 |
-| expression / function / argument / parameter | 表达式／函数／实参／形参 |
-| value / computation / evaluation | 值／计算／求值 |
-| binding / scope / closure | 绑定／作用域／闭包 |
-| strict evaluation / lazy evaluation | 严格求值／惰性求值 |
-| type / type inference / type checking | 类型／类型推断／类型检查 |
-| type constructor / type variable | 类型构造器／类型变量 |
-| algebraic data type / nominal record | 代数数据类型／名义记录类型 |
-| pattern matching / type generalization | 模式匹配／类型泛化 |
-| abstract syntax tree / intermediate representation | 抽象语法树（AST）／中间表示（IR） |
-| garbage collection / garbage collector | 泛指时写“垃圾回收／垃圾回收器”，具体名称见上表。 |
+第一次**正式讲解**时，借原文的例子说明术语指什么。必要时给出一次对照，如“抽象语法树（AST）”“ANF（A-normal form）”“call-by-push-value（CBPV）”。目录和章节导览不是词典，不必提前展开所有缩写。后文不反复加括号。
 
-### 同一个词，先分清语境
+### 拿不准时，试写两句
 
-| 原文 | 推荐写法 | 判断依据 |
+把候选写法分别放回**第一次解释概念的段落**和**后面频繁使用它的段落**。哪一种既能讲明白，又方便读者对照代码？不要只看孤立的词对。
+
+| 英文 | 正在介绍概念时 | 已经知道它指什么时 |
 | --- | --- | --- |
-| the kind of `Maybe` / this kind of error | `Maybe` 的 kind／这类错误 | 前者是类型系统中的概念，后者只是分类。 |
-| a type class / the `Eq` class | 一个 type class／`Eq` 这个 type class | 这里的 class 不是面向对象语言中的“类”。 |
-| the Renamer / rename a bound variable | Renamer／给绑定变量改名 | 组件名保留英文，动作直接用中文说。 |
-| a Rust reference / a reference to a paper | Rust 中的引用／文献引用 | 同样写作“引用”，也要让读者看出引用的是什么。 |
+| token | 词法分析器把输入拆成一串 token。 | 分析器只需再往前看一个 token。 |
+| binder | 在 `\x -> x` 里，第一个 `x` 引入名字，第二个 `x` 引用它。前者就是 binder。 | 从变量出现的位置往外数，最近的 binder 编号为 0。 |
+| type scheme | 每次用到 `id` 时，哪些类型变量可以重新选择类型？这就要看 `id` 的 type scheme。 | 每次查找 `id`，都要重新实例化它的 type scheme。 |
+| elaboration | 在 elaboration 这一步，编译器把源码中省略的类型实参显式写进 Core。 | 看看编译器给这次调用补上了哪些类型实参。 |
+| shadow stack | 除了机器栈，我们还维护一个影子栈（shadow stack），专门记录根所在的内存区间。 | 回收器沿着影子栈找到这些根。 |
 
-### 其他常用术语
+表里是示范，不是规定。比如，同样写 shadow stack，若这一章始终对照英文论文讲解，也可以从头到尾保留英文。确定新术语时，记下**概念、采用的写法、首次讲解的位置、例句和例外**，供后续章节复用。要更改约定，回查前文、目录和图表；不要批量替换代码或同形异义词。例如 *the kind of `Maybe`* 是“`Maybe` 的 kind”，*this kind of error* 只是“这类错误”。
 
-| 英文 | 译法与语境 |
-| --- | --- |
-| lexer / token / source span | 词法分析器／词元／源码区间。说“诊断信息标出了哪段源码”也可以。 |
-| layout / fixity | 布局规则／运算符的优先级和结合性。 |
-| term / binder / substitution | 项／绑定者／代换。绑定者引入名字，绑定则建立对应关系。 |
-| normal form / normal order / reduction | 范式／正则序／归约。de Bruijn 索引中的人名保留原拼法。 |
-| type scheme / monotype / principal type | 类型方案／单型／主类型。不要把单型和单态性混用。 |
-| unification / instantiation | 合一／实例化。 |
-| elaboration / lint | 细化／一致性检查。讲细化的具体步骤时，可以说“把隐含的类型实参和字典显式写进 Core”。 |
-| evidence / witness / dictionary | 证据／见证／字典。模式覆盖分析中的见证可以是一个具体的反例。 |
-| guard / clause / exhaustiveness | 守卫／子句／穷尽性。模式匹配的 scrutinee 是待匹配的表达式或值。 |
-| unit value / deriving | 单元值／自动派生。 |
-| closure conversion / tail call | 闭包转换／尾调用。 |
-| arity / saturated / oversaturated call | 元数／饱和（实参齐备）／过饱和调用。先说明实参够不够，再给出术语。 |
-| machine word / immediate / payload | 机器字／立即值／有效载荷。 |
-| live / root / shadow stack | 活跃（变量）、存活（对象）／根或根引用／影子栈。 |
-| oracle / cost model | 在本书中通常指用来比对结果的参考实现／成本模型。 |
+## 4. 可以改写到什么程度
 
-### 需要保留英文或首次说明的术语
+**可以换表达，不能替作者多走一步。** 调整语序、补明指代、把名词串拆成动作，都可以。新增推论、假设、比喻、代码或背景知识，不能混入正文。确有必要补充时，先列为审校问题，经确认后另标“译注”。
 
-- **专名与记号**：Fun、Core、System F、Algorithm W、LLVM、Hindley–Milner 等保留原文。例如“把程序转换成 Core”，不要写成“把程序转换成核心”。
-- **缩写**：AST、IR、JIT 等首次讲解时可写“抽象语法树（AST）”“中间表示（IR）”“即时编译（JIT）”，之后直接用缩写。不要在一段话里集中展开所有缩写。
-- **求值策略**：首次对比时可写“call-by-value（按值调用）”“call-by-name（按名调用）”“call-by-need（按需调用）”。后文保留英文名称，用中文解释各自的求值时机和共享方式。call-by-push-value 首次写作 call-by-push-value（CBPV），后文用 CBPV。
-- **容易误解的术语**：可写“把暂时不执行的计算封装成一个 thunk”。若 `thunk` 和 `force` 是演算中的操作名，按原文保留。不要暗示 thunk 一定会缓存结果。
+### 有些小词决定整句话是否成立
 
-## 3. 句子怎么写
+| 原文 | 推荐译法 | 不能改成 |
+| --- | --- | --- |
+| [第 1 章](book/src/ch01-introduction.md)：Forcing an ordinary thunk twice **can** run its computation twice. | 对同一个普通 thunk 强制求值两次，里面的计算**可能**执行两次。 | 每次强制求值都会重新计算。 |
+| [第 6 章](book/src/ch06-hindley-milner.md)：A variable can be solved by a type **only if** it does not occur inside that type. | 要用某个类型作为类型变量的解，**前提是**这个类型里没有该变量。 | 只要该变量没有出现，合一就一定成功。 |
+| [第 18 章](book/src/ch18-anf.md)：Both forms must preserve stdout, the **first** stderr line, and process status. | 改写前后，标准输出、标准错误输出的**第一行**和进程退出状态都必须保持不变。 | 优化前后，所有输出都必须完全相同。 |
 
-- **保留作者的口吻。** 作者谈个人经历或取舍时用“我”，带读者动手时用“我们”，给读者建议时用“你”。不要把“我更愿意……”写成“必须……”。
-- **先讲清动作，再引入术语。** 能写“让两个解释器运行同一个程序，比较它们的输出”，就不要写“进行跨执行引擎的输出一致性比较”。
-- **按推理顺序拆句。** 一句话里既有前提，又有操作和结果，可以分开讲。条件要紧跟它限制的步骤，别让读者读到句末才知道前面说的是哪种情况。
-- **说清谁做了什么。** 能写“类型检查器拒绝了这个程序”，就不写“这个程序被类型检查器所拒绝”。如果“它”既可能指编译器，也可能指解释器，就再写一次名称。
-- **把修饰语改成动作。** 与其说“由编译器生成的用于保存捕获变量的结构体”，不如说“编译器生成一个结构体，用它保存捕获的变量”。不要为了缩短句子而删掉作者的例子、比喻或幽默。
-- **准确保留限定条件。** 分清“可能”和“一定”、“可以”和“必须”、“默认”和“可选”。不要把“这些例子的结果相同”写成“证明了编译器正确”。
-- **按语境翻译。** 本书里的 *translation* 常指程序表示之间的“转换”，不是自然语言的“翻译”。*Run an earlier snapshot* 可以写成“运行较早的版本”，不必写成“运行一个更早的快照”。
+校对这类句子时，问一个具体的问题：原文允许、译文却排除了哪种情况？例如，标准错误输出的第二行发生变化，并不违反上面列出的三项要求。
 
-### 例一：不要把普通名词留在英文里
+### 留住作者的声音
 
-> 原文：A compiler becomes easier to understand when each transformation has a small input language and a small output language.
->
-> 避免：如果每一步转换的 input language 和 output language 都很小，compiler 就容易理解多了。
->
-> 推荐：如果每一步转换所涉及的输入语言和输出语言都足够简单，整个编译器就容易理解多了。
+作者谈个人选择时用“我”，带读者动手时用“我们”，邀请读者试验时用“你”。不要把个人偏好写成行业共识，也不要把作者的玩笑改成公文或网络俚语。
 
-### 例二：保留需要对照代码的名称，其余用中文表达
+[第 10 章](book/src/ch10-typed-core.md#motivation)开头写道：
 
-> 原文：From Chapter 7 onward each crate is a complete snapshot of the same compiler. Read a chapter together with its diff.
->
-> 推荐：从第 7 章起，每一章都有一个独立的 crate，里面是同一个编译器在这一阶段的完整实现。读每一章时，不妨对照上一章的代码，看看改了什么。
+> The type checker has accepted our program. Excellent. Now the compiler gets to rewrite it, which gives us plenty of opportunities to introduce mistakes of our own.
 
-### 例三：保留技术含义，不照搬英文句法
+可以写成：
 
-> 原文：Forcing an ordinary thunk twice can run its computation twice.
->
-> 推荐：如果对同一个普通 thunk 强制求值两次，里面的计算就可能执行两次。
+> 程序通过了类型检查。好！接下来轮到编译器改写程序了。这下，我们自己犯错的机会可就多了。
 
-这里的“同一个”和“可能”都很重要。前者说明讨论的是共享与否，后者避免把可能发生的行为写成必然结果。
+作者在拿写编译器的“我们”开玩笑。译成“后续编译阶段存在引入错误的风险”，事实还在，讲这堂课的人却不见了。
 
-### 例四：保留术语，用中文讲清它们之间的关系
+## 5. 在仓库里怎么做
 
-> 原文：Class parameters may have higher kinds. A method `unwrap :: f a -> a` gives its class parameter `f` kind `* -> *`.
->
-> 过度翻译：类型类的形参可以有高阶种类。方法 `unwrap :: f a -> a` 赋予类型类形参 `f` 种类 `* -> *`。
->
-> 英文过多：type class 的 parameter 可以有 higher kind。比如 method `unwrap :: f a -> a` 中，parameter `f` 的 kind 是 `* -> *`。
->
-> 推荐：type class 的参数也可以有高阶 kind。比如，从方法签名 `unwrap :: f a -> a` 就能看出，参数 `f` 的 kind 是 `* -> *`。
+### 开始一章之前
 
-这里保留 type class 和 kind，读者可以直接对照 Haskell 文档。至于 *gives*，句子讲的是如何从方法签名看出 `f` 的 kind，不必照字面译成“赋予”。
+以[原书仓库](https://github.com/sdiehl/write-you-a-haskell)中选定的提交为底稿，记录提交号，在独立的翻译分支或工作副本中工作。对照同一版本的英文 PDF。按 [SUMMARY.md](book/src/SUMMARY.md) 找到本章，读本章列出的新增和修改文件。第 7 章起各阶段有独立的编译器版本，不要拿最终版的行为解释早期示例。
 
-### 例五：先读懂推导，再决定怎么断句
+### 改源文件，不改生成物
 
-> 原文（第 6 章）：A variable can be solved by a type only if it does not occur inside that type. Without this occurs check, self-application would require an infinite type.
->
-> 直译：一个变量只有在不出现在某个类型内部时，才能被该类型求解。没有这个出现检查，自应用将需要一个无穷类型。
->
-> 推荐：要用某个类型作为类型变量的解，得先检查这个类型里有没有该变量。如果有，就不能用它作解。这一步叫作 occurs check。要是省了这一步，碰到函数应用于自身的情况，就得引入无穷类型。
+- **翻译读者要读的内容。** 包括标题、正文、列表、提示、练习、表头、图注、图中说明、替代文本和延伸阅读的介绍。保持标题层级、章节顺序、表格列数与对齐、强调、脚注和引用关系。保留文献原题、作者、引用键、URL、图片路径和链接目标。
+- **保留读者要运行或核对的内容。** 行内代码、代码块、语言标记、源码注释、命令、标识符、测试输入、程序输出、报错原文和错误码一律不改。可以翻译诊断表中对 `E0202` 的说明，不能翻译终端实际打印的消息。
+- **保留引入指令。** `{{#include ../../testkit/src/lib.rs:config}}` 和 `#![function!(…)]` 等指令由构建工具展开。不要改路径、锚点和符号名，也不要用复制出来的代码替换指令。
+- **保留形式记号。** 公式、推导规则、文法和类型签名中的符号、上下标、量词、前提和结论要逐项核对。可以翻译公式里的自然语言说明，但不能把关键字或正文引用的规则名当作说明翻译。
+- **按中文排版。** 中文用全角标点。中文与英文、数字或行内代码之间通常留一个半角空格，标点旁不额外加空格。写“第 7 章用 Rust 实现 Fun。”不要给普通英文术语加反引号，也不要为排版改动代码内部的字符。
 
-这里的 *only if* 表示必要条件。不能反过来写成“只要这个变量没出现，就一定能合一”。原文说的是类型必须是无穷的，也不能改成“类型推断器会陷入死循环”。
+### 注意构建工具也会读取正文
 
-## 4. 源文件与排版
+本仓库有几处把英文文字当作构建标记。制作中文版时要处理这些依赖，不能只看 Markdown 预览：
 
-以[原书仓库](https://github.com/sdiehl/write-you-a-haskell)中的 Markdown 为翻译底稿，以对应版本的英文 PDF 为版式参考。第 1 章的源文件是 [`book/src/ch01-introduction.md`](https://github.com/sdiehl/write-you-a-haskell/blob/main/book/src/ch01-introduction.md)。开始前核对章节内容和版本，不要把不同版本的正文、代码和图表混用。
+- [章节收集器](xtask/src/pdf.rs)识别 `Summary`；[章节过滤器](pdf/filters/parts.lua)根据 `Chapter` 和 `Appendix` 生成章号。译完目录和标题，要确认没有多出一页“目录”分部，章号和附录字母也没有丢失。
+- [提示框过滤器](pdf/filters/callouts.lua)识别 `Note.`、`Aside.` 和 `Exercise.`；[表格过滤器](pdf/filters/code.lua)用 `No.` 识别章节导览。改成中文后，检查提示框和表格是否仍按原样排版。
+- 标题翻译后，自动生成的锚点可能改变。保留原有锚点，检查 [PDF 链接处理](pdf/filters/links.lua)和 HTML 页内跳转，尤其是多章都叫“原理”的小节。
+- [附录 E](book/src/appendix-e-diagnostics.md)由[诊断索引脚本](scripts/error-index.py)生成。译文要能通过重新生成得到；不要只改生成结果，也不要为通过检查而删除校验。
 
-- 在单独的中文工作副本中翻译，保留英文原稿。尽量沿用原书目录结构、构建流程和 Typst 模板，确保相对路径仍然有效。
-- 翻译标题、正文、列表、表头、表格说明、图注和图片替代文本。保留标题层级、章节顺序、表格结构、强调、脚注、图片路径和锚点。标题翻译后，检查自动生成的锚点是否改变。
-- 行内代码、代码块及其语言标记、注释、命令、输出和示例程序一律保留原文。不要改动 `{{#include ../../testkit/src/lib.rs:config}}` 这样的源码引用，也不要把它替换成手抄代码。
-- 保留 `[@haskell2010]` 等引用键、文献原题、URL 和链接目标。可以翻译链接文字，例如 `[安装说明](https://brew.sh/)`。独立章节中指向其他章节的链接应指向原书相应页面，不要留下失效的内部跳转。
-- 中文使用全角标点；中英文或中文与阿拉伯数字之间留一个半角空格，例如“第 7 章”“用 Rust 编写”。代码里的空格、引号、连字符和标点不变。不要给所有英文术语都加反引号，行内代码样式留给代码元素。
-- 单章 PDF 只包含指定章节。保留原书的页面尺寸、标题层级、页眉页脚、页码、图表、代码高亮和书签。优先保证内容完整、字号清晰；不要为强行对齐分页而删减原意。
-- 保留作者署名、原作链接和许可信息，标明这是简体中文译本。原书正文采用 CC BY-SA 4.0，代码采用 MIT 许可。
+## 6. 三轮审校，分别做
 
-## 5. 交付前检查
+初译完成后，每一轮只解决一类问题。最好由不同的人承担。只有一人时，也要分开进行，尤其不要一边盯着英文，一边判断中文是否自然。
 
-- [ ] **只读中文**：能否根据译文和代码复述这一段的推理？每个“它”“这一步”“前者”都指得清楚吗？
-- [ ] **检查中英文取舍**：普通叙述中有没有不必要的英文？有没有为了少用英文，反而把熟悉的术语换成了生硬的中文？
-- [ ] **对照原文**：段落、例子、否定、条件、时序、语气和技术结论没有遗漏或改变。
-- [ ] **核对术语**：保留的英文术语在首次讲解时有清楚的中文说明，后续正文、标题、目录、图表和练习写法一致。容易混淆的概念没有合并。新确定的写法补入本指南。
-- [ ] **检查源码差异**：代码块、命令、引用键、源码引入指令、图片路径和链接目标没有意外改动。
-- [ ] **检查生成的 PDF**：逐页查看中文字体、行内代码、表格、插图和分页，确认没有缺字、溢出、遮挡或意外空白页。抽查书签、链接和可复制的命令。
+### 第一轮：技术审校｜对照原文、代码和公式
 
-## 6. 遇到拿不准的写法，查什么？
+- [ ] 原文每项主张都有对应的译文；译文没有多出的结论。否定、量词、必要条件、默认选项和适用范围逐一核过。
+- [ ] 能沿本章示例走一遍关键步骤：哪个名字指向哪个绑定？实参何时求值？错误在哪一步发生？改写前后哪些行为必须相同？
+- [ ] 例子、反例、诊断信息、练习要求和引用都在。没有把“测试中结果相同”写成“已证明等价”。
 
-- **术语要不要译**：参考 [React 中文文档译文规范](https://github.com/reactjs/zh-hans.react.dev/wiki/React-Translation-Guide)和[术语表](https://github.com/reactjs/zh-hans.react.dev/wiki/The-Glossary-Sheet)区分“通常翻译”和“通常保留英文”的做法。借鉴判断方法，不照搬 React 的术语或代码翻译规则。
-- **句子有翻译腔**：参考阮一峰《中文技术文档的写作规范》的[文本篇](https://github.com/ruanyf/document-style-guide/blob/master/docs/text.md)，重点看长句、被动语态、代词和多层修饰语。句子是否拆开，以推理是否清楚为准。
-- **Rust 术语怎么写**：查 [Rust 中文社区的术语对照表](https://github.com/rust-lang-cn/english-chinese-glossary-of-rust/blob/master/rust-glossary.md)，再对照本章源码确认含义。不要把 Rust 的 trait 和 Haskell 的 type class 都译成同一个词。
+### 第二轮：中文审校｜只读译文和随书代码
 
-外部资料供参考。技术含义以对应版本的原书、代码和公式为准；本书已经约定的写法以第 2 节为准。遇到原文与实现不符，单独记录疑点，不要悄悄改写原书的结论。
+- [ ] 读完一段，能说明它回答了上文的哪个问题。看到“它”“这里”“这一步”时，不必返回英文猜所指。
+- [ ] 读出拗口的句子。把“进行……的处理”换成具体动作，把过长的定语拆开。该重复名称才能消除歧义时，直接重复。
+- [ ] 普通英文没有挤进叙述，熟悉的技术名称也没有被生硬地汉化。作者的语气、节奏和幽默仍在。改动了技术表述的句子送回第一轮复核。
+
+### 第三轮：一致性审校｜横向检查全书
+
+- [ ] 对照目录、章节导览、正文、图表、附录和书签，核对术语、章名、阶段名、大小写和缩写。相同概念写法稳定，不同概念没有因统一用词而混淆。
+- [ ] 对照英文基线检查源码差异，尤其是反引号内的内容、引入指令、公式、引用键和链接。再比较两版构建后实际展开的代码，避免只核对了指令却引入了不同版本的源码。
+- [ ] 每个未解决的问题都能定位到章节、原句和相关代码。影响技术含义的问题未解决前，不标记为审校完成。
+
+## 7. 构建和交付
+
+按[构建说明](BUILDING.md)准备环境。在中文工作副本根目录运行：
+
+```sh
+just bootstrap  # 首次安装或工具版本变更时运行
+just pdf        # 先构建 HTML，再生成 PDF
+```
+
+`just book` 可单独生成 HTML。构建成功只说明工具能处理输入，不代表内容和版面正确。
+
+- [ ] **HTML**：打开 `book/build/html/index.html`，检查目录、上下章、跨章链接、公式、图片、代码高亮和参考文献。确认没有未展开的源码指令或裸露的引用键。
+- [ ] **PDF**：逐页检查 `build/write-you-a-haskell.pdf`。保留原版页面尺寸、标题层级、页眉页脚和页码样式。检查中文字体、数学符号、长代码、表格跨页、插图和提示框，排除缺字、遮挡、越界和意外空白页。抽查书签、目录跳转及复制出来的命令。允许重新分页，不能为了对齐英文页码删减内容。
+- [ ] **范围**：全书版核对 25 章、附录 A–E 和参考文献。单章版只含指定章节，跨章链接指向可访问的原书页面，不留失效的内部跳转。
+- [ ] **署名与许可**：标明简体中文译本、原作者 Stephen Diehl、[英文原书](https://sdiehl.github.io/write-you-a-haskell/)、源码版本和译本改动。正文和原图遵循 [CC BY-SA 4.0](LICENSE-PROSE)，代码遵循 [MIT](LICENSE)，字体保留各自的许可。
+
+## 参考资料
+
+- [React 中文文档译文规范](https://github.com/reactjs/zh-hans.react.dev/wiki/React-Translation-Guide)和[术语表](https://github.com/reactjs/zh-hans.react.dev/wiki/The-Glossary-Sheet)：参考它们如何区分常译、保留和按语境处理的词，不照搬其代码翻译规则。
+- [阮一峰《中文技术文档的写作规范》· 文本](https://github.com/ruanyf/document-style-guide/blob/master/docs/text.md)：用来检查长句、代词、被动句和中英文混排。
+- [Rust 中文社区术语对照表](https://github.com/rust-lang-cn/english-chinese-glossary-of-rust/blob/master/rust-glossary.md)：核对 Rust 语境下的用法。遇到歧义，回到本章的代码和定义。
