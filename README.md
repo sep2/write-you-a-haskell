@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://sdiehl.github.io/write-you-a-haskell/">
+  <a href="https://sep2.github.io/write-you-a-haskell/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="img/logo-dark.svg">
       <img src="img/logo.svg" alt="Haskell logo"/>
@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://sdiehl.github.io/write-you-a-haskell/">
+  <a href="https://sep2.github.io/write-you-a-haskell/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="img/title-dark.svg">
       <img src="img/title.svg" alt="Write You a Haskell"/>
@@ -25,7 +25,9 @@
 [![Build Status](https://github.com/sdiehl/write-you-a-haskell/actions/workflows/ci.yml/badge.svg)](https://github.com/sdiehl/write-you-a-haskell/actions/workflows/ci.yml)
 [![MIT License](http://img.shields.io/badge/license-mit-blue.svg)](https://github.com/sdiehl/write-you-a-haskell/blob/main/LICENSE)
 
-Read Online:
+**简体中文版** · [在线阅读](https://sep2.github.io/write-you-a-haskell/) · [下载 PDF](https://sep2.github.io/write-you-a-haskell/write-you-a-haskell.pdf) · [中文源码](https://github.com/sep2/write-you-a-haskell/tree/zh-CN) · [译校说明](https://github.com/sep2/write-you-a-haskell/blob/zh-CN/TRANSLATION_NOTES.md)
+
+English original:
 
 * [**HTML**](https://sdiehl.github.io/write-you-a-haskell/)
 * [**PDF**](https://sdiehl.github.io/write-you-a-haskell/write-you-a-haskell.pdf)
