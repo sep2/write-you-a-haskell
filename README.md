@@ -2,7 +2,7 @@
   <a href="https://sep2.github.io/write-you-a-haskell/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="img/logo-dark.svg">
-      <img src="img/logo.svg" alt="Haskell logo"/>
+      <img src="img/logo.svg" alt="Haskell 标志"/>
     </picture>
   </a>
 </p>
@@ -15,89 +15,108 @@
     </picture>
   </a>
   <br/>
-  <em>Building a modern functional compiler from first principles.</em>
+  <strong>简体中文版</strong> · 从零开始构建现代函数式语言编译器
+  <br/>
+  <a href="https://www.stephendiehl.com">Stephen Diehl</a> 著
 </p>
 
 <p align="center">
-  <a href="https://www.stephendiehl.com">Stephen Diehl</a>
+  <a href="https://sep2.github.io/write-you-a-haskell/"><strong>在线阅读</strong></a> ·
+  <a href="https://sep2.github.io/write-you-a-haskell/write-you-a-haskell.pdf"><strong>下载 PDF</strong></a> ·
+  <a href="https://github.com/sep2/write-you-a-haskell/tree/zh-CN/book/src">译文源码</a> ·
+  <a href="https://sdiehl.github.io/write-you-a-haskell/">英文原书</a>
 </p>
 
-[![Build Status](https://github.com/sdiehl/write-you-a-haskell/actions/workflows/ci.yml/badge.svg)](https://github.com/sdiehl/write-you-a-haskell/actions/workflows/ci.yml)
-[![MIT License](http://img.shields.io/badge/license-mit-blue.svg)](https://github.com/sdiehl/write-you-a-haskell/blob/main/LICENSE)
+《Write You a Haskell》带你用 Rust 为 Fun 写一个编译器。Fun 是一门受 Haskell 启发的函数式语言，采用严格求值，支持类型推断、模式匹配和 type class。
 
-**简体中文版** · [在线阅读](https://sep2.github.io/write-you-a-haskell/) · [下载 PDF](https://sep2.github.io/write-you-a-haskell/write-you-a-haskell.pdf) · [全书目录](book/src/SUMMARY.md) · [译校说明](TRANSLATION_NOTES.md)
+为什么 `1 + 2 * 3` 算出来是 `7`，而不是 `9`？前六章从一个小计算器讲起，带你理解语法分析、求值和类型推断。从第 7 章起，我们逐步扩展 Fun 的编译器，直到能用 LLVM 生成本机代码。第 7 至 24 章各自保留了一个完整版本，方便你边读边运行，也可以对照上一章，看看代码改了什么。
 
-本分支译自 Stephen Diehl 的英文原书。运行 `just bootstrap` 和 `just pdf` 即可生成中文版 HTML 和 PDF。以下在线链接指向英文原版。
+## 目录
 
-English original:
+### 第一部分：基础
 
-* [**HTML**](https://sdiehl.github.io/write-you-a-haskell/)
-* [**PDF**](https://sdiehl.github.io/write-you-a-haskell/write-you-a-haskell.pdf)
+| 章 | 内容 | 随书代码 |
+| ---: | :--- | :--- |
+| 1 | [引言](https://sep2.github.io/write-you-a-haskell/ch01-introduction.html) | — |
+| 2 | [语法分析](https://sep2.github.io/write-you-a-haskell/ch02-parsing.html) | [`ch02_calc`](crates/ch02_calc) |
+| 3 | [λ 演算](https://sep2.github.io/write-you-a-haskell/ch03-lambda.html) | [`ch03_lambda`](crates/ch03_lambda) |
+| 4 | [简单类型 λ 演算](https://sep2.github.io/write-you-a-haskell/ch04-stlc.html) | [`ch04_stlc`](crates/ch04_stlc) |
+| 5 | [求值](https://sep2.github.io/write-you-a-haskell/ch05-evaluation.html) | [`ch05_eval`](crates/ch05_eval) |
+| 6 | [Hindley–Milner 类型推断](https://sep2.github.io/write-you-a-haskell/ch06-hindley-milner.html) | [`ch06_poly`](crates/ch06_poly) |
 
-Chapters
---------
+### 第二部分：前端
 
-* [Chapter 1: Introduction](https://sdiehl.github.io/write-you-a-haskell/ch01-introduction.html)
-* [Chapter 2: Parsing](https://sdiehl.github.io/write-you-a-haskell/ch02-parsing.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch02_calc))
-* [Chapter 3: Lambda Calculus](https://sdiehl.github.io/write-you-a-haskell/ch03-lambda.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch03_lambda))
-* [Chapter 4: Simply Typed Lambda Calculus](https://sdiehl.github.io/write-you-a-haskell/ch04-stlc.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch04_stlc))
-* [Chapter 5: Evaluation](https://sdiehl.github.io/write-you-a-haskell/ch05-evaluation.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch05_eval))
-* [Chapter 6: Hindley-Milner Inference](https://sdiehl.github.io/write-you-a-haskell/ch06-hindley-milner.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch06_poly))
-* [Chapter 7: Design of Fun](https://sdiehl.github.io/write-you-a-haskell/ch07-fun.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch07_fun))
-* [Chapter 8: Layout and the Extended Parser](https://sdiehl.github.io/write-you-a-haskell/ch08-layout.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch08_layout))
-* [Chapter 9: The Renamer](https://sdiehl.github.io/write-you-a-haskell/ch09-renamer.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch09_rename))
-* [Chapter 10: Typed Core and Core Lint](https://sdiehl.github.io/write-you-a-haskell/ch10-typed-core.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch10_core))
-* [Chapter 11: Datatypes and Pattern Matching](https://sdiehl.github.io/write-you-a-haskell/ch11-datatypes.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch11_data))
-* [Chapter 12: Records](https://sdiehl.github.io/write-you-a-haskell/ch12-records.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch12_records))
-* [Chapter 13: Kinds and Type Constructors](https://sdiehl.github.io/write-you-a-haskell/ch13-kinds.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch13_kinds))
-* [Chapter 14: Type Classes](https://sdiehl.github.io/write-you-a-haskell/ch14-type-classes.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch14_classes))
-* [Chapter 15: Monads, Do Notation and IO](https://sdiehl.github.io/write-you-a-haskell/ch15-io.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch15_io))
-* [Chapter 16: Pattern-Match Compilation](https://sdiehl.github.io/write-you-a-haskell/ch16-pattern-compilation.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch16_match))
-* [Chapter 17: The Prelude and Deriving](https://sdiehl.github.io/write-you-a-haskell/ch17-prelude.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch17_prelude))
-* [Chapter 18: A-Normal Form and Join Points](https://sdiehl.github.io/write-you-a-haskell/ch18-anf.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch18_anf))
-* [Chapter 19: Closure Conversion](https://sdiehl.github.io/write-you-a-haskell/ch19-closures.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch19_closure))
-* [Chapter 20: Data Representation and the Runtime](https://sdiehl.github.io/write-you-a-haskell/ch20-runtime.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch20_runtime))
-* [Chapter 21: LLVM Code Generation](https://sdiehl.github.io/write-you-a-haskell/ch21-llvm.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch21_llvm))
-* [Chapter 22: JIT and the REPL](https://sdiehl.github.io/write-you-a-haskell/ch22-jit.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch22_jit))
-* [Chapter 23: Optimization](https://sdiehl.github.io/write-you-a-haskell/ch23-optimization.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch23_optimize))
-* [Chapter 24: A Precise Garbage Collector](https://sdiehl.github.io/write-you-a-haskell/ch24-garbage-collection.html) ([Code](https://github.com/sdiehl/write-you-a-haskell/tree/main/crates/ch24_gc))
-* [Chapter 25: Future Work](https://sdiehl.github.io/write-you-a-haskell/ch25-future-work.html)
+| 章 | 内容 | 随书代码 |
+| ---: | :--- | :--- |
+| 7 | [Fun 的设计](https://sep2.github.io/write-you-a-haskell/ch07-fun.html) | [`ch07_fun`](crates/ch07_fun) |
+| 8 | [布局规则与语法分析器的扩展](https://sep2.github.io/write-you-a-haskell/ch08-layout.html) | [`ch08_layout`](crates/ch08_layout) |
+| 9 | [Renamer](https://sep2.github.io/write-you-a-haskell/ch09-renamer.html) | [`ch09_rename`](crates/ch09_rename) |
+| 10 | [带类型的 Core 与 Core Lint](https://sep2.github.io/write-you-a-haskell/ch10-typed-core.html) | [`ch10_core`](crates/ch10_core) |
+| 11 | [数据类型与模式匹配](https://sep2.github.io/write-you-a-haskell/ch11-datatypes.html) | [`ch11_data`](crates/ch11_data) |
+| 12 | [记录](https://sep2.github.io/write-you-a-haskell/ch12-records.html) | [`ch12_records`](crates/ch12_records) |
+| 13 | [kind 与类型构造器](https://sep2.github.io/write-you-a-haskell/ch13-kinds.html) | [`ch13_kinds`](crates/ch13_kinds) |
+| 14 | [type class](https://sep2.github.io/write-you-a-haskell/ch14-type-classes.html) | [`ch14_classes`](crates/ch14_classes) |
+| 15 | [Monad、do 记法与 IO](https://sep2.github.io/write-you-a-haskell/ch15-io.html) | [`ch15_io`](crates/ch15_io) |
+| 16 | [模式匹配的编译](https://sep2.github.io/write-you-a-haskell/ch16-pattern-compilation.html) | [`ch16_match`](crates/ch16_match) |
+| 17 | [Prelude 与自动派生](https://sep2.github.io/write-you-a-haskell/ch17-prelude.html) | [`ch17_prelude`](crates/ch17_prelude) |
 
-Building
---------
+### 第三部分：后端
 
-To build the chapters and the book, install Rust, `just`, Boehm GC and LLVM 22.
-The pinned book tools are installed locally by `just bootstrap`.
+| 章 | 内容 | 随书代码 |
+| ---: | :--- | :--- |
+| 18 | [ANF 与 join point](https://sep2.github.io/write-you-a-haskell/ch18-anf.html) | [`ch18_anf`](crates/ch18_anf) |
+| 19 | [闭包转换](https://sep2.github.io/write-you-a-haskell/ch19-closures.html) | [`ch19_closure`](crates/ch19_closure) |
+| 20 | [数据表示与运行时](https://sep2.github.io/write-you-a-haskell/ch20-runtime.html) | [`ch20_runtime`](crates/ch20_runtime) |
+| 21 | [LLVM 代码生成](https://sep2.github.io/write-you-a-haskell/ch21-llvm.html) | [`ch21_llvm`](crates/ch21_llvm) |
+| 22 | [JIT 与 REPL](https://sep2.github.io/write-you-a-haskell/ch22-jit.html) | [`ch22_jit`](crates/ch22_jit) |
+| 23 | [优化](https://sep2.github.io/write-you-a-haskell/ch23-optimization.html) | [`ch23_optimize`](crates/ch23_optimize) |
+| 24 | [精确式垃圾回收器](https://sep2.github.io/write-you-a-haskell/ch24-garbage-collection.html)（选读） | [`ch24_gc`](crates/ch24_gc) |
+| 25 | [未来的工作](https://sep2.github.io/write-you-a-haskell/ch25-future-work.html) | — |
 
-```bash
-$ just bootstrap
-$ just build
-$ just book
+### 附录与参考文献
+
+- [附录 A　表层语法](https://sep2.github.io/write-you-a-haskell/appendix-a-syntax.html)
+- [附录 B　类型规则](https://sep2.github.io/write-you-a-haskell/appendix-b-typing.html)
+- [附录 C　中间表示](https://sep2.github.io/write-you-a-haskell/appendix-c-ir.html)
+- [附录 D　运行时 ABI](https://sep2.github.io/write-you-a-haskell/appendix-d-runtime.html)
+- [附录 E　诊断信息索引](https://sep2.github.io/write-you-a-haskell/appendix-e-diagnostics.html)
+- [参考文献](https://sep2.github.io/write-you-a-haskell/bibliography.html)
+
+## 运行第一个例子
+
+译文和中文排版配置在 [`zh-CN` 分支](https://github.com/sep2/write-you-a-haskell/tree/zh-CN)，`main` 保留英文正文。安装 Rust 后，先试试[第 2 章](https://sep2.github.io/write-you-a-haskell/ch02-parsing.html)的计算器，无须安装 LLVM：
+
+```sh
+git clone --branch zh-CN https://github.com/sep2/write-you-a-haskell.git
+cd write-you-a-haskell/crates/ch02_calc
+cargo run -q -- run tests/programs/precedence.fun
+cargo run -q -- dump --pass=parse tests/programs/precedence.fun
+cd ../..
 ```
 
-To generate the pdf:
+第一条 `cargo` 命令算出 `7`，第二条打印语法树 `(+ 1 (* 2 3))`。从树上可以看出，整个 `2 * 3` 是加法的右操作数，所以先算乘法，再加 `1`。
 
-```bash
-$ just pdf
+## 构建中文版
+
+按[构建说明](https://github.com/sep2/write-you-a-haskell/blob/zh-CN/BUILDING.md)准备环境后，在 `zh-CN` 分支的仓库根目录运行：
+
+```sh
+just bootstrap
+just pdf
 ```
 
-Contributing
-------------
+- 网页版：`book/build/html/index.html`。只需网页版时，用 `just book` 代替 `just pdf`。
+- PDF 版：`build/write-you-a-haskell.pdf`。
 
-Any and all contributions are always welcome.  As always, I rely on the
-perpetual kindness and goodwill of other compiler nerds (like you!) to help correct
-grammar, clarify, and fix errors.
+构建书籍不需要 LLVM。要构建全部章节的编译器和运行时，请先安装 LLVM 22 和 Boehm GC，再运行 `just build`。
 
-* [Contributing](https://github.com/sdiehl/write-you-a-haskell/blob/main/.github/CONTRIBUTING.md)
+## 参与翻译与审校
 
-License
--------
+发现错译或示例与说明不符？请注明章节、原句和建议改法。提交译文修改时，请以本仓库的 `zh-CN` 分支为目标，修改 [`book/src`](https://github.com/sep2/write-you-a-haskell/tree/zh-CN/book/src) 下的 Markdown 文件。附录 E 由[诊断索引脚本](https://github.com/sep2/write-you-a-haskell/blob/zh-CN/scripts/error-index.py)生成。
 
-<img src="http://mirrors.creativecommons.org/presskit/buttons/88x31/png/by-sa.png" width="140" alt="Artwork CC BY SA" />
+- [翻译指南](TRANSLATION_GUIDE.md)：术语取舍、翻译示例和审校流程。
+- [译校说明](https://github.com/sep2/write-you-a-haskell/blob/zh-CN/TRANSLATION_NOTES.md)：术语表、源码版本和原文与实现的差异。
 
-This written work is licensed under a <a rel="license"
-href="http://creativecommons.org/licenses/by-sa/4.0/">Creative Commons
-Attribution-ShareAlike 4.0 International License</a>. You may
-reproduce and edit this work with attribution.
+## 原作与许可
 
-The included source is released under the terms of the [MIT License](http://opensource.org/licenses/MIT).
+本译本以 Stephen Diehl 的[英文原著](https://sdiehl.github.io/write-you-a-haskell/)为底稿（[源码版本 `51b8b27`](https://github.com/sdiehl/write-you-a-haskell/tree/51b8b27d8869f4e9ffe2638eadd2527576faa3e1)），翻译了正文、图表、练习和附录，并调整了中文排版。正文、原图及其译文采用 [CC BY-SA 4.0](LICENSE-PROSE)，随书代码采用 [MIT 许可](LICENSE)。
